@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+data/kernels/
+results/high_fidelity_ephemerides/
+

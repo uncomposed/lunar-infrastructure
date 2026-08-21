@@ -1,0 +1,1125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cislunar logistics state cycle</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --cycle-bg: light-dark(rgb(250 248 244), rgb(25 27 30));
+      --cycle-fg: light-dark(rgb(46 48 54), rgb(239 238 234));
+      --cycle-muted: light-dark(rgb(112 112 120), rgb(176 176 184));
+      --cycle-line: light-dark(rgb(116 116 126 / 32%), rgb(211 211 220 / 25%));
+      --cycle-earth: light-dark(rgb(167 207 219), rgb(91 135 154));
+      --cycle-atmosphere: light-dark(rgb(183 220 232 / 42%), rgb(105 165 188 / 30%));
+      --cycle-moon-dark: light-dark(rgb(188 185 198), rgb(89 88 101));
+      --cycle-moon-light: light-dark(rgb(238 223 176), rgb(201 181 123));
+      --cycle-bulk: light-dark(rgb(237 164 126), rgb(235 151 111));
+      --cycle-hardware: light-dark(rgb(220 151 186), rgb(213 135 176));
+      --cycle-recharge: light-dark(rgb(173 148 221), rgb(169 139 221));
+      --cycle-ready: light-dark(rgb(133 193 164), rgb(111 189 151));
+      --cycle-warn: light-dark(rgb(221 181 104), rgb(224 176 87));
+      --cycle-shadow: light-dark(rgb(47 50 56 / 10%), rgb(0 0 0 / 24%));
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-width: 0; background: var(--cycle-bg); color: var(--cycle-fg); }
+    body { padding: 16px; }
+
+    #cislunar-cycle {
+      width: min(1280px, 100%);
+      min-width: 0;
+      margin: 0 auto;
+    }
+
+    .cycle-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 18px;
+      margin-bottom: 10px;
+    }
+
+    .cycle-title { min-width: 0; }
+    .cycle-title h1 { margin: 0; font-size: clamp(18px, 2.3vw, 28px); font-weight: 500; }
+    .cycle-title p { margin: 3px 0 0; color: var(--cycle-muted); font-size: 13px; }
+
+    .cycle-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cycle-controls button {
+      min-height: 32px;
+      padding: 5px 11px;
+      border: 1px solid var(--cycle-line);
+      border-radius: 9px;
+      color: var(--cycle-fg);
+      background: color-mix(in srgb, var(--cycle-bg) 84%, var(--cycle-line));
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .cycle-controls label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--cycle-muted);
+      font-size: 13px;
+    }
+
+    .cycle-controls input[type="range"] { width: min(220px, 38vw); }
+
+    #cycle-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border-radius: 18px;
+      background: var(--cycle-bg);
+      box-shadow: 0 10px 34px var(--cycle-shadow);
+    }
+
+    #cycle-stage svg { display: block; width: 100%; height: 100%; }
+    #cycle-stage svg text { fill: var(--cycle-fg); font-size: 14px; font-weight: 400; }
+    #cycle-stage .small-label { font-size: 12px; fill: var(--cycle-muted); }
+    #cycle-stage .state-label { font-size: 12px; font-weight: 500; letter-spacing: 0.04em; }
+    #cycle-stage .orbit { fill: none; stroke: var(--cycle-line); stroke-width: 2; }
+    #cycle-stage .reference-orbit { fill: none; stroke: var(--cycle-ready); stroke-width: 1.5; stroke-dasharray: 6 7; opacity: 0.42; }
+    #cycle-stage .tether-orbit { fill: none; stroke: var(--cycle-ready); stroke-width: 2; stroke-dasharray: 6 7; opacity: 0.72; }
+    #cycle-stage .route { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    #cycle-stage .bulk-route { stroke: var(--cycle-bulk); stroke-width: 2; opacity: 0.32; }
+    #cycle-stage .shuttle-route { stroke: var(--cycle-hardware); stroke-width: 2.5; stroke-dasharray: 9 8; opacity: 0.48; }
+    #cycle-stage .recharge-route { stroke: var(--cycle-recharge); stroke-width: 2.5; stroke-dasharray: 3 8; opacity: 0.62; }
+    #cycle-stage .earth-fill { fill: var(--cycle-earth); }
+    #cycle-stage .atmosphere-fill { fill: none; stroke: var(--cycle-atmosphere); stroke-width: 14; }
+    #cycle-stage .moon-dark { fill: var(--cycle-moon-dark); }
+    #cycle-stage .moon-lit { fill: var(--cycle-moon-light); }
+    #cycle-stage .bulk-fill { fill: var(--cycle-bulk); }
+    #cycle-stage .hardware-fill { fill: var(--cycle-hardware); }
+    #cycle-stage .recharge-fill { fill: var(--cycle-recharge); }
+    #cycle-stage .ready-fill { fill: var(--cycle-ready); }
+    #cycle-stage .warn-fill { fill: var(--cycle-warn); }
+    #cycle-stage .neutral-fill { fill: var(--cycle-fg); }
+    #cycle-stage .tether-line { stroke: var(--cycle-fg); stroke-width: 4; stroke-linecap: round; }
+    #cycle-stage .tether-tip { fill: var(--cycle-fg); }
+    #cycle-stage .com-dot { fill: var(--cycle-ready); stroke: var(--cycle-bg); stroke-width: 2; }
+    #cycle-stage .burn-pulse { fill: none; stroke: var(--cycle-warn); stroke-width: 3; }
+    #cycle-stage .hidden { opacity: 0 !important; pointer-events: none; }
+
+    .cycle-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 34px;
+      margin-top: 9px;
+      color: var(--cycle-fg);
+      font-size: 14px;
+    }
+
+    .cycle-status strong {
+      flex: 0 0 auto;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: var(--cycle-fg);
+      background: color-mix(in srgb, var(--cycle-ready) 28%, transparent);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .cycle-status span { min-width: 0; overflow-wrap: anywhere; }
+
+    @media (max-width: 780px) {
+      body { padding: 10px; }
+      .cycle-header { align-items: flex-start; }
+      .cycle-controls { width: 100%; }
+      .cycle-controls input[type="range"] { width: min(180px, 48vw); }
+      #cycle-stage { border-radius: 12px; }
+      #cycle-stage .diagram-label,
+      #cycle-stage .state-badge,
+      #cycle-stage .legend { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main id="cislunar-cycle">
+    <header class="cycle-header">
+      <div class="cycle-title">
+        <h1>Cislunar logistics state cycle</h1>
+        <p>One lunar solar day · representative traffic · geometry not to scale</p>
+      </div>
+      <div class="cycle-controls" aria-label="Animation controls">
+        <button id="cycle-play" type="button">Pause</button>
+        <button id="cycle-restart" type="button">Restart</button>
+        <label for="cycle-scrub">Lunar day
+          <input id="cycle-scrub" type="range" min="0" max="1000" value="0">
+        </label>
+      </div>
+    </header>
+
+    <div id="cycle-stage">
+      <svg id="cycle-svg" viewBox="0 0 1200 675" role="img" aria-labelledby="cycle-svg-title cycle-svg-desc">
+        <title id="cycle-svg-title">Cislunar logistics state cycle</title>
+        <desc id="cycle-svg-desc">A seamless state animation showing five representative mass-driver packets, a rotating lunar momentum tether, reusable hardware return, an Earth distribution shuttle, an Earth momentum tether, and recharge cycles over one lunar solar day.</desc>
+        <defs>
+          <clipPath id="moon-clip"><circle cx="950" cy="350" r="56"/></clipPath>
+        </defs>
+
+        <rect x="0" y="0" width="1200" height="675" fill="var(--cycle-bg)"/>
+
+        <g class="legend diagram-label" aria-hidden="true" transform="translate(32 40)">
+          <circle cx="0" cy="0" r="6" class="bulk-fill"/><text x="13" y="5">bulk cargo</text>
+          <rect x="128" y="-6" width="12" height="12" rx="3" class="hardware-fill"/><text x="148" y="5">reusable hardware / shuttle</text>
+          <rect x="367" y="-6" width="12" height="12" rx="6" class="recharge-fill"/><text x="387" y="5">momentum recharge</text>
+        </g>
+
+        <path id="shuttle-out-route" class="route shuttle-route"/>
+        <path id="shuttle-return-route" class="route shuttle-route"/>
+        <path id="earth-recharge-route" class="route recharge-route"/>
+
+        <g id="earth-system">
+          <path id="gto-orbit" class="orbit"/>
+          <path id="meo-transfer-orbit" class="orbit"/>
+          <path id="leo-orbit" class="orbit"/>
+          <text x="36" y="337" class="small-label diagram-label">GTO</text>
+          <text x="101" y="303" class="small-label diagram-label">MEO transfer</text>
+          <text x="130" y="285" class="small-label diagram-label">LEO</text>
+          <circle cx="240" cy="350" r="98" class="atmosphere-fill"/>
+          <circle cx="240" cy="350" r="82" class="earth-fill"/>
+          <text x="240" y="356" text-anchor="middle" class="diagram-label">EARTH</text>
+          <path id="earth-tether-reference" class="reference-orbit hidden"/>
+          <path id="earth-tether-orbit" class="tether-orbit"/>
+          <text x="283" y="220" class="small-label diagram-label">tether COM orbit</text>
+          <g id="earth-tether">
+            <line id="earth-tether-line" class="tether-line"/>
+            <circle id="earth-tether-tip-a" r="5" class="tether-tip"/>
+            <circle id="earth-tether-tip-b" r="5" class="tether-tip"/>
+            <circle id="earth-tether-com" r="5" class="com-dot"/>
+            <g id="earth-tether-shuttle" class="hidden">
+              <path d="M-14,8 L16,0 L-14,-8 L-5,0 z" class="hardware-fill"/>
+            </g>
+          </g>
+          <g id="earth-charge-badge" class="state-badge">
+            <rect x="55" y="477" width="171" height="29" rx="14" fill="color-mix(in srgb, var(--cycle-bg) 72%, var(--cycle-ready))"/>
+            <text id="earth-charge-text" x="140" y="496" text-anchor="middle" class="state-label">EARTH TETHER · CHARGED</text>
+          </g>
+          <text x="70" y="525" class="small-label diagram-label">orbit and spin state follow the momentum ledger</text>
+        </g>
+
+        <g id="moon-system">
+          <path id="lunar-tether-reference" class="reference-orbit hidden"/>
+          <path id="lunar-tether-orbit" class="tether-orbit"/>
+          <text x="1034" y="194" class="small-label diagram-label">tether COM orbit</text>
+          <circle cx="950" cy="350" r="56" class="moon-dark"/>
+          <g id="moon-light" clip-path="url(#moon-clip)">
+            <rect x="950" y="294" width="72" height="112" class="moon-lit"/>
+          </g>
+          <text x="950" y="356" text-anchor="middle" class="diagram-label">MOON</text>
+
+          <g id="mass-driver">
+            <line id="driver-rail-a" x1="0" y1="-4" x2="42" y2="-4" stroke="var(--cycle-fg)" stroke-width="4" stroke-linecap="round"/>
+            <line id="driver-rail-b" x1="0" y1="4" x2="42" y2="4" stroke="var(--cycle-fg)" stroke-width="4" stroke-linecap="round"/>
+            <circle id="driver-meter-bg" cx="-12" cy="0" r="14" fill="none" stroke="var(--cycle-line)" stroke-width="5"/>
+            <circle id="driver-meter" cx="-12" cy="0" r="14" fill="none" stroke="var(--cycle-ready)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 -12 0)"/>
+            <circle id="driver-flash" cx="43" cy="0" r="8" class="burn-pulse hidden"/>
+          </g>
+          <text id="driver-state-text" x="836" y="432" text-anchor="middle" class="state-label state-badge">MASS DRIVER · CHARGING</text>
+
+          <g id="lunar-tether">
+            <line id="lunar-tether-line" class="tether-line"/>
+            <circle id="lunar-tether-tip-a" r="5" class="tether-tip"/>
+            <circle id="lunar-tether-tip-b" r="5" class="tether-tip"/>
+            <circle id="lunar-tether-com" r="5" class="com-dot"/>
+            <g id="lunar-cargo-cluster"></g>
+          </g>
+          <g id="lunar-charge-badge" class="state-badge">
+            <rect x="938" y="542" width="204" height="29" rx="14" fill="color-mix(in srgb, var(--cycle-bg) 72%, var(--cycle-ready))"/>
+            <text id="lunar-charge-text" x="1040" y="561" text-anchor="middle" class="state-label">LUNAR TETHER · CHARGED</text>
+          </g>
+          <text x="923" y="591" class="small-label diagram-label">95-cycle family shown with compressed display cadence</text>
+        </g>
+
+        <g id="packets"></g>
+
+        <g id="hardware-return" class="hidden">
+          <path id="hardware-return-path" class="route" stroke="var(--cycle-hardware)" stroke-width="2" stroke-dasharray="4 5"/>
+          <rect id="hardware-return-pod" x="-8" y="-6" width="16" height="12" rx="4" class="hardware-fill"/>
+        </g>
+
+        <g id="shuttle">
+          <g id="shuttle-body">
+            <path d="M-17,10 L19,0 L-17,-10 L-6,0 z" class="hardware-fill"/>
+            <rect id="shuttle-cargo" x="-17" y="-7" width="10" height="14" rx="2" class="bulk-fill hidden"/>
+          </g>
+        </g>
+
+        <g id="distribution-cargo">
+          <circle id="cargo-gto" r="7" class="bulk-fill hidden"/>
+          <circle id="cargo-meo" r="7" class="bulk-fill hidden"/>
+          <circle id="cargo-leo" r="7" class="bulk-fill hidden"/>
+        </g>
+
+        <g id="earth-recharge" class="hidden">
+          <rect x="-7" y="-7" width="14" height="14" rx="5" class="recharge-fill"/>
+        </g>
+
+        <g id="lunar-reboost" class="hidden">
+          <path d="M-18,-9 L-7,0 L-18,9" fill="none" stroke="var(--cycle-recharge)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="0" cy="0" r="5" class="recharge-fill"/>
+          <text x="12" y="4" class="small-label diagram-label">REBOOST</text>
+        </g>
+
+        <g class="diagram-label" transform="translate(520 623)">
+          <text x="0" y="0" class="small-label">Solid local orbits use the parent body as a focus · transfer distances and rates are intentionally compressed</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="cycle-status" aria-live="polite">
+      <strong id="cycle-day-state">DAWN</strong>
+      <span id="cycle-status-text">Mass driver begins charging; both tethers and the empty shuttle are reset.</span>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const TAU = Math.PI * 2;
+      const DURATION_MS = 30000;
+      const EARTH = { x: 240, y: 350, r: 82 };
+      const MOON = { x: 950, y: 350, r: 56 };
+      const SITE_ANGLE = 150 * Math.PI / 180;
+      const LUNAR_ORBIT_ANGLE = SITE_ANGLE;
+      const LUNAR_RP_CHARGED = 96;
+      const LUNAR_RA_CHARGED = 190;
+      const LUNAR_RP_LOW = 86;
+      const LUNAR_RA_LOW = 170;
+      const LUNAR_TETHER_SPAN = 52;
+      const EARTH_RP_CHARGED = 119;
+      const EARTH_RA_CHARGED = 119;
+      const EARTH_RP_LOW = 108;
+      const EARTH_RA_LOW = 108;
+      const EARTH_TETHER_SPAN = 58;
+      const EARTH_TETHER_DISPLAY_ORBITS = 16;
+      const EARTH_TETHER_SPIN_ROTATIONS = 20;
+      const LEO_RADIUS = 105;
+      const MEO_TRANSFER_APOGEE = 154;
+      const GTO_APOGEE = 218;
+      const LUNAR_DEPARTURE = 0.58;
+      const EARTH_ARRIVAL = 0.64;
+      const EARTH_TETHER_SEMIMAJOR = (EARTH_RP_CHARGED + EARTH_RA_CHARGED) / 2;
+      const displayOrbitCycles = (rp, ra) => EARTH_TETHER_DISPLAY_ORBITS * Math.pow(EARTH_TETHER_SEMIMAJOR / ((rp + ra) / 2), 1.5);
+      const GTO_DISPLAY_CYCLES = displayOrbitCycles(LEO_RADIUS, GTO_APOGEE);
+      const MEO_DISPLAY_CYCLES = displayOrbitCycles(LEO_RADIUS, MEO_TRANSFER_APOGEE);
+      const LEO_DISPLAY_CYCLES = displayOrbitCycles(LEO_RADIUS, LEO_RADIUS);
+      const GTO_END = EARTH_ARRIVAL + 1 / GTO_DISPLAY_CYCLES;
+      const GTO_RELEASE = (EARTH_ARRIVAL + GTO_END) / 2;
+      const MEO_END = GTO_END + 1 / MEO_DISPLAY_CYCLES;
+      const MEO_RELEASE = (GTO_END + MEO_END) / 2;
+      const LEO_END = MEO_END + 1 / LEO_DISPLAY_CYCLES;
+      const LEO_RELEASE = (MEO_END + LEO_END) / 2;
+      const EARTH_TETHER_CATCH = LEO_END + 0.014;
+      const EARTH_TETHER_RELEASE = EARTH_TETHER_CATCH + 1 / EARTH_TETHER_SPIN_ROTATIONS;
+      const LUNAR_RETURN = 0.985;
+      const EARTH_RECHARGE_DEPARTURE = LUNAR_DEPARTURE;
+      const EARTH_RECHARGE_CATCH = 0.955;
+      const LUNAR_TETHER_MEAN_OFFSET = -TAU * 10 * LUNAR_DEPARTURE;
+      const PACKET_LAUNCHES = [0.03, 0.11, 0.19, 0.27, 0.35];
+      const PACKET_CATCHES = [0.13, 0.23, 0.33, 0.43, 0.53];
+      const PACKET_PHASING_LOOPS = [1, 2, 3, 4, 5];
+      const PACKET_PHASING_RP = [64, 70, 76, 82, 88];
+      const HARDWARE_ATTACH_START = 0.53;
+      const HARDWARE_RELEASE = 0.565;
+      const HARDWARE_SURFACE_ARRIVAL = 0.595;
+
+      const root = document.getElementById('cislunar-cycle');
+      const stage = document.getElementById('cycle-stage');
+      const svg = document.getElementById('cycle-svg');
+      const playButton = document.getElementById('cycle-play');
+      const restartButton = document.getElementById('cycle-restart');
+      const scrub = document.getElementById('cycle-scrub');
+      const statusText = document.getElementById('cycle-status-text');
+      const dayState = document.getElementById('cycle-day-state');
+      const packetsRoot = document.getElementById('packets');
+      const cargoCluster = document.getElementById('lunar-cargo-cluster');
+
+      const elements = Object.fromEntries([
+        'moon-light', 'gto-orbit', 'meo-transfer-orbit', 'leo-orbit',
+        'mass-driver', 'driver-meter', 'driver-flash', 'driver-state-text',
+        'lunar-tether-reference', 'lunar-tether-orbit', 'lunar-tether-line',
+        'lunar-tether-tip-a', 'lunar-tether-tip-b', 'lunar-tether-com',
+        'lunar-charge-text', 'earth-tether-reference', 'earth-tether-orbit',
+        'earth-tether-line', 'earth-tether-tip-a', 'earth-tether-tip-b',
+        'earth-tether-com', 'earth-tether-shuttle', 'earth-charge-text',
+        'hardware-return', 'hardware-return-path', 'hardware-return-pod',
+        'shuttle', 'shuttle-body', 'shuttle-cargo', 'shuttle-out-route',
+        'shuttle-return-route', 'cargo-gto', 'cargo-meo', 'cargo-leo',
+        'earth-recharge', 'earth-recharge-route', 'lunar-reboost'
+      ].map(id => [id, document.getElementById(id)]));
+
+      const packetNodes = PACKET_LAUNCHES.map((_, index) => {
+        const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const packet = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        const burn = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        path.setAttribute('class', 'route bulk-route');
+        packet.setAttribute('r', '7');
+        packet.setAttribute('class', 'bulk-fill');
+        burn.setAttribute('r', '12');
+        burn.setAttribute('class', 'burn-pulse hidden');
+        group.dataset.packet = String(index + 1);
+        group.append(path, burn, packet);
+        packetsRoot.append(group);
+        return { group, path, packet, burn };
+      });
+
+      const cargoNodes = Array.from({ length: 5 }, (_, index) => {
+        const node = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        node.setAttribute('x', String(-13 + (index % 3) * 8));
+        node.setAttribute('y', String(-10 + Math.floor(index / 3) * 9));
+        node.setAttribute('width', '6');
+        node.setAttribute('height', '6');
+        node.setAttribute('rx', '2');
+        node.setAttribute('class', 'bulk-fill');
+        cargoCluster.append(node);
+        return node;
+      });
+
+      function clamp01(value) { return Math.max(0, Math.min(1, value)); }
+      function smooth(value) {
+        const t = clamp01(value);
+        return t * t * (3 - 2 * t);
+      }
+      function windowProgress(phase, start, end) { return clamp01((phase - start) / (end - start)); }
+      function show(node, visible) { node.classList.toggle('hidden', !visible); }
+      function setPoint(node, point) { node.setAttribute('cx', point.x.toFixed(3)); node.setAttribute('cy', point.y.toFixed(3)); }
+      function setTranslate(node, point, angle = 0) { node.setAttribute('transform', `translate(${point.x.toFixed(3)} ${point.y.toFixed(3)}) rotate(${angle.toFixed(3)})`); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function mixPoint(a, b, t) { return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) }; }
+      function unit(angle) { return { x: Math.cos(angle), y: Math.sin(angle) }; }
+      function add(a, b, scale = 1) { return { x: a.x + b.x * scale, y: a.y + b.y * scale }; }
+
+      function solveEccentricAnomaly(meanAnomaly, eccentricity) {
+        let wrapped = ((meanAnomaly + Math.PI) % TAU + TAU) % TAU - Math.PI;
+        let E = wrapped;
+        for (let i = 0; i < 12; i += 1) {
+          const f = E - eccentricity * Math.sin(E) - wrapped;
+          const fp = 1 - eccentricity * Math.cos(E);
+          E -= f / fp;
+        }
+        return E + (meanAnomaly - wrapped);
+      }
+
+      function orbitElements(rp, ra) {
+        const a = (rp + ra) / 2;
+        return { a, e: (ra - rp) / (ra + rp), b: Math.sqrt(rp * ra) };
+      }
+
+      function orbitPoint(focus, rp, ra, omega, meanAnomaly) {
+        const { a, e, b } = orbitElements(rp, ra);
+        const E = solveEccentricAnomaly(meanAnomaly, e);
+        const localX = a * (Math.cos(E) - e);
+        const localY = b * Math.sin(E);
+        const c = Math.cos(omega);
+        const s = Math.sin(omega);
+        return { x: focus.x + localX * c - localY * s, y: focus.y + localX * s + localY * c };
+      }
+
+      function orbitMotion(focus, rp, ra, omega, meanAnomaly) {
+        const { a, e, b } = orbitElements(rp, ra);
+        const E = solveEccentricAnomaly(meanAnomaly, e);
+        const c = Math.cos(omega);
+        const s = Math.sin(omega);
+        const localX = a * (Math.cos(E) - e);
+        const localY = b * Math.sin(E);
+        const localDX = -a * Math.sin(E);
+        const localDY = b * Math.cos(E);
+        const point = {
+          x: focus.x + localX * c - localY * s,
+          y: focus.y + localX * s + localY * c
+        };
+        const dx = localDX * c - localDY * s;
+        const dy = localDX * s + localDY * c;
+        return { point, angle: Math.atan2(dy, dx) * 180 / Math.PI };
+      }
+
+      function orbitPath(focus, rp, ra, omega) {
+        const points = [];
+        for (let i = 0; i <= 96; i += 1) {
+          const E = TAU * i / 96;
+          const { a, e, b } = orbitElements(rp, ra);
+          const localX = a * (Math.cos(E) - e);
+          const localY = b * Math.sin(E);
+          const c = Math.cos(omega);
+          const s = Math.sin(omega);
+          points.push({ x: focus.x + localX * c - localY * s, y: focus.y + localX * s + localY * c });
+        }
+        return points.map((point, index) => `${index ? 'L' : 'M'}${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' ');
+      }
+
+      function cubicPoint(a, b, c, d, t) {
+        const u = 1 - t;
+        return {
+          x: u ** 3 * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t ** 3 * d.x,
+          y: u ** 3 * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t ** 3 * d.y
+        };
+      }
+
+      function quadraticPoint(a, b, c, t) {
+        const u = 1 - t;
+        return { x: u * u * a.x + 2 * u * t * b.x + t * t * c.x, y: u * u * a.y + 2 * u * t * b.y + t * t * c.y };
+      }
+
+      function twoCubicPoint(first, second, t, split = 0.32) {
+        if (t < split) return cubicPoint(first[0], first[1], first[2], first[3], t / split);
+        return cubicPoint(second[0], second[1], second[2], second[3], (t - split) / (1 - split));
+      }
+
+      function outboundTransferGeometry() {
+        const start = lunarDockState(LUNAR_DEPARTURE).position;
+        const finish = orbitPoint(EARTH, LEO_RADIUS, GTO_APOGEE, 0, 0);
+        const waypoint = { x: 700, y: 470 };
+        return {
+          first: [start, { x: start.x - 60, y: start.y + 45 }, { x: 780, y: 500 }, waypoint],
+          second: [waypoint, { x: 560, y: 430 }, { x: 430, y: 360 }, finish]
+        };
+      }
+
+      function returnTransferGeometry() {
+        const start = earthTetherState(EARTH_TETHER_RELEASE, true).rightTip;
+        const finish = lunarDockState(LUNAR_RETURN).position;
+        const waypoint = { x: 690, y: 225 };
+        return {
+          first: [start, { x: 410, y: 185 }, { x: 580, y: 200 }, waypoint],
+          second: [waypoint, { x: 770, y: 250 }, { x: 810, y: 360 }, finish]
+        };
+      }
+
+      function twoCubicPath(geometry) {
+        const [a, b, c, d] = geometry.first;
+        const [, e, f, g] = geometry.second;
+        return `M${a.x.toFixed(1)},${a.y.toFixed(1)} C${b.x.toFixed(1)},${b.y.toFixed(1)} ${c.x.toFixed(1)},${c.y.toFixed(1)} ${d.x.toFixed(1)},${d.y.toFixed(1)} C${e.x.toFixed(1)},${e.y.toFixed(1)} ${f.x.toFixed(1)},${f.y.toFixed(1)} ${g.x.toFixed(1)},${g.y.toFixed(1)}`;
+      }
+
+      function lunarCharge(phase) {
+        if (phase < 0.55) return 1;
+        if (phase < LUNAR_DEPARTURE) return lerp(1, 0.48, smooth(windowProgress(phase, 0.55, LUNAR_DEPARTURE)));
+        if (phase < EARTH_ARRIVAL) return lerp(0.48, 1, smooth(windowProgress(phase, LUNAR_DEPARTURE, EARTH_ARRIVAL)));
+        return 1;
+      }
+
+      function earthCharge(phase) {
+        const depletionEnd = EARTH_TETHER_RELEASE + 0.018;
+        if (phase < EARTH_TETHER_RELEASE) return 1;
+        if (phase < depletionEnd) return lerp(1, 0.42, smooth(windowProgress(phase, EARTH_TETHER_RELEASE, depletionEnd)));
+        if (phase < EARTH_RECHARGE_CATCH) return 0.42;
+        if (phase < LUNAR_RETURN) return lerp(0.42, 1, smooth(windowProgress(phase, EARTH_RECHARGE_CATCH, LUNAR_RETURN)));
+        return 1;
+      }
+
+      function capturedCount(phase) {
+        if (phase >= 0.58) return 0;
+        return PACKET_CATCHES.filter(catchPhase => phase >= catchPhase).length;
+      }
+
+      function tetherArms(span, payloadCount) {
+        const leftMass = 8;
+        const rightMass = 8 + payloadCount * 0.8;
+        return {
+          left: span * rightMass / (leftMass + rightMass),
+          right: span * leftMass / (leftMass + rightMass)
+        };
+      }
+
+      function lunarTetherState(phase, forcedPayloadCount = null) {
+        const charge = lunarCharge(phase);
+        const rp = lerp(LUNAR_RP_LOW, LUNAR_RP_CHARGED, charge);
+        const ra = lerp(LUNAR_RA_LOW, LUNAR_RA_CHARGED, charge);
+        const mean = TAU * 10 * phase + LUNAR_TETHER_MEAN_OFFSET;
+        const center = orbitPoint(MOON, rp, ra, LUNAR_ORBIT_ANGLE, mean);
+        const payloadCount = forcedPayloadCount === null ? capturedCount(phase) : forcedPayloadCount;
+        const arms = tetherArms(LUNAR_TETHER_SPAN, payloadCount);
+        const angle = LUNAR_ORBIT_ANGLE + Math.PI + TAU * 20 * phase;
+        const direction = unit(angle);
+        return {
+          charge, rp, ra, mean, center, angle, payloadCount, arms,
+          leftTip: add(center, direction, -arms.left),
+          rightTip: add(center, direction, arms.right)
+        };
+      }
+
+      function earthTetherState(phase, loaded = null) {
+        const charge = earthCharge(phase);
+        const rp = lerp(EARTH_RP_LOW, EARTH_RP_CHARGED, charge);
+        const ra = lerp(EARTH_RA_LOW, EARTH_RA_CHARGED, charge);
+        const meanOffset = -TAU * EARTH_TETHER_DISPLAY_ORBITS * EARTH_TETHER_CATCH;
+        const mean = TAU * EARTH_TETHER_DISPLAY_ORBITS * phase + meanOffset;
+        const center = orbitPoint(EARTH, rp, ra, 0, mean);
+        const holding = loaded === null ? phase >= EARTH_TETHER_CATCH && phase < EARTH_TETHER_RELEASE : loaded;
+        const arms = tetherArms(EARTH_TETHER_SPAN, holding ? 4 : 0);
+        const angle = TAU * EARTH_TETHER_SPIN_ROTATIONS * (phase - EARTH_TETHER_CATCH);
+        const direction = unit(angle);
+        return {
+          charge, rp, ra, mean, center, angle, holding, arms,
+          leftTip: add(center, direction, -arms.left),
+          rightTip: add(center, direction, arms.right)
+        };
+      }
+
+      function driverState(phase) {
+        const daylight = phase >= 0 && phase < 0.5;
+        if (!daylight) return { daylight: false, charge: 0, state: 'NIGHT', firing: false };
+        let prior = 0;
+        let next = PACKET_LAUNCHES[0];
+        for (const shot of PACKET_LAUNCHES) {
+          if (phase >= shot) prior = shot;
+          if (phase < shot) { next = shot; break; }
+          next = 0.48;
+        }
+        const firing = PACKET_LAUNCHES.some(shot => Math.abs(phase - shot) < 0.006);
+        let charge;
+        if (phase < PACKET_LAUNCHES[0]) charge = smooth(phase / PACKET_LAUNCHES[0]);
+        else charge = 0.22 + 0.78 * smooth((phase - prior) / Math.max(0.001, next - prior));
+        if (firing) charge = Math.max(0.18, charge - 0.42);
+        return { daylight: true, charge: clamp01(charge), state: firing ? 'FIRING' : charge > 0.82 ? 'READY' : 'CHARGING', firing };
+      }
+
+      function sitePoint(radius = MOON.r) { return add(MOON, unit(SITE_ANGLE), radius); }
+
+      function packetState(index, phase) {
+        const start = PACKET_LAUNCHES[index];
+        const end = PACKET_CATCHES[index];
+        if (phase < start || phase >= end) return { visible: false };
+        const q = windowProgress(phase, start, end);
+        const payloadBefore = index;
+        const catchTether = lunarTetherState(end, payloadBefore);
+        const catchRadius = Math.hypot(catchTether.rightTip.x - MOON.x, catchTether.rightTip.y - MOON.y);
+        const firstApo = 0.34;
+        let point;
+        let path;
+        let burn = false;
+        if (q < firstApo) {
+          const local = smooth(q / firstApo);
+          point = orbitPoint(MOON, MOON.r, catchRadius, LUNAR_ORBIT_ANGLE, Math.PI * local);
+          path = orbitPath(MOON, MOON.r, catchRadius, LUNAR_ORBIT_ANGLE);
+          burn = q > firstApo - 0.035;
+        } else {
+          const local = smooth((q - firstApo) / (1 - firstApo));
+          const mean = Math.PI + TAU * PACKET_PHASING_LOOPS[index] * local;
+          point = orbitPoint(MOON, PACKET_PHASING_RP[index], catchRadius, LUNAR_ORBIT_ANGLE, mean);
+          path = orbitPath(MOON, PACKET_PHASING_RP[index], catchRadius, LUNAR_ORBIT_ANGLE);
+          const rendezvousStartLocal = 0.88;
+          const rendezvousStartMean = Math.PI + TAU * PACKET_PHASING_LOOPS[index] * rendezvousStartLocal;
+          const rendezvousStart = orbitPoint(MOON, PACKET_PHASING_RP[index], catchRadius, LUNAR_ORBIT_ANGLE, rendezvousStartMean);
+          const midpoint = mixPoint(rendezvousStart, catchTether.rightTip, 0.5);
+          const midpointDirection = unit(Math.atan2(midpoint.y - MOON.y, midpoint.x - MOON.x));
+          const rendezvousControl = add(midpoint, midpointDirection, 12);
+          path += ` M${rendezvousStart.x.toFixed(2)},${rendezvousStart.y.toFixed(2)} Q${rendezvousControl.x.toFixed(2)},${rendezvousControl.y.toFixed(2)} ${catchTether.rightTip.x.toFixed(2)},${catchTether.rightTip.y.toFixed(2)}`;
+          if (local >= rendezvousStartLocal) {
+            const rendezvousProgress = smooth((local - rendezvousStartLocal) / (1 - rendezvousStartLocal));
+            point = quadraticPoint(rendezvousStart, rendezvousControl, catchTether.rightTip, rendezvousProgress);
+          }
+          burn = local < 0.04 || local > 0.94;
+        }
+        return { visible: true, point, path, burn, catchPoint: catchTether.rightTip };
+      }
+
+      function packetTrailPath(index, phase) {
+        const trailDuration = 0.0025;
+        const start = Math.max(PACKET_LAUNCHES[index], phase - trailDuration);
+        const points = [];
+        for (let sample = 0; sample <= 14; sample += 1) {
+          const samplePhase = lerp(start, phase, sample / 14);
+          const state = packetState(index, samplePhase);
+          if (state.visible) points.push(state.point);
+        }
+        return points.map((point, index) => `${index ? 'L' : 'M'}${point.x.toFixed(2)},${point.y.toFixed(2)}`).join(' ');
+      }
+
+      function hardwareState(phase) {
+        if (phase < HARDWARE_ATTACH_START || phase >= HARDWARE_SURFACE_ARRIVAL) return { visible: false };
+        if (phase < HARDWARE_RELEASE) {
+          const tip = lunarTetherState(phase, 5).leftTip;
+          return { visible: true, attached: true, point: tip, path: '', releasePoint: null, finish: null };
+        }
+        const releasePoint = lunarTetherState(HARDWARE_RELEASE, 5).leftTip;
+        const before = lunarTetherState(HARDWARE_RELEASE - 1e-5, 5).leftTip;
+        const after = lunarTetherState(HARDWARE_RELEASE + 1e-5, 5).leftTip;
+        const velocityAngle = Math.atan2(after.y - before.y, after.x - before.x);
+        const controlA = add(releasePoint, unit(velocityAngle), 40);
+        const finish = sitePoint(MOON.r + 3);
+        const controlB = add(finish, unit(SITE_ANGLE), 24);
+        const q = smooth(windowProgress(phase, HARDWARE_RELEASE, HARDWARE_SURFACE_ARRIVAL));
+        const point = cubicPoint(releasePoint, controlA, controlB, finish, q);
+        const trail = [];
+        for (let sample = 0; sample <= 18; sample += 1) {
+          trail.push(cubicPoint(releasePoint, controlA, controlB, finish, q * sample / 18));
+        }
+        const path = trail.map((trailPoint, index) => `${index ? 'L' : 'M'}${trailPoint.x.toFixed(2)},${trailPoint.y.toFixed(2)}`).join(' ');
+        return { visible: true, attached: false, point, path, releasePoint, controlA, controlB, finish };
+      }
+
+      function lunarDockState(phase) {
+        const tether = lunarTetherState(phase, 0);
+        const radialAngle = Math.atan2(tether.center.y - MOON.y, tether.center.x - MOON.x);
+        const outward = unit(radialAngle);
+        return {
+          tether,
+          position: add(tether.center, outward, 19),
+          angle: (radialAngle + Math.PI) * 180 / Math.PI
+        };
+      }
+
+      function shuttleState(phase) {
+        if (phase < LUNAR_DEPARTURE) {
+          const dock = lunarDockState(phase);
+          return { position: dock.position, angle: dock.angle, cargo: phase >= 0.56, segment: 'lunar-dock' };
+        }
+        const moonDeparture = lunarDockState(LUNAR_DEPARTURE);
+        const earthPerigee = orbitPoint(EARTH, LEO_RADIUS, GTO_APOGEE, 0, 0);
+        if (phase < EARTH_ARRIVAL) {
+          const q = smooth(windowProgress(phase, LUNAR_DEPARTURE, EARTH_ARRIVAL));
+          const transfer = outboundTransferGeometry();
+          const point = twoCubicPoint(transfer.first, transfer.second, q);
+          return { position: point, angle: 190, cargo: true, segment: 'outbound' };
+        }
+        if (phase < GTO_END) {
+          const q = windowProgress(phase, EARTH_ARRIVAL, GTO_END);
+          const motion = orbitMotion(EARTH, LEO_RADIUS, GTO_APOGEE, 0, TAU * q);
+          return { position: motion.point, angle: motion.angle, cargo: true, segment: 'gto-pass' };
+        }
+        if (phase < MEO_END) {
+          const q = windowProgress(phase, GTO_END, MEO_END);
+          const motion = orbitMotion(EARTH, LEO_RADIUS, MEO_TRANSFER_APOGEE, 0, TAU * q);
+          return { position: motion.point, angle: motion.angle, cargo: true, segment: 'meo-pass' };
+        }
+        if (phase < LEO_END) {
+          const q = windowProgress(phase, MEO_END, LEO_END);
+          const motion = orbitMotion(EARTH, LEO_RADIUS, LEO_RADIUS, 0, TAU * q);
+          return { position: motion.point, angle: motion.angle, cargo: phase < LEO_RELEASE, segment: 'leo-pass' };
+        }
+        const earthCatch = earthTetherState(EARTH_TETHER_CATCH, true).rightTip;
+        if (phase < EARTH_TETHER_CATCH) {
+          const q = smooth(windowProgress(phase, LEO_END, EARTH_TETHER_CATCH));
+          const leoExit = orbitPoint(EARTH, LEO_RADIUS, LEO_RADIUS, 0, TAU);
+          const controlA = add(leoExit, unit(Math.PI / 2), 26);
+          const controlB = add(earthCatch, unit(-Math.PI / 2), 26);
+          return { position: cubicPoint(leoExit, controlA, controlB, earthCatch, q), angle: lerp(90, 0, q), cargo: false, segment: 'tether-rendezvous' };
+        }
+        if (phase < EARTH_TETHER_RELEASE) {
+          const tether = earthTetherState(phase, true);
+          return { position: tether.rightTip, angle: tether.angle * 180 / Math.PI, cargo: false, segment: 'earth-tether' };
+        }
+        if (phase < LUNAR_RETURN) {
+          const q = smooth(windowProgress(phase, EARTH_TETHER_RELEASE, LUNAR_RETURN));
+          const transfer = returnTransferGeometry();
+          const point = twoCubicPoint(transfer.first, transfer.second, q);
+          return { position: point, angle: -12, cargo: false, segment: 'return' };
+        }
+        const dock = lunarDockState(phase);
+        return { position: dock.position, angle: dock.angle, cargo: false, segment: 'lunar-dock' };
+      }
+
+      function distributionCargoState(id, phase) {
+        const config = {
+          gto: { release: GTO_RELEASE, rp: LEO_RADIUS, ra: GTO_APOGEE, cycles: GTO_DISPLAY_CYCLES },
+          meo: { release: MEO_RELEASE, rp: LEO_RADIUS, ra: MEO_TRANSFER_APOGEE, cycles: MEO_DISPLAY_CYCLES },
+          leo: { release: LEO_RELEASE, rp: LEO_RADIUS, ra: LEO_RADIUS, cycles: LEO_DISPLAY_CYCLES }
+        }[id];
+        if (phase < config.release || phase >= 0.975) return { visible: false };
+        const q = windowProgress(phase, config.release, 0.975);
+        const fade = q > 0.86 ? 1 - smooth((q - 0.86) / 0.14) : 1;
+        return {
+          visible: true,
+          opacity: fade,
+          point: orbitPoint(EARTH, config.rp, config.ra, 0, Math.PI + TAU * config.cycles * (phase - config.release))
+        };
+      }
+
+      function earthRechargeState(phase) {
+        if (phase < EARTH_RECHARGE_DEPARTURE || phase >= EARTH_RECHARGE_CATCH) return { visible: false };
+        const start = lunarTetherState(EARTH_RECHARGE_DEPARTURE, 0).center;
+        const finish = earthTetherState(EARTH_RECHARGE_CATCH, false).leftTip;
+        const q = smooth(windowProgress(phase, EARTH_RECHARGE_DEPARTURE, EARTH_RECHARGE_CATCH));
+        const point = cubicPoint(start, { x: 805, y: 610 }, { x: 455, y: 612 }, finish, q);
+        return { visible: true, point, start, finish };
+      }
+
+      function phaseStatus(phase) {
+        if (phase < 0.03) return ['DAWN', 'Mass driver begins charging; both tethers and the empty shuttle are reset.'];
+        if (phase < 0.50) return ['LUNAR DAY', 'Five representative packet trajectories sample different lunar-tether phases.'];
+        if (phase < 0.56) return ['SUNSET', 'Launches stop while packets already in flight continue phasing to the collection tether.'];
+        if (phase < LUNAR_DEPARTURE) return ['HARDWARE RETURN', 'The shuttle loads at the de-spun lunar tether hub; reusable packet hardware descends to the mass-driver site.'];
+        if (phase < EARTH_ARRIVAL) return ['EARTH TRANSFER', 'The loaded shuttle departs the lunar tether hub while a separate recharge packet leaves the same staging interface.'];
+        if (phase < EARTH_TETHER_CATCH) return ['EARTH DELIVERY', 'The shuttle releases cargo at GTO and MEO-transfer apogee, then at the far side of circular LEO.'];
+        if (phase < EARTH_TETHER_RELEASE) return ['EARTH TETHER', 'The empty shuttle rendezvouses with the Earth tether tip and remains attached through the throw.'];
+        if (phase < EARTH_RECHARGE_CATCH) return ['RETURN THROW', 'The depleted Earth tether throws the empty shuttle Moonward while recharge cargo approaches from lunar staging.'];
+        if (phase < LUNAR_RETURN) return ['RECHARGING', 'The recharge packet restores the Earth tether while the shuttle completes its lunar-hub rendezvous.'];
+        return ['NEXT DAWN', 'All visible inventories, tether states, orbital phases, and the shuttle return to the starting state.'];
+      }
+
+      function updateSun(phase) {
+        const sunAngle = SITE_ANGLE - Math.PI / 2 + TAU * phase;
+        elements['moon-light'].setAttribute('transform', `rotate(${(sunAngle * 180 / Math.PI).toFixed(3)} 950 350)`);
+      }
+
+      function updateDriver(phase) {
+        const driver = driverState(phase);
+        const site = sitePoint(MOON.r - 1);
+        setTranslate(elements['mass-driver'], site, SITE_ANGLE * 180 / Math.PI + 78);
+        const circumference = 2 * Math.PI * 14;
+        elements['driver-meter'].setAttribute('stroke-dasharray', circumference.toFixed(2));
+        elements['driver-meter'].setAttribute('stroke-dashoffset', (circumference * (1 - driver.charge)).toFixed(2));
+        elements['driver-meter'].setAttribute('stroke', driver.daylight ? 'var(--cycle-ready)' : 'var(--cycle-muted)');
+        elements['driver-state-text'].textContent = `MASS DRIVER · ${driver.state}`;
+        show(elements['driver-flash'], driver.firing);
+        if (driver.firing) elements['driver-flash'].setAttribute('r', String(8 + 8 * Math.abs(Math.sin(phase * 900))));
+      }
+
+      function updateLunarTether(phase) {
+        const state = lunarTetherState(phase);
+        elements['lunar-tether-reference'].setAttribute('d', orbitPath(MOON, LUNAR_RP_CHARGED, LUNAR_RA_CHARGED, LUNAR_ORBIT_ANGLE));
+        show(elements['lunar-tether-reference'], state.charge < 0.98);
+        elements['lunar-tether-orbit'].setAttribute('d', orbitPath(MOON, state.rp, state.ra, LUNAR_ORBIT_ANGLE));
+        const line = elements['lunar-tether-line'];
+        line.setAttribute('x1', state.leftTip.x.toFixed(2)); line.setAttribute('y1', state.leftTip.y.toFixed(2));
+        line.setAttribute('x2', state.rightTip.x.toFixed(2)); line.setAttribute('y2', state.rightTip.y.toFixed(2));
+        setPoint(elements['lunar-tether-tip-a'], state.leftTip);
+        setPoint(elements['lunar-tether-tip-b'], state.rightTip);
+        setPoint(elements['lunar-tether-com'], state.center);
+        setTranslate(cargoCluster, state.center, state.angle * 180 / Math.PI);
+        cargoNodes.forEach((node, index) => show(node, index < state.payloadCount));
+        const chargeName = state.charge > 0.82 ? 'CHARGED' : state.charge > 0.58 ? 'RECOVERING' : 'NEEDS RECHARGE';
+        elements['lunar-charge-text'].textContent = `LUNAR TETHER · ${chargeName}`;
+        show(elements['lunar-reboost'], phase >= LUNAR_DEPARTURE && phase < EARTH_ARRIVAL);
+        if (phase >= LUNAR_DEPARTURE && phase < EARTH_ARRIVAL) {
+          setTranslate(elements['lunar-reboost'], state.center);
+          elements['lunar-reboost'].style.opacity = String(0.35 + 0.65 * Math.sin(Math.PI * windowProgress(phase, LUNAR_DEPARTURE, EARTH_ARRIVAL)));
+        }
+      }
+
+      function updatePackets(phase) {
+        packetNodes.forEach((node, index) => {
+          const state = packetState(index, phase);
+          show(node.group, state.visible);
+          if (!state.visible) return;
+          node.path.setAttribute('d', packetTrailPath(index, phase));
+          setPoint(node.packet, state.point);
+          setPoint(node.burn, state.point);
+          show(node.burn, state.burn);
+        });
+      }
+
+      function updateHardware(phase) {
+        const state = hardwareState(phase);
+        show(elements['hardware-return'], state.visible);
+        if (!state.visible) return;
+        elements['hardware-return-path'].setAttribute('d', state.path);
+        setTranslate(elements['hardware-return-pod'], state.point);
+      }
+
+      function updateEarthTether(phase) {
+        const state = earthTetherState(phase);
+        elements['gto-orbit'].setAttribute('d', orbitPath(EARTH, LEO_RADIUS, GTO_APOGEE, 0));
+        elements['meo-transfer-orbit'].setAttribute('d', orbitPath(EARTH, LEO_RADIUS, MEO_TRANSFER_APOGEE, 0));
+        elements['leo-orbit'].setAttribute('d', orbitPath(EARTH, LEO_RADIUS, LEO_RADIUS, 0));
+        elements['earth-tether-reference'].setAttribute('d', orbitPath(EARTH, EARTH_RP_CHARGED, EARTH_RA_CHARGED, 0));
+        show(elements['earth-tether-reference'], state.charge < 0.98);
+        elements['earth-tether-orbit'].setAttribute('d', orbitPath(EARTH, state.rp, state.ra, 0));
+        const line = elements['earth-tether-line'];
+        line.setAttribute('x1', state.leftTip.x.toFixed(2)); line.setAttribute('y1', state.leftTip.y.toFixed(2));
+        line.setAttribute('x2', state.rightTip.x.toFixed(2)); line.setAttribute('y2', state.rightTip.y.toFixed(2));
+        setPoint(elements['earth-tether-tip-a'], state.leftTip);
+        setPoint(elements['earth-tether-tip-b'], state.rightTip);
+        setPoint(elements['earth-tether-com'], state.center);
+        show(elements['earth-tether-shuttle'], false);
+        const chargeName = state.charge > 0.82 ? 'CHARGED' : state.charge > 0.58 ? 'RECOVERING' : 'NEEDS RECHARGE';
+        elements['earth-charge-text'].textContent = `EARTH TETHER · ${chargeName}`;
+      }
+
+      function updateShuttle(phase) {
+        const state = shuttleState(phase);
+        setTranslate(elements['shuttle'], state.position, state.angle);
+        show(elements['shuttle-cargo'], state.cargo);
+        show(elements['shuttle'], true);
+        elements['shuttle-out-route'].setAttribute('d', twoCubicPath(outboundTransferGeometry()));
+        elements['shuttle-return-route'].setAttribute('d', twoCubicPath(returnTransferGeometry()));
+      }
+
+      function updateDistribution(phase) {
+        ['gto', 'meo', 'leo'].forEach(id => {
+          const state = distributionCargoState(id, phase);
+          const node = elements[`cargo-${id}`];
+          show(node, state.visible);
+          if (state.visible) {
+            setPoint(node, state.point);
+            node.style.opacity = state.opacity.toFixed(3);
+          }
+        });
+      }
+
+      function updateRecharge(phase) {
+        const state = earthRechargeState(phase);
+        show(elements['earth-recharge'], state.visible);
+        elements['earth-recharge-route'].setAttribute('d', state.visible ? `M${state.start.x.toFixed(1)},${state.start.y.toFixed(1)} C805,610 455,612 ${state.finish.x.toFixed(1)},${state.finish.y.toFixed(1)}` : '');
+        if (state.visible) setTranslate(elements['earth-recharge'], state.point);
+      }
+
+      function renderPhase(rawPhase) {
+        const phase = ((rawPhase % 1) + 1) % 1;
+        updateSun(phase);
+        updateDriver(phase);
+        updateLunarTether(phase);
+        updatePackets(phase);
+        updateHardware(phase);
+        updateEarthTether(phase);
+        updateShuttle(phase);
+        updateDistribution(phase);
+        updateRecharge(phase);
+        const [day, text] = phaseStatus(phase);
+        dayState.textContent = day;
+        statusText.textContent = text;
+        scrub.value = String(Math.round(phase * 1000));
+        root.dataset.phase = phase.toFixed(6);
+        return phase;
+      }
+
+      function snapshot(rawPhase) {
+        const phase = ((rawPhase % 1) + 1) % 1;
+        const lunar = lunarTetherState(phase);
+        const earth = earthTetherState(phase);
+        const shuttle = shuttleState(phase);
+        const driver = driverState(phase);
+        return {
+          sunAngle: SITE_ANGLE - Math.PI / 2 + TAU * phase,
+          driverCharge: driver.charge,
+          driverState: driver.state,
+          lunarCenter: lunar.center,
+          lunarAngle: lunar.angle,
+          lunarCharge: lunar.charge,
+          lunarPayload: lunar.payloadCount,
+          earthCenter: earth.center,
+          earthAngle: earth.angle,
+          earthCharge: earth.charge,
+          earthHolding: earth.holding,
+          shuttlePosition: shuttle.position,
+          shuttleCargo: shuttle.cargo,
+          shuttleSegment: shuttle.segment
+        };
+      }
+
+      function circularError(a, b) {
+        return Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+      }
+
+      function validate() {
+        const errors = [];
+        const start = snapshot(0);
+        const end = snapshot(1);
+        const pointError = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+        if (pointError(start.lunarCenter, end.lunarCenter) > 1e-7) errors.push('lunar hub seam');
+        if (pointError(start.earthCenter, end.earthCenter) > 1e-7) errors.push('earth hub seam');
+        if (pointError(start.shuttlePosition, end.shuttlePosition) > 1e-7) errors.push('shuttle seam');
+        if (circularError(start.lunarAngle, end.lunarAngle) > 1e-7) errors.push('lunar tether spin seam');
+        if (circularError(start.earthAngle, end.earthAngle) > 1e-7) errors.push('earth tether spin seam');
+        if (Math.abs(start.lunarCharge - end.lunarCharge) > 1e-9) errors.push('lunar charge seam');
+        if (Math.abs(start.earthCharge - end.earthCharge) > 1e-9) errors.push('earth charge seam');
+        if (start.lunarPayload !== 0 || end.lunarPayload !== 0) errors.push('lunar inventory seam');
+        if (start.earthHolding || end.earthHolding) errors.push('earth payload seam');
+        if (start.shuttleCargo || end.shuttleCargo || start.shuttleSegment !== 'lunar-dock' || end.shuttleSegment !== 'lunar-dock') errors.push('shuttle state seam');
+        if (start.driverState !== 'CHARGING' || end.driverState !== 'CHARGING') errors.push('driver seam');
+
+        const catchErrors = PACKET_CATCHES.map((catchPhase, index) => {
+          const justBefore = Math.max(PACKET_LAUNCHES[index], catchPhase - 1e-9);
+          const packet = packetState(index, justBefore);
+          const tether = lunarTetherState(catchPhase, index);
+          return pointError(packet.point, tether.rightTip);
+        });
+        if (Math.max(...catchErrors) > 1e-4) errors.push('packet catch geometry');
+
+        const shuttleBoundaries = [LUNAR_DEPARTURE, EARTH_ARRIVAL, GTO_END, MEO_END, LEO_END, EARTH_TETHER_CATCH, EARTH_TETHER_RELEASE, LUNAR_RETURN];
+        const shuttleBoundaryErrors = shuttleBoundaries.map(boundary =>
+          pointError(shuttleState(boundary - 1e-9).position, shuttleState(boundary).position)
+        );
+        if (Math.max(...shuttleBoundaryErrors) > 1e-4) errors.push('shuttle path continuity');
+
+        const transferClearances = {};
+        for (const [name, startPhase, endPhase] of [
+          ['outbound', LUNAR_DEPARTURE, EARTH_ARRIVAL],
+          ['return', EARTH_TETHER_RELEASE, LUNAR_RETURN]
+        ]) {
+          for (const [bodyName, body] of [['earth', EARTH], ['moon', MOON]]) {
+            let minimum = Infinity;
+            for (let index = 0; index <= 600; index += 1) {
+              const phase = lerp(startPhase, endPhase, index / 600);
+              const point = shuttleState(phase).position;
+              minimum = Math.min(minimum, Math.hypot(point.x - body.x, point.y - body.y) - body.r);
+            }
+            transferClearances[`${name}To${bodyName[0].toUpperCase()}${bodyName.slice(1)}`] = minimum;
+          }
+        }
+        if (Math.min(...Object.values(transferClearances)) < 12) errors.push('transfer route body clearance');
+
+        const distributionReleaseErrors = [
+          ['gto', GTO_RELEASE],
+          ['meo', MEO_RELEASE],
+          ['leo', LEO_RELEASE]
+        ].map(([id, release]) =>
+          pointError(shuttleState(release).position, distributionCargoState(id, release).point)
+        );
+        if (Math.max(...distributionReleaseErrors) > 1e-7) errors.push('distribution release geometry');
+
+        const apogeeReleaseErrors = [
+          ['gto', GTO_RELEASE, GTO_APOGEE],
+          ['meo', MEO_RELEASE, MEO_TRANSFER_APOGEE],
+          ['leo', LEO_RELEASE, LEO_RADIUS]
+        ].map(([id, release, expectedRadius]) => {
+          const point = distributionCargoState(id, release).point;
+          return Math.abs(Math.hypot(point.x - EARTH.x, point.y - EARTH.y) - expectedRadius);
+        });
+        if (Math.max(...apogeeReleaseErrors) > 1e-7) errors.push('distribution release apsis');
+
+        const dockChecks = [0, LUNAR_DEPARTURE, LUNAR_RETURN, 1].map(phase => {
+          const dock = lunarDockState(phase);
+          const nose = add(dock.position, unit(dock.angle * Math.PI / 180), 19);
+          return pointError(nose, dock.tether.center);
+        });
+        if (Math.max(...dockChecks) > 1e-7) errors.push('lunar hub docking geometry');
+
+        const rechargeDeparture = earthRechargeState(EARTH_RECHARGE_DEPARTURE);
+        const rechargeOriginError = pointError(rechargeDeparture.start, lunarTetherState(EARTH_RECHARGE_DEPARTURE, 0).center);
+        if (rechargeOriginError > 1e-7) errors.push('recharge staging origin');
+
+        const hardwareAttachError = pointError(hardwareState(HARDWARE_ATTACH_START).point, lunarTetherState(HARDWARE_ATTACH_START, 5).leftTip);
+        const hardwareReleaseError = pointError(hardwareState(HARDWARE_RELEASE).point, lunarTetherState(HARDWARE_RELEASE, 5).leftTip);
+        const hardwareReleaseContinuityError = pointError(hardwareState(HARDWARE_RELEASE - 1e-9).point, hardwareState(HARDWARE_RELEASE).point);
+        const hardwareFinishError = pointError(hardwareState(HARDWARE_SURFACE_ARRIVAL - 1e-9).point, sitePoint(MOON.r + 3));
+        let hardwareMinimumClearance = Infinity;
+        for (let index = 0; index <= 300; index += 1) {
+          const phase = lerp(HARDWARE_RELEASE, HARDWARE_SURFACE_ARRIVAL - 1e-9, index / 300);
+          const point = hardwareState(phase).point;
+          hardwareMinimumClearance = Math.min(hardwareMinimumClearance, Math.hypot(point.x - MOON.x, point.y - MOON.y) - MOON.r);
+        }
+        if (Math.max(hardwareAttachError, hardwareReleaseError, hardwareReleaseContinuityError, hardwareFinishError) > 1e-4 || hardwareMinimumClearance < 2.9) errors.push('hardware return sequence');
+        if (capturedCount(HARDWARE_ATTACH_START) !== 5 || lunarCharge(LUNAR_DEPARTURE) >= 0.5 || lunarCharge(EARTH_ARRIVAL) !== 1) errors.push('lunar throw and reboost ledger');
+
+        if (!(GTO_DISPLAY_CYCLES < MEO_DISPLAY_CYCLES && MEO_DISPLAY_CYCLES < EARTH_TETHER_DISPLAY_ORBITS && EARTH_TETHER_DISPLAY_ORBITS < LEO_DISPLAY_CYCLES)) {
+          errors.push('earth orbital cadence ordering');
+        }
+
+        const focusChecks = [
+          [LUNAR_RP_CHARGED, LUNAR_RA_CHARGED],
+          [LUNAR_RP_LOW, LUNAR_RA_LOW],
+          [EARTH_RP_CHARGED, EARTH_RA_CHARGED],
+          [EARTH_RP_LOW, EARTH_RA_LOW],
+          [LEO_RADIUS, LEO_RADIUS],
+          [LEO_RADIUS, MEO_TRANSFER_APOGEE],
+          [LEO_RADIUS, GTO_APOGEE]
+        ].map(([rp, ra]) => {
+          const { a, e } = orbitElements(rp, ra);
+          return Math.abs(a * (1 - e) - rp) + Math.abs(a * (1 + e) - ra);
+        });
+        if (Math.max(...focusChecks) > 1e-9) errors.push('orbit focus geometry');
+
+        const invalidLaunches = PACKET_LAUNCHES.filter(launch => !driverState(launch).daylight);
+        if (invalidLaunches.length) errors.push('night launch');
+
+        const result = {
+          ok: errors.length === 0,
+          errors,
+          loop: {
+            lunarSolarCycles: 1,
+            representativePacketLaunches: PACKET_LAUNCHES.length,
+            lunarHubDisplayOrbits: 10,
+            lunarTetherDisplayRotations: 20,
+            earthHubDisplayOrbits: EARTH_TETHER_DISPLAY_ORBITS,
+            earthTetherDisplayRotations: EARTH_TETHER_SPIN_ROTATIONS,
+            shuttleCircuits: 1
+          },
+          events: {
+            hardwareAttachStart: HARDWARE_ATTACH_START,
+            hardwareRelease: HARDWARE_RELEASE,
+            hardwareSurfaceArrival: HARDWARE_SURFACE_ARRIVAL,
+            lunarDeparture: LUNAR_DEPARTURE,
+            earthArrival: EARTH_ARRIVAL,
+            gtoRelease: GTO_RELEASE,
+            gtoEnd: GTO_END,
+            meoRelease: MEO_RELEASE,
+            meoEnd: MEO_END,
+            leoRelease: LEO_RELEASE,
+            leoEnd: LEO_END,
+            earthTetherCatch: EARTH_TETHER_CATCH,
+            earthTetherRelease: EARTH_TETHER_RELEASE,
+            rechargeDeparture: EARTH_RECHARGE_DEPARTURE,
+            rechargeCatch: EARTH_RECHARGE_CATCH,
+            lunarReturn: LUNAR_RETURN
+          },
+          earthDisplayCycles: {
+            gto: GTO_DISPLAY_CYCLES,
+            meoTransfer: MEO_DISPLAY_CYCLES,
+            earthTether: EARTH_TETHER_DISPLAY_ORBITS,
+            leo: LEO_DISPLAY_CYCLES
+          },
+          maximumPacketCatchErrorPx: Math.max(...catchErrors),
+          maximumShuttleBoundaryErrorPx: Math.max(...shuttleBoundaryErrors),
+          minimumTransferBodyClearancePx: Math.min(...Object.values(transferClearances)),
+          transferBodyClearancesPx: transferClearances,
+          maximumDistributionReleaseErrorPx: Math.max(...distributionReleaseErrors),
+          maximumDistributionApsisErrorPx: Math.max(...apogeeReleaseErrors),
+          maximumLunarDockErrorPx: Math.max(...dockChecks),
+          rechargeOriginErrorPx: rechargeOriginError,
+          maximumHardwareReturnEndpointErrorPx: Math.max(hardwareAttachError, hardwareReleaseError, hardwareReleaseContinuityError, hardwareFinishError),
+          minimumHardwareReturnClearancePx: hardwareMinimumClearance,
+          maximumFocusIdentityErrorPx: Math.max(...focusChecks),
+          start,
+          end
+        };
+        root.dataset.validation = result.ok ? 'pass' : 'fail';
+        return result;
+      }
+
+      let phase = 0;
+      let playing = true;
+      let lastTime = performance.now();
+
+      function animate(now) {
+        if (playing) {
+          const delta = Math.min(100, now - lastTime);
+          phase = (phase + delta / DURATION_MS) % 1;
+          renderPhase(phase);
+        }
+        lastTime = now;
+        requestAnimationFrame(animate);
+      }
+
+      playButton.addEventListener('click', () => {
+        playing = !playing;
+        playButton.textContent = playing ? 'Pause' : 'Play';
+      });
+      restartButton.addEventListener('click', () => { phase = 0; renderPhase(phase); });
+      scrub.addEventListener('input', () => { phase = Number(scrub.value) / 1000; renderPhase(phase); });
+
+      window.__cislunarSetPhase = value => { playing = false; playButton.textContent = 'Play'; phase = renderPhase(value); return snapshot(phase); };
+      window.__cislunarSnapshot = snapshot;
+      window.__cislunarValidate = validate;
+      window.__cislunarStage = stage;
+
+      renderPhase(0);
+      validate();
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        playing = false;
+        playButton.textContent = 'Play';
+        phase = 0.27;
+        renderPhase(phase);
+      }
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+candidate_id,duration_days,gravity_degree,reference_degree,final_position_difference_km,final_velocity_difference_m_s,minimum_altitude_km,maximum_altitude_km,impacted
+rgt_seed_n95_hp150,1.0,50,50,0.0,0.0,149.99999999999932,4868.058049162215,False
+rgt_seed_n95_hp250,1.0,50,50,0.0,0.0,249.99999999999932,4768.1531485673695,False
+rgt_seed_n144_hp100,1.0,50,50,0.0,0.0,99.99999999999955,2858.496209802491,False
+rgt_seed_n144_hp150,1.0,50,50,0.0,0.0,149.99999999999977,2808.689617701814,False

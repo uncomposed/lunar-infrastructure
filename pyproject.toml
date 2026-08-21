@@ -1,0 +1,15 @@
+[project]
+name = "lunar-transport-trade"
+version = "0.1.0"
+description = "Auditable lunar transport architecture and orbit validation models"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "numpy>=1.26,<2",
+  "pyshtools==4.14.1",
+  "scipy>=1.13,<1.18",
+  "spiceypy>=6.0,<8",
+]
+
+[tool.uv]
+package = false
+

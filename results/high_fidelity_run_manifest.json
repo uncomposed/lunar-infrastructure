@@ -1,0 +1,34 @@
+{
+  "epoch_tdb": "2039 JAN 01 00:00:00 TDB",
+  "gravity_model": "GRGM1200B",
+  "gravity_degree": 50,
+  "correction_degree": 20,
+  "correction_function_evaluation_limit": 8,
+  "convergence_degrees": [
+    50
+  ],
+  "convergence_days": 1.0,
+  "propagation_lunar_months": 6.0,
+  "maintenance_months": 0,
+  "third_bodies": [
+    "Earth",
+    "Sun"
+  ],
+  "ephemeris": "DE440s",
+  "lunar_orientation": "moon_pa_de440_200625",
+  "site_frame": "MOON_ME_DE440_ME421 alias MOON_ME",
+  "gravity_frame": "MOON_PA_DE440 alias MOON_PA",
+  "candidate_ids": [
+    "rgt_seed_n95_hp150",
+    "rgt_seed_n95_hp250",
+    "rgt_seed_n144_hp100",
+    "rgt_seed_n144_hp150"
+  ],
+  "limitations": [
+    "Catalog entries provide elements, not published Cartesian states.",
+    "Every candidate is newly oriented to KAT at initial perilune.",
+    "Velocity single-shooting targets position, not full-state periodicity.",
+    "No terrain model, solar radiation pressure, relativity, or spacecraft area/mass.",
+    "Maintenance burns target monthly KAT position only and are not operationally optimized."
+  ]
+}

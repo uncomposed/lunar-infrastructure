@@ -1,0 +1,227 @@
+{
+  "generatedAt": "2026-08-21T22:34:31.463Z",
+  "source": "visuals/cislunar_state_cycle.html",
+  "gif": "results/cislunar_state_cycle.gif",
+  "gifBytes": 4777577,
+  "gifWidth": 960,
+  "gifHeight": 540,
+  "gifFrames": 360,
+  "fps": 12,
+  "durationSeconds": 30,
+  "stateValidation": {
+    "ok": true,
+    "errors": [],
+    "loop": {
+      "lunarSolarCycles": 1,
+      "representativePacketLaunches": 5,
+      "lunarHubDisplayOrbits": 10,
+      "lunarTetherDisplayRotations": 20,
+      "earthHubDisplayOrbits": 16,
+      "earthTetherDisplayRotations": 20,
+      "shuttleCircuits": 1
+    },
+    "events": {
+      "hardwareAttachStart": 0.53,
+      "hardwareRelease": 0.565,
+      "hardwareSurfaceArrival": 0.595,
+      "lunarDeparture": 0.58,
+      "earthArrival": 0.64,
+      "gtoRelease": 0.689406986954034,
+      "gtoEnd": 0.7388139739080681,
+      "meoRelease": 0.7742899400891788,
+      "meoEnd": 0.8097659062702895,
+      "leoRelease": 0.8356667271331863,
+      "leoEnd": 0.8615675479960831,
+      "earthTetherCatch": 0.8755675479960832,
+      "earthTetherRelease": 0.9255675479960832,
+      "rechargeDeparture": 0.58,
+      "rechargeCatch": 0.955,
+      "lunarReturn": 0.985
+    },
+    "earthDisplayCycles": {
+      "gto": 10.12002615065712,
+      "meoTransfer": 14.094048839922134,
+      "earthTether": 16,
+      "leo": 19.30440747985154
+    },
+    "maximumPacketCatchErrorPx": 0,
+    "maximumShuttleBoundaryErrorPx": 0.000014796793493587773,
+    "minimumTransferBodyClearancePx": 23,
+    "transferBodyClearancesPx": {
+      "outboundToEarth": 23,
+      "outboundToMoon": 53.80000000000001,
+      "returnToEarth": 46.539451234854965,
+      "returnToMoon": 63.88767054328828
+    },
+    "maximumDistributionReleaseErrorPx": 3.979039320256561e-13,
+    "maximumDistributionApsisErrorPx": 0,
+    "maximumLunarDockErrorPx": 0,
+    "rechargeOriginErrorPx": 0,
+    "maximumHardwareReturnEndpointErrorPx": 0.000005882601662809787,
+    "minimumHardwareReturnClearancePx": 3.00000000000027,
+    "maximumFocusIdentityErrorPx": 1.4210854715202004e-14,
+    "start": {
+      "sunAngle": 1.0471975511965979,
+      "driverCharge": 0,
+      "driverState": "CHARGING",
+      "lunarCenter": {
+        "x": 924.9753680816328,
+        "y": 208.51561170981964
+      },
+      "lunarAngle": 5.759586531581288,
+      "lunarCharge": 1,
+      "lunarPayload": 0,
+      "earthCenter": {
+        "x": 358.80635600370226,
+        "y": 343.2140016857088
+      },
+      "earthAngle": -110.02706306024494,
+      "earthCharge": 1,
+      "earthHolding": false,
+      "shuttlePosition": {
+        "x": 921.6661628875192,
+        "y": 189.8060109395399
+      },
+      "shuttleCargo": false,
+      "shuttleSegment": "lunar-dock"
+    },
+    "end": {
+      "sunAngle": 1.0471975511965979,
+      "driverCharge": 0,
+      "driverState": "CHARGING",
+      "lunarCenter": {
+        "x": 924.9753680816328,
+        "y": 208.51561170981964
+      },
+      "lunarAngle": 5.759586531581288,
+      "lunarCharge": 1,
+      "lunarPayload": 0,
+      "earthCenter": {
+        "x": 358.80635600370226,
+        "y": 343.2140016857088
+      },
+      "earthAngle": -110.02706306024494,
+      "earthCharge": 1,
+      "earthHolding": false,
+      "shuttlePosition": {
+        "x": 921.6661628875192,
+        "y": 189.8060109395399
+      },
+      "shuttleCargo": false,
+      "shuttleSegment": "lunar-dock"
+    }
+  },
+  "seamMetrics": {
+    "previousToLast": 0.33596129115226336,
+    "lastToFirst": 0.46120434670781896,
+    "firstToNext": 0.3162133487654321,
+    "exactEndToFirst": 0,
+    "seamToAdjacentRatio": 1.4143584202109514
+  },
+  "decodedFrameChecks": {
+    "0": 1.5152166923868313,
+    "53": 1.524821244855967,
+    "227": 1.5498861882716048,
+    "331": 1.5873167438271605,
+    "359": 1.5591042952674896
+  },
+  "layoutChecks": [
+    {
+      "viewportWidth": 1024,
+      "rootLeft": 16,
+      "rootRight": 1008,
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "visibleTinySvgText": 0,
+      "colorScheme": "light",
+      "width": 1024,
+      "screenshot": "results/cislunar_state_cycle_validation_frames/layout-light-1024.png",
+      "ok": true
+    },
+    {
+      "viewportWidth": 736,
+      "rootLeft": 10,
+      "rootRight": 726,
+      "scrollWidth": 736,
+      "clientWidth": 736,
+      "visibleTinySvgText": 0,
+      "colorScheme": "light",
+      "width": 736,
+      "screenshot": "results/cislunar_state_cycle_validation_frames/layout-light-736.png",
+      "ok": true
+    },
+    {
+      "viewportWidth": 360,
+      "rootLeft": 10,
+      "rootRight": 350,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "visibleTinySvgText": 0,
+      "colorScheme": "light",
+      "width": 360,
+      "screenshot": "results/cislunar_state_cycle_validation_frames/layout-light-360.png",
+      "ok": true
+    },
+    {
+      "viewportWidth": 1024,
+      "rootLeft": 16,
+      "rootRight": 1008,
+      "scrollWidth": 1024,
+      "clientWidth": 1024,
+      "visibleTinySvgText": 0,
+      "colorScheme": "dark",
+      "width": 1024,
+      "screenshot": "results/cislunar_state_cycle_validation_frames/layout-dark-1024.png",
+      "ok": true
+    },
+    {
+      "viewportWidth": 736,
+      "rootLeft": 10,
+      "rootRight": 726,
+      "scrollWidth": 736,
+      "clientWidth": 736,
+      "visibleTinySvgText": 0,
+      "colorScheme": "dark",
+      "width": 736,
+      "screenshot": "results/cislunar_state_cycle_validation_frames/layout-dark-736.png",
+      "ok": true
+    },
+    {
+      "viewportWidth": 360,
+      "rootLeft": 10,
+      "rootRight": 350,
+      "scrollWidth": 360,
+      "clientWidth": 360,
+      "visibleTinySvgText": 0,
+      "colorScheme": "dark",
+      "width": 360,
+      "screenshot": "results/cislunar_state_cycle_validation_frames/layout-dark-360.png",
+      "ok": true
+    }
+  ],
+  "consoleErrors": [],
+  "sampledPhases": [
+    0,
+    0.08,
+    0.18,
+    0.3,
+    0.45,
+    0.53,
+    0.565,
+    0.58,
+    0.595,
+    0.61,
+    0.64,
+    0.689406986954034,
+    0.7388139739080681,
+    0.7742899400891788,
+    0.8097659062702895,
+    0.8356667271331863,
+    0.8615675479960831,
+    0.8755675479960832,
+    0.9255675479960832,
+    0.955,
+    0.985
+  ],
+  "contactSheet": "results/cislunar_state_cycle_validation.png"
+}

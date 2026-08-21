@@ -1,0 +1,4 @@
+candidate_id,strategy,simulated_months,total_delta_v_m_s,equivalent_delta_v_per_year_m_s,burn_count,maximum_target_miss_km,final_target_miss_km,impacted
+rgt_seed_n95_hp250,uncontrolled,3,0.0,0.0,0,226.1942389285828,226.1942389285828,False
+rgt_seed_n95_hp250,fixed_cadence,3,150.0,668.4256861250127,3,7384.44385606742,7177.753089856967,False
+rgt_seed_n95_hp250,event_triggered,3,0.0,0.0,0,226.1942389285828,226.1942389285828,False
