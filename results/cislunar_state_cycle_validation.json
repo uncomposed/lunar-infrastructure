@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-08-21T22:34:31.463Z",
+  "generatedAt": "2026-08-21T22:52:43.804Z",
   "source": "visuals/cislunar_state_cycle.html",
   "gif": "results/cislunar_state_cycle.gif",
-  "gifBytes": 4777577,
+  "gifBytes": 4861648,
   "gifWidth": 960,
   "gifHeight": 540,
   "gifFrames": 360,
@@ -26,61 +26,61 @@
       "hardwareSurfaceArrival": 0.595,
       "lunarDeparture": 0.58,
       "earthArrival": 0.64,
-      "gtoRelease": 0.689406986954034,
-      "gtoEnd": 0.7388139739080681,
-      "meoRelease": 0.7742899400891788,
-      "meoEnd": 0.8097659062702895,
-      "leoRelease": 0.8356667271331863,
-      "leoEnd": 0.8615675479960831,
-      "earthTetherCatch": 0.8755675479960832,
-      "earthTetherRelease": 0.9255675479960832,
+      "gtoRelease": 0.6862806206445486,
+      "gtoEnd": 0.7325612412890973,
+      "meoRelease": 0.7676494941485528,
+      "meoEnd": 0.8027377470080083,
+      "leoRelease": 0.8286763884865896,
+      "leoEnd": 0.854615029965171,
+      "earthTetherCatch": 0.868615029965171,
+      "earthTetherRelease": 0.9186150299651711,
       "rechargeDeparture": 0.58,
       "rechargeCatch": 0.955,
       "lunarReturn": 0.985
     },
     "earthDisplayCycles": {
-      "gto": 10.12002615065712,
-      "meoTransfer": 14.094048839922134,
+      "gto": 10.803658054635328,
+      "meoTransfer": 14.249783310748729,
       "earthTether": 16,
-      "leo": 19.30440747985154
+      "leo": 19.276260108412785
     },
     "maximumPacketCatchErrorPx": 0,
-    "maximumShuttleBoundaryErrorPx": 0.000014796793493587773,
-    "minimumTransferBodyClearancePx": 23,
+    "maximumShuttleBoundaryErrorPx": 0.00001683883084524498,
+    "minimumTransferBodyClearancePx": 27,
     "transferBodyClearancesPx": {
-      "outboundToEarth": 23,
-      "outboundToMoon": 53.80000000000001,
-      "returnToEarth": 46.539451234854965,
-      "returnToMoon": 63.88767054328828
+      "outboundToEarth": 27,
+      "outboundToMoon": 57.8,
+      "returnToEarth": 53.82994639996045,
+      "returnToMoon": 67.59737260849698
     },
-    "maximumDistributionReleaseErrorPx": 3.979039320256561e-13,
+    "maximumDistributionReleaseErrorPx": 0,
     "maximumDistributionApsisErrorPx": 0,
     "maximumLunarDockErrorPx": 0,
     "rechargeOriginErrorPx": 0,
-    "maximumHardwareReturnEndpointErrorPx": 0.000005882601662809787,
-    "minimumHardwareReturnClearancePx": 3.00000000000027,
-    "maximumFocusIdentityErrorPx": 1.4210854715202004e-14,
+    "maximumHardwareReturnEndpointErrorPx": 0.000006452567576394927,
+    "minimumHardwareReturnClearancePx": 3.000000000000213,
+    "maximumFocusIdentityErrorPx": 0,
     "start": {
       "sunAngle": 1.0471975511965979,
       "driverCharge": 0,
       "driverState": "CHARGING",
       "lunarCenter": {
-        "x": 924.9753680816328,
-        "y": 208.51561170981964
+        "x": 854.3408546461084,
+        "y": 197.2041482434363
       },
       "lunarAngle": 5.759586531581288,
       "lunarCharge": 1,
       "lunarPayload": 0,
       "earthCenter": {
-        "x": 358.80635600370226,
-        "y": 343.2140016857088
+        "x": 369.7325206262133,
+        "y": 432.0230084611488
       },
-      "earthAngle": -110.02706306024494,
+      "earthAngle": -109.15338387745038,
       "earthCharge": 1,
       "earthHolding": false,
       "shuttlePosition": {
-        "x": 921.6661628875192,
-        "y": 189.8060109395399
+        "x": 850.0227133284403,
+        "y": 178.7013469538843
       },
       "shuttleCargo": false,
       "shuttleSegment": "lunar-dock"
@@ -90,40 +90,54 @@
       "driverCharge": 0,
       "driverState": "CHARGING",
       "lunarCenter": {
-        "x": 924.9753680816328,
-        "y": 208.51561170981964
+        "x": 854.3408546461084,
+        "y": 197.2041482434363
       },
       "lunarAngle": 5.759586531581288,
       "lunarCharge": 1,
       "lunarPayload": 0,
       "earthCenter": {
-        "x": 358.80635600370226,
-        "y": 343.2140016857088
+        "x": 369.7325206262133,
+        "y": 432.0230084611488
       },
-      "earthAngle": -110.02706306024494,
+      "earthAngle": -109.15338387745038,
       "earthCharge": 1,
       "earthHolding": false,
       "shuttlePosition": {
-        "x": 921.6661628875192,
-        "y": 189.8060109395399
+        "x": 850.0227133284403,
+        "y": 178.7013469538843
       },
       "shuttleCargo": false,
       "shuttleSegment": "lunar-dock"
     }
   },
+  "contrastChecks": {
+    "fg": 16.000027306780822,
+    "muted": 9.71681895171101,
+    "line": 2.6600836109907275,
+    "earth": 6.682879530986667,
+    "atmosphere": 2.2093604415514654,
+    "moon-dark": 3.0916562842065707,
+    "moon-light": 10.592461596502348,
+    "bulk": 8.663435318422009,
+    "hardware": 7.323108640645696,
+    "recharge": 7.377171743928304,
+    "ready": 9.429626533657942,
+    "warn": 10.230349643722164
+  },
   "seamMetrics": {
-    "previousToLast": 0.33596129115226336,
-    "lastToFirst": 0.46120434670781896,
-    "firstToNext": 0.3162133487654321,
+    "previousToLast": 0.45119277263374485,
+    "lastToFirst": 0.6002083333333333,
+    "firstToNext": 0.4211265432098765,
     "exactEndToFirst": 0,
-    "seamToAdjacentRatio": 1.4143584202109514
+    "seamToAdjacentRatio": 1.3761206989962638
   },
   "decodedFrameChecks": {
-    "0": 1.5152166923868313,
-    "53": 1.524821244855967,
-    "227": 1.5498861882716048,
-    "331": 1.5873167438271605,
-    "359": 1.5591042952674896
+    "0": 0.8566898148148148,
+    "53": 0.8598469650205761,
+    "227": 0.8729771090534979,
+    "331": 0.8678703703703704,
+    "359": 0.8564023919753087
   },
   "layoutChecks": [
     {
@@ -212,14 +226,14 @@
     0.595,
     0.61,
     0.64,
-    0.689406986954034,
-    0.7388139739080681,
-    0.7742899400891788,
-    0.8097659062702895,
-    0.8356667271331863,
-    0.8615675479960831,
-    0.8755675479960832,
-    0.9255675479960832,
+    0.6862806206445486,
+    0.7325612412890973,
+    0.7676494941485528,
+    0.8027377470080083,
+    0.8286763884865896,
+    0.854615029965171,
+    0.868615029965171,
+    0.9186150299651711,
     0.955,
     0.985
   ],

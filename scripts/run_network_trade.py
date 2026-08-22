@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Search the complete cislunar logistics cycle and write auditable outputs."""
+"""Search the cislunar logistics cycle and write auditable outputs."""
 
 from __future__ import annotations
 
@@ -28,404 +28,243 @@ from lunar_trade.network_models import (
     NetworkScenario,
     ReusableNetworkDesign,
 )
+from lunar_trade.bootstrap import build_bootstrap_plan
 
-
-CSV_FIELDS = (
-    "architecture_id",
-    "architecture_kind",
-    "design_label",
-    "feasible",
-    "primary_delivered_t_per_year",
-    "credited_delivered_t_per_year",
-    "surface_mass_consumed_t_per_year",
-    "lunar_propellant_t_per_year",
-    "recharge_catch_t_per_year",
-    "recharge_mass_per_primary_mass",
-    "driver_energy_kwh_per_primary_kg",
-    "lunar_propellant_kg_per_primary_kg",
-    "orbital_infrastructure_mass_t",
-    "cycle_days",
-    "annual_cycles_or_launches",
-    "p95_latency_days",
-    "bottleneck",
-    "mass_closure_residual_t_per_year",
-    "lunar_tether_mass_imbalance_t_per_cycle",
-    "lunar_tether_reboost_kwh_per_cycle",
-    "earth_tether_throw_mass_t",
-    "earth_tether_recharge_catch_mass_t",
-    "earth_tether_recharge_surface_launch_mass_t",
-    "earth_tether_throw_delta_v_m_s",
-    "earth_tether_energy_gain_mj_per_kg",
-    "earth_tether_specific_angular_gain_km2_s",
-    "earth_tether_energy_residual_fraction",
-    "earth_tether_angular_residual_fraction",
-    "node_id",
-    "shuttle_payload_t",
-    "shuttle_dry_fraction",
-    "fleet_size",
-    "aerobrake_days",
-    "earth_tether_energy_efficiency",
-    "earth_tether_angular_efficiency",
-    "earth_tether_mass_ratio",
-    "stationkeeping_dv_m_s_per_year",
-    "packet_p95_dv_m_s",
-    "packet_p95_wait_days",
-    "lunar_tli_one_way_dv_m_s",
-    "lunar_tether_length_km",
-    "onboard_dv_m_s",
-    "mass_driver_speed_km_s",
-    "planned_burn_count",
-    "primary_cargo_fraction",
-    "propellant_fraction",
-    "assumptions",
-    "rejection_reasons",
+BASE_FIELDS = (
+    "architecture_id", "architecture_kind", "design_label", "feasible",
+    "primary_delivered_t_per_year", "surface_mass_consumed_t_per_year",
+    "lunar_propellant_t_per_year", "earth_propellant_t_per_year",
+    "total_propellant_t_per_year", "driver_energy_kwh_per_primary_kg",
+    "orbital_infrastructure_mass_t", "earth_origin_permanent_infrastructure_mass_t",
+    "total_orbital_inventory_p50_t", "total_orbital_inventory_p95_t",
+    "cycle_days", "annual_cycles_or_launches", "p95_latency_days", "bottleneck",
+    "mass_closure_residual_t_per_year", "assumptions", "rejection_reasons",
 )
+DRIVER_FIELDS = tuple(f"driver_{x}" for x in (
+    "packet_mass_t", "track_length_km", "muzzle_speed_km_s", "acceleration_g",
+    "shot_duration_s", "electrical_energy_gj_per_shot", "peak_electrical_power_mw",
+    "annual_launches", "average_electrical_power_mw",
+))
+PACKET_FIELDS = tuple(f"packet_{x}" for x in (
+    "propellant_fraction", "reusable_hardware_fraction", "casing_payload_fraction",
+    "propellant_t_per_packet", "reusable_hardware_t_per_packet", "casing_payload_t_per_packet",
+    "gross_launched_t_per_year", "net_surface_consumed_t_per_year",
+    "reusable_return_t_per_year", "reusable_replacement_t_per_year",
+    "p50_in_flight_mass_t", "p95_in_flight_mass_t",
+    "reusable_inventory_p50_t", "reusable_inventory_p95_t",
+))
+BURN_FIELDS = tuple(f"burn_{x}" for x in (
+    "earth_departure_dv_m_s", "lunar_insertion_dv_m_s", "lunar_departure_dv_m_s",
+    "earth_tli_propellant_t_per_cycle", "lunar_insertion_propellant_t_per_cycle",
+    "lunar_departure_propellant_t_per_cycle", "earth_depot_propellant_t_per_cycle",
+    "lunar_depot_propellant_t_per_cycle", "tank_capacity_t", "tank_driver",
+))
+TETHER_FIELDS = tuple(f"tether_{x}" for x in (
+    "node_base_mass_t", "structural_hub_mass_t", "isru_ballast_t", "tether_proxy_mass_t", "coupled_mass_t",
+    "reference_exchange_mass_t", "reference_orbital_kick_m_s",
+))
+PROVENANCE_FIELDS = tuple(f"source_{x}" for x in (
+    "earth_sourced_orbital_permanent_t", "earth_sourced_surface_industrial_seed_t",
+    "earth_sourced_packet_module_inventory_p50_t", "earth_sourced_initial_architecture_p50_t",
+    "lunar_isru_orbital_ballast_t", "lunar_isru_surface_consumed_t_per_year",
+    "lunar_isru_primary_payload_t_per_year", "lunar_isru_propellant_t_per_year",
+    "lunar_isru_packet_propellant_t_per_year", "earth_sourced_lunar_resupply_t_per_year",
+    "earth_sourced_packet_module_replacements_t_per_year",
+    "earth_sourced_tps_replacements_t_per_year", "earth_sourced_distribution_hardware_t_per_year",
+    "earth_sourced_earth_depot_propellant_t_per_year", "circulating_earth_packet_modules_t_per_year",
+))
+DESIGN_FIELDS = (
+    "node_id", "shuttle_payload_t", "shuttle_dry_fraction", "shuttle_dry_mass_t",
+    "fleet_size", "aerobrake_days", "earth_return_mode", "stationkeeping_dv_m_s_per_year",
+    "packet_p95_dv_m_s", "packet_p95_wait_days", "lunar_tli_one_way_dv_m_s",
+    "lunar_tether_length_km", "onboard_dv_m_s", "mass_driver_speed_km_s",
+    "planned_burn_count", "primary_cargo_fraction", "propellant_fraction",
+)
+CSV_FIELDS = BASE_FIELDS + DRIVER_FIELDS + PACKET_FIELDS + BURN_FIELDS + TETHER_FIELDS + PROVENANCE_FIELDS + DESIGN_FIELDS
 
 
 def result_row(result: ArchitectureResult) -> dict[str, object]:
-    closure = result.earth_tether
-    row: dict[str, object] = {
-        "architecture_id": result.architecture_id,
-        "architecture_kind": result.architecture_kind,
-        "design_label": result.design_label,
-        "feasible": result.feasible,
-        "primary_delivered_t_per_year": result.primary_delivered_t_per_year,
-        "credited_delivered_t_per_year": result.credited_delivered_t_per_year,
-        "surface_mass_consumed_t_per_year": result.surface_mass_consumed_t_per_year,
-        "lunar_propellant_t_per_year": result.lunar_propellant_t_per_year,
-        "recharge_catch_t_per_year": result.recharge_catch_t_per_year,
-        "recharge_mass_per_primary_mass": result.recharge_mass_per_primary_mass,
-        "driver_energy_kwh_per_primary_kg": result.driver_energy_kwh_per_primary_kg,
-        "lunar_propellant_kg_per_primary_kg": result.lunar_propellant_kg_per_primary_kg,
-        "orbital_infrastructure_mass_t": result.orbital_infrastructure_mass_t,
-        "cycle_days": result.cycle_days,
-        "annual_cycles_or_launches": result.annual_cycles_or_launches,
-        "p95_latency_days": result.p95_latency_days,
-        "bottleneck": result.bottleneck,
-        "mass_closure_residual_t_per_year": result.mass_closure_residual_t_per_year,
-        "lunar_tether_mass_imbalance_t_per_cycle": result.lunar_tether_mass_imbalance_t_per_cycle,
-        "lunar_tether_reboost_kwh_per_cycle": result.lunar_tether_reboost_kwh_per_cycle,
-        "assumptions": "; ".join(result.assumptions),
-        "rejection_reasons": "; ".join(result.rejection_reasons),
-    }
-    if closure is not None:
-        row.update(
-            {
-                "earth_tether_throw_mass_t": closure.shuttle_throw_mass_t,
-                "earth_tether_recharge_catch_mass_t": closure.recharge_catch_mass_t,
-                "earth_tether_recharge_surface_launch_mass_t": closure.recharge_surface_launch_mass_t,
-                "earth_tether_throw_delta_v_m_s": closure.throw_delta_v_m_s,
-                "earth_tether_energy_gain_mj_per_kg": closure.energy_gain_mj_per_kg,
-                "earth_tether_specific_angular_gain_km2_s": closure.specific_angular_momentum_gain_km2_s,
-                "earth_tether_energy_residual_fraction": closure.energy_residual_fraction,
-                "earth_tether_angular_residual_fraction": closure.angular_momentum_residual_fraction,
-            }
-        )
+    row = {name: getattr(result, name) for name in BASE_FIELDS if name not in {"assumptions", "rejection_reasons"}}
+    row["assumptions"] = "; ".join(result.assumptions)
+    row["rejection_reasons"] = "; ".join(result.rejection_reasons)
+    for prefix, record in (("driver", result.mass_driver), ("packet", result.packet_cycle),
+                           ("burn", result.shuttle_burns), ("tether", result.lunar_tether_buffer),
+                           ("source", result.mass_provenance)):
+        if record is not None:
+            row.update({f"{prefix}_{key}": value for key, value in asdict(record).items()})
     row.update(result.design_parameters)
     return {field: row.get(field, "") for field in CSV_FIELDS}
 
 
 def write_csv(path: Path, results: list[ArchitectureResult]) -> None:
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, lineterminator="\n")
         writer.writeheader()
-        for result in results:
-            writer.writerow(result_row(result))
+        writer.writerows(result_row(result) for result in results)
 
 
-def reevaluate_representative(
-    result: ArchitectureResult,
-    scenario: NetworkScenario,
-) -> ArchitectureResult:
-    parameters = result.design_parameters
+def reevaluate(result: ArchitectureResult, scenario: NetworkScenario) -> ArchitectureResult:
+    p = result.design_parameters
     if result.architecture_kind == "direct_mdr":
         return evaluate_direct_mdr(
-            DirectMDRDesign(
-                onboard_dv_m_s=float(parameters["onboard_dv_m_s"]),
-                mass_driver_speed_km_s=float(parameters["mass_driver_speed_km_s"]),
-                planned_burn_count=int(parameters["planned_burn_count"]),
-            ),
+            DirectMDRDesign(float(p["onboard_dv_m_s"]), float(p["mass_driver_speed_km_s"]), int(p["planned_burn_count"])),
             scenario,
         )
-    node = lunar_node_options()[str(parameters["node_id"])]
+    node = lunar_node_options()[str(p["node_id"])]
     return evaluate_reusable_network(
         ReusableNetworkDesign(
-            node_id=str(parameters["node_id"]),
-            shuttle_payload_t=float(parameters["shuttle_payload_t"]),
-            shuttle_dry_fraction_of_payload=float(
-                parameters["shuttle_dry_fraction"]
-            ),
-            fleet_size=int(parameters["fleet_size"]),
-            aerobrake_days=float(parameters["aerobrake_days"]),
-            earth_tether_energy_efficiency=float(
-                parameters["earth_tether_energy_efficiency"]
-            ),
-            earth_tether_angular_efficiency=float(
-                parameters["earth_tether_angular_efficiency"]
-            ),
-            earth_tether_mass_ratio=float(parameters["earth_tether_mass_ratio"]),
+            str(p["node_id"]), float(p["shuttle_payload_t"]), float(p["shuttle_dry_fraction"]),
+            int(p["fleet_size"]), float(p["aerobrake_days"]), 0.95, 0.95, 10.0,
+            "depot_propulsive",
         ),
         node,
         scenario,
     )
 
 
-def write_sensitivity(
-    path: Path,
-    baseline: NetworkScenario,
-    representatives: dict[str, ArchitectureResult],
-) -> None:
-    cases: dict[str, tuple[float, ...]] = {
+def write_sensitivity(path: Path, baseline: NetworkScenario, representatives: dict[str, ArchitectureResult]) -> None:
+    cases = {
         "lunar_power_mw": (100.0, 300.0, 1_000.0),
         "mass_driver_duty_cycle": (0.30, 0.60, 0.90),
         "surface_production_t_per_year": (100_000.0, 1_000_000.0, 10_000_000.0),
-        "direct_max_launches_per_day": (6.0, 24.0, 96.0),
-        "recharge_targeting_dv_m_s": (50.0, 200.0, 500.0),
+        "mass_driver_packet_mass_t": (0.5, 1.0, 2.0),
+        "mass_driver_track_length_km": (5.0, 10.0, 20.0),
+        "mass_driver_peak_power_limit_mw": (500.0, 1_000.0, 2_000.0),
+        "packet_reusable_service_life_cycles": (10.0, 100.0, 1_000.0),
+        "lunar_tether_isru_ballast_t": (0.0, 500.0, 2_000.0),
+        "direct_max_launches_per_day": (500.0, 1_550.0, 3_000.0),
         "tps_replacement_fraction_per_cycle": (0.0001, 0.001, 0.01),
     }
     fields = (
-        "selection",
-        "architecture_kind",
-        "varied_parameter",
-        "parameter_value",
-        "feasible",
-        "primary_delivered_t_per_year",
-        "driver_energy_kwh_per_primary_kg",
-        "lunar_propellant_kg_per_primary_kg",
-        "recharge_mass_per_primary_mass",
-        "orbital_infrastructure_mass_t",
-        "p95_latency_days",
-        "bottleneck",
-        "rejection_reasons",
+        "selection", "architecture_kind", "varied_parameter", "parameter_value", "feasible",
+        "primary_delivered_t_per_year", "driver_peak_power_mw", "driver_annual_launches",
+        "lunar_propellant_t_per_year", "earth_propellant_t_per_year",
+        "earth_origin_permanent_infrastructure_mass_t", "total_orbital_inventory_p50_t",
+        "tether_reference_orbital_kick_m_s", "p95_latency_days", "bottleneck", "rejection_reasons",
     )
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for label, representative in representatives.items():
             for parameter, values in cases.items():
                 for value in values:
-                    scenario = replace(baseline, **{parameter: value})
-                    result = reevaluate_representative(representative, scenario)
-                    writer.writerow(
-                        {
-                            "selection": label,
-                            "architecture_kind": result.architecture_kind,
-                            "varied_parameter": parameter,
-                            "parameter_value": value,
-                            "feasible": result.feasible,
-                            "primary_delivered_t_per_year": result.primary_delivered_t_per_year,
-                            "driver_energy_kwh_per_primary_kg": result.driver_energy_kwh_per_primary_kg,
-                            "lunar_propellant_kg_per_primary_kg": result.lunar_propellant_kg_per_primary_kg,
-                            "recharge_mass_per_primary_mass": result.recharge_mass_per_primary_mass,
-                            "orbital_infrastructure_mass_t": result.orbital_infrastructure_mass_t,
-                            "p95_latency_days": result.p95_latency_days,
-                            "bottleneck": result.bottleneck,
-                            "rejection_reasons": "; ".join(result.rejection_reasons),
-                        }
-                    )
+                    result = reevaluate(representative, replace(baseline, **{parameter: value}))
+                    writer.writerow({
+                        "selection": label, "architecture_kind": result.architecture_kind,
+                        "varied_parameter": parameter, "parameter_value": value, "feasible": result.feasible,
+                        "primary_delivered_t_per_year": result.primary_delivered_t_per_year,
+                        "driver_peak_power_mw": result.mass_driver.peak_electrical_power_mw if result.mass_driver else "",
+                        "driver_annual_launches": result.mass_driver.annual_launches if result.mass_driver else "",
+                        "lunar_propellant_t_per_year": result.lunar_propellant_t_per_year,
+                        "earth_propellant_t_per_year": result.earth_propellant_t_per_year,
+                        "earth_origin_permanent_infrastructure_mass_t": result.earth_origin_permanent_infrastructure_mass_t,
+                        "total_orbital_inventory_p50_t": result.total_orbital_inventory_p50_t,
+                        "tether_reference_orbital_kick_m_s": result.lunar_tether_buffer.reference_orbital_kick_m_s if result.lunar_tether_buffer else "",
+                        "p95_latency_days": result.p95_latency_days, "bottleneck": result.bottleneck,
+                        "rejection_reasons": "; ".join(result.rejection_reasons),
+                    })
 
 
-def representative_row(label: str, result: ArchitectureResult) -> str:
-    recharge = (
-        f"{100.0 * result.recharge_mass_per_primary_mass:.1f}%"
-        if result.architecture_kind == "reusable_network"
-        else "—"
-    )
-    return (
-        f"| {label.replace('_', ' ').title()} | {result.architecture_kind} | "
-        f"{result.design_label} | {result.primary_delivered_t_per_year:,.0f} | "
-        f"{result.driver_energy_kwh_per_primary_kg:.2f} | "
-        f"{result.lunar_propellant_kg_per_primary_kg:.2f} | {recharge} | "
-        f"{result.orbital_infrastructure_mass_t:,.0f} | "
-        f"{result.p95_latency_days:.1f} | {result.bottleneck} |"
-    )
+def write_bootstrap(path: Path, architecture: ArchitectureResult, scenario: NetworkScenario) -> None:
+    plan = build_bootstrap_plan(architecture, scenario)
+    payload = asdict(plan)
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
 
-def design_detail_row(label: str, result: ArchitectureResult) -> str:
-    parameters = result.design_parameters
-    if result.architecture_kind == "direct_mdr":
-        return (
-            f"| {label.replace('_', ' ').title()} | — | — | — | — | — | "
-            f"— | — | {float(parameters['onboard_dv_m_s']):.0f} m/s onboard; "
-            f"{float(parameters['mass_driver_speed_km_s']):.2f} km/s driver |"
-        )
-    return (
-        f"| {label.replace('_', ' ').title()} | "
-        f"{float(parameters['shuttle_payload_t']):,.0f} | "
-        f"{100.0 * float(parameters['shuttle_dry_fraction']):.0f}% | "
-        f"{int(parameters['fleet_size'])} | "
-        f"{float(parameters['aerobrake_days']):.0f} | "
-        f"{float(parameters['earth_tether_energy_efficiency']):.2f} | "
-        f"{float(parameters['earth_tether_angular_efficiency']):.2f} | "
-        f"{float(parameters['earth_tether_mass_ratio']):.0f} | — |"
-    )
-
-
-def write_summary(
-    path: Path,
-    scenario: NetworkScenario,
-    results: list[ArchitectureResult],
-    pareto: list[ArchitectureResult],
-    representatives: dict[str, ArchitectureResult],
-) -> None:
-    feasible = [result for result in results if result.feasible]
-    kind_counts = Counter(result.architecture_kind for result in results)
-    bottleneck_counts = Counter(
-        result.bottleneck
-        for result in feasible
-        if result.architecture_kind == "reusable_network"
-    )
-    rejection_counts = Counter(
-        reason
-        for result in results
-        if not result.feasible
-        for reason in result.rejection_reasons
-    )
-    pareto_kind_counts = Counter(result.architecture_kind for result in pareto)
-    network = [
-        result
-        for result in feasible
-        if result.architecture_kind == "reusable_network"
-    ]
-    direct = [
-        result for result in feasible if result.architecture_kind == "direct_mdr"
-    ]
-
-    recharge_range = (
-        min(result.recharge_mass_per_primary_mass for result in network),
-        max(result.recharge_mass_per_primary_mass for result in network),
-    )
-    network_throughput_range = (
-        min(result.primary_delivered_t_per_year for result in network),
-        max(result.primary_delivered_t_per_year for result in network),
-    )
-    direct_throughput_range = (
-        min(result.primary_delivered_t_per_year for result in direct),
-        max(result.primary_delivered_t_per_year for result in direct),
-    )
-
+def write_summary(path: Path, scenario: NetworkScenario, results: list[ArchitectureResult],
+                  pareto: list[ArchitectureResult], representatives: dict[str, ArchitectureResult]) -> None:
+    feasible = [r for r in results if r.feasible]
+    network = [r for r in feasible if r.architecture_kind == "reusable_network"]
+    direct = [r for r in feasible if r.architecture_kind == "direct_mdr"]
+    rejection_counts = Counter(reason for r in results if not r.feasible for reason in r.rejection_reasons)
     lines = [
-        "# End-to-end cislunar logistics network trade",
-        "",
-        "## Outcome",
-        "",
-        "This run closes mass accounting and sizes the Earth-tether recharge stream",
-        "against separate orbital-energy and angular-momentum equations. It does **not**",
-        "yet prove tether geometry, aerocapture, fixed-rail packet targeting, or reliable",
-        "operations. Results are accounting-feasible architecture hypotheses.",
-        "",
-        f"The reusable designs deliver {network_throughput_range[0]:,.0f}–{network_throughput_range[1]:,.0f} primary t/year",
-        f"in the searched grid; direct MDR cases deliver {direct_throughput_range[0]:,.0f}–{direct_throughput_range[1]:,.0f} primary t/year.",
-        f"The Earth-tether surrogate requires recharge catch mass equal to {100.0 * recharge_range[0]:.1f}%–{100.0 * recharge_range[1]:.1f}%",
-        "of primary shuttle cargo per cycle. This is a system driver, not a rounding term.",
-        "",
-        "## Common scenario",
-        "",
-        f"- Lunar electrical power: {scenario.lunar_power_mw:.0f} MW",
-        f"- Mass-driver duty cycle: {100.0 * scenario.mass_driver_duty_cycle:.0f}%",
-        f"- Surface production ceiling: {scenario.surface_production_t_per_year:,.0f} t/year",
-        f"- Shuttle Isp: {scenario.shuttle_isp_s:.0f} s",
-        f"- Packet/recharge Isp: {scenario.packet_isp_s:.0f} s",
-        f"- Earth tether handoff altitude: {scenario.earth_handoff_altitude_km:.0f} km",
-        f"- Recharge targeting allowance: {scenario.recharge_targeting_dv_m_s:.0f} m/s",
-        f"- Direct-MDR cadence surrogate: {scenario.direct_packet_initial_mass_t:.0f} t packets × "
-        f"{scenario.direct_max_launches_per_day:.0f}/day over {scenario.operating_days_per_year:.0f} days/year",
-        "- Earth cargo allocation: "
-        f"{100.0 * scenario.earth_distribution_leo_fraction:.0f}% LEO, "
-        f"{100.0 * scenario.earth_distribution_meo_transfer_fraction:.0f}% MEO-transfer, "
-        f"{100.0 * scenario.earth_distribution_gto_fraction:.0f}% GTO",
-        "",
-        "## Run accounting",
-        "",
-        f"- Evaluated: {len(results):,} designs ({dict(kind_counts)})",
-        f"- Accounting-feasible: {len(feasible):,}",
-        f"- Rejected by closure gates: {len(results) - len(feasible):,}",
-        f"- Rejection reasons: {dict(rejection_counts)}",
-        f"- Nondominated: {len(pareto):,} ({dict(pareto_kind_counts)})",
-        f"- Reusable-network bottlenecks: {dict(bottleneck_counts)}",
-        "",
-        "## Representative solutions",
-        "",
-        "| Selection | Architecture | Lunar node / baseline | Primary t/year | Driver kWh/primary kg | Lunar propellant kg/primary kg | Recharge/primary | Orbital infrastructure t* | P95 latency d | Bottleneck |",
-        "|---|---|---|---:|---:|---:|---:|---:|---:|---|",
+        "# Depot-fed cislunar logistics architecture trade", "", "## Outcome", "",
+        "The reusable baseline now has **no Earth momentum-exchange tether**. Empty shuttles receive",
+        "TLI and lunar-insertion propellant from Earth depots; loaded shuttles receive lunar-departure",
+        "propellant from a lunar depot. Tank capacity is the larger depot load, not their sum.", "",
+        "The original GitHub architecture specifies receiver/parking orbits, 2.33–3.0 km/s ejection,",
+        "and 3–4 km/s onboard delta-v, but **does not specify packet mass or annual throughput**.",
+        "The one-tonne packet and direct-case cadence are explicit comparison assumptions.", "",
+        f"Feasible reusable throughput: {min(r.primary_delivered_t_per_year for r in network):,.0f}–{max(r.primary_delivered_t_per_year for r in network):,.0f} t/y.",
+        f"Feasible direct-surrogate throughput: {min(r.primary_delivered_t_per_year for r in direct):,.0f}–{max(r.primary_delivered_t_per_year for r in direct):,.0f} t/y.", "",
+        "## Common scenario", "",
+        f"- Packet / track: {scenario.mass_driver_packet_mass_t:.1f} t / {scenario.mass_driver_track_length_km:.1f} km",
+        f"- Peak-power gate: {scenario.mass_driver_peak_power_limit_mw:,.0f} MW",
+        f"- Lunar power / duty: {scenario.lunar_power_mw:.0f} MW / {100 * scenario.mass_driver_duty_cycle:.0f}%",
+        f"- Surface production: {scenario.surface_production_t_per_year:,.0f} t/y",
+        f"- Reusable packet-module life: {scenario.packet_reusable_service_life_cycles:,.0f} flights",
+        f"- Lunar-tether ISRU ballast: {scenario.lunar_tether_isru_ballast_t:,.0f} t",
+        f"- Earth depot proxies: {scenario.earth_depot_count} × {scenario.earth_depot_dry_mass_t:,.0f} t",
+        f"- Direct cadence assumption: {scenario.direct_max_launches_per_day:,.0f} one-tonne shots/day for {scenario.operating_days_per_year:.0f} days/y",
+        "", "## Run accounting", "",
+        f"- Evaluated {len(results):,}; feasible {len(feasible):,}; rejected {len(results)-len(feasible):,}; Pareto {len(pareto):,}",
+        f"- Rejections: {dict(rejection_counts)}", "", "## Representative system metrics", "",
+        "| Selection | Architecture | Primary t/y | Lunar prop t/y | Earth prop t/y | Earth-origin permanent t | Orbital inventory P50 t | P95 latency d | Bottleneck |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---|",
     ]
-    for label, result in representatives.items():
-        lines.append(representative_row(label, result))
-    lines.extend(
-        [
-            "",
-            "*Infrastructure mass is a sizing proxy. Tether taper, structural dynamics,",
-            "shielding, docking hardware, TPS qualification, and spares are not closed.",
-            "",
-            "### Representative design variables",
-            "",
-            "| Selection | Shuttle payload t | Shuttle dry/payload | Fleet | Aerobrake d | Earth-tether energy efficiency | Angular efficiency | Tether/payload mass ratio | Direct case |",
-            "|---|---:|---:|---:|---:|---:|---:|---:|---|",
+    for label, r in representatives.items():
+        lines.append(f"| {label.replace('_',' ').title()} | {r.architecture_kind} | {r.primary_delivered_t_per_year:,.0f} | {r.lunar_propellant_t_per_year:,.0f} | {r.earth_propellant_t_per_year:,.0f} | {r.earth_origin_permanent_infrastructure_mass_t:,.0f} | {r.total_orbital_inventory_p50_t:,.0f} | {r.p95_latency_days:.1f} | {r.bottleneck} |")
+    lines += ["", "## Mass-driver and packet ledger", "",
+              "| Selection | Packet t | Track km | Muzzle km/s | Peak MW | GJ/shot | Shots/y | Prop kg | Reusable kg | Casing+payload kg | Reusable returns t/y | Reusable inventory P50 t |",
+              "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    for label, r in representatives.items():
+        d, p = r.mass_driver, r.packet_cycle
+        if d and p:
+            lines.append(f"| {label.replace('_',' ').title()} | {d.packet_mass_t:.2f} | {d.track_length_km:.1f} | {d.muzzle_speed_km_s:.3f} | {d.peak_electrical_power_mw:,.0f} | {d.electrical_energy_gj_per_shot:.3f} | {d.annual_launches:,.0f} | {1000*p.propellant_t_per_packet:,.1f} | {1000*p.reusable_hardware_t_per_packet:,.1f} | {1000*p.casing_payload_t_per_packet:,.1f} | {p.reusable_return_t_per_year:,.0f} | {p.reusable_inventory_p50_t:,.0f} |")
+    lines += ["", "## Shuttle burn and tether-buffer ledger", "",
+              "| Selection | Shuttle dry/payload t | Earth TLI prop t | Lunar insertion prop t | Loaded lunar departure prop t | Tank t | Tank driver | ISRU ballast t | Reference kick m/s |",
+              "|---|---:|---:|---:|---:|---:|---|---:|---:|"]
+    for label, r in representatives.items():
+        b, t, p = r.shuttle_burns, r.lunar_tether_buffer, r.design_parameters
+        if b and t:
+            lines.append(f"| {label.replace('_',' ').title()} | {float(p['shuttle_dry_mass_t']):,.0f}/{float(p['shuttle_payload_t']):,.0f} | {b.earth_tli_propellant_t_per_cycle:,.1f} | {b.lunar_insertion_propellant_t_per_cycle:,.1f} | {b.lunar_departure_propellant_t_per_cycle:,.1f} | {b.tank_capacity_t:,.1f} | {b.tank_driver} | {t.isru_ballast_t:,.0f} | {t.reference_orbital_kick_m_s:.2f} |")
+    compromise = representatives.get("network_constrained_compromise")
+    if compromise and compromise.mass_provenance:
+        source = compromise.mass_provenance
+        lines += [
+            "", "## Earth-sourced versus lunar-derived mass", "",
+            "| Stock or annual flow | Earth-sourced t | Lunar-derived t |", "|---|---:|---:|",
+            f"| Initial architecture at P50 packet inventory | {source.earth_sourced_initial_architecture_p50_t:,.0f} | {source.lunar_isru_orbital_ballast_t:,.0f} |",
+            f"| Permanent orbital infrastructure | {source.earth_sourced_orbital_permanent_t:,.0f} | {source.lunar_isru_orbital_ballast_t:,.0f} |",
+            f"| Surface industrial seed | {source.earth_sourced_surface_industrial_seed_t:,.0f} | — |",
+            f"| Annual lunar-surface material consumption | {source.earth_sourced_lunar_resupply_t_per_year:,.0f} | {source.lunar_isru_surface_consumed_t_per_year:,.0f} |",
+            f"| Annual propellant by source location | {source.earth_sourced_earth_depot_propellant_t_per_year:,.0f} | {source.lunar_isru_propellant_t_per_year:,.0f} |",
+            f"| Packet-module circulation (not consumption) | {source.circulating_earth_packet_modules_t_per_year:,.0f} | — |",
+            "", "Earth-sourced surface seed includes the mass driver, power system, mining/refining plant, and surface support equipment. Lunar material includes packet propellant, packet casing/payload, shuttle propellant supplied at the lunar depot, and ballast. Annual Earth resupply is packet-module replacement, TPS replacement, and distribution hardware; it is not counted as lunar production.",
         ]
-    )
-    for label, result in representatives.items():
-        lines.append(design_detail_row(label, result))
-    lines.extend(
-        [
-            "",
-            "## Interface ledger",
-            "",
-            "| Flow | Source | Sink | Accounted quantities | Remaining physical solve |",
-            "|---|---|---|---|---|",
-            "| Bulk cargo | Lunar surface | Lunar node | launched mass, packet propellant, driver energy, wait | fixed-rail numerical rendezvous and covariance |",
-            "| Aggregated load | Lunar node | Earth-transfer shuttle | cargo packaging, shuttle departure propellant | docking, loading, finite burns |",
-            "| Loaded shuttle | Lunar node | Earth distribution | transfer time, aerobrake time, TPS replacement | six-DOF aerocapture and thermal life |",
-            "| Customer cargo | Shuttle | LEO/MEO/GTO interfaces | distribution packet propellant and hardware | release states and destination-specific transfers |",
-            "| Empty shuttle | Earth orbit | Lunar transfer | tether energy and angular-momentum demand | tether dynamics, catch window, throw targeting |",
-            "| Recharge cargo | Lunar surface | Earth tether | driver energy, targeting propellant, catch mass | Moon-to-catch trajectory and post-catch disposition |",
-            "| Fragile hardware | Surface ↔ lunar node | Lunar tether | flow rate and tether mass proxy | bidirectional capture and momentum restoration |",
-            "| Returning shuttle | Lunar transfer | Lunar node | lunar capture propellant | numerical lunar arrival and docking |",
-            "",
-            "## What the model falsifies already",
-            "",
-            "1. The Earth tether cannot be treated as free propulsion. In the symmetric",
-            "   surrogate, recharge catch mass is approximately empty-shuttle throw mass",
-            "   divided by transfer efficiency. Shuttle dry fraction and retained return",
-            "   propellant therefore directly set the recharge stream.",
-            "2. The lowest packet-cleanup Δv does not automatically maximize network",
-            "   throughput. Fleet cycle time, shuttle dry fraction, Earth-tether efficiency,",
-            "   surface production, and driver power can each become the active constraint.",
-            "3. Aerobraking is propellant-light but not operations-free. Increasing the",
-            "   aerobraking allowance increases fleet inventory and can move the bottleneck",
-            "   from lunar production or power to shuttle cadence.",
-            "4. Credited recharge cargo is reported separately. Primary throughput cannot",
-            "   be inflated by calling momentum-balancing mass customer cargo.",
-            "5. Of the searched reusable cases, mismatched energy and angular-momentum",
-            "   transfer efficiencies fail the algebraic closure gate. Equal efficiencies",
-            "   are not a physical claim; they identify the catch/throw coupling that the",
-            "   next signed-trajectory solve has to reproduce or actively manage.",
-            "",
-            "## Audit and stopping rules",
-            "",
-            "- Mass closure residual must remain below numerical precision.",
-            "- Earth-tether energy and angular-momentum residuals must each be below 1e-9",
-            "  in this algebraic model; later trajectory models must use dimensional tolerances.",
-            "- Direct MDR hardware is excluded from primary cargo and shown only in credited delivery.",
-            "- A reusable design is not promoted on these results alone. It next needs a",
-            "  signed Earth-tether catch/throw trajectory and thermal aerocapture feasibility.",
-            "- If the numerical Earth-tether solver cannot close both balances with a",
-            "  useful post-catch recharge trajectory, the Earth-tether return loop is rejected.",
-            "- If fixed-rail packet targeting cannot achieve the lunar-node capture envelope",
-            "  over the required powered windows, that node orbit is rejected regardless of",
-            "  its analytic packet propellant result.",
-            "- One-at-a-time scenario sensitivity for lunar power, driver duty cycle,",
-            "  surface production, direct-MDR cadence, recharge targeting, and TPS",
-            "  replacement is recorded in `network_sensitivity.csv`.",
-            "",
-            "## Next fidelity promotions",
-            "",
-            "1. Earth-tether signed catch/throw geometry and hub-state cycle closure.",
-            "2. Loaded-shuttle aerocapture corridor, TPS mass, cooling, and release-orbit sequence.",
-            "3. Fixed-rail numerical packet targeting against the maintained lunar ephemeris.",
-            "4. Lunar arrival/capture for the empty shuttle.",
-            "5. Discrete-event queues, failures, spares, missed catches, and disposal states.",
-        ]
-    )
+        bootstrap = build_bootstrap_plan(compromise, scenario)
+        lines += ["", "## Bootstrap sequence", "",
+                  "| Phase | Years | Earth imports t | Lunar-orbit export capacity t/y | Ballast t | Power MW | Mining t/y | Driver capacity | Packet modules returned t/y | Tether role |",
+                  "|---|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
+        for phase in bootstrap.phases:
+            lines.append(
+                f"| {phase.name} | {phase.start_year:.0f}–{phase.end_year:.0f} | {phase.earth_sourced_import_t:,.0f} | "
+                f"{phase.lunar_orbit_export_capacity_t_per_year:,.0f} | {phase.cumulative_isru_ballast_t:,.0f} | "
+                f"{phase.power_online_mw:,.0f} | {phase.mining_capacity_t_per_year:,.0f} | "
+                f"{100 * phase.mass_driver_capacity_fraction:.0f}% | {phase.packet_module_return_t_per_year:,.0f} | {phase.tether_primary_role} |"
+            )
+    lines += [
+        "", "## Typed interface ledger", "",
+        "| Layer | Accounted | Still open |", "|---|---|---|",
+        "| Resources | lunar/Earth propellant, surface feed, electrical energy | mining and propellant-plant mass/power |",
+        "| Permanent assets | node, shuttles, depot and tether proxies; ISRU ballast tagged | depot sizing, spares, shielding, tether taper |",
+        "| Circulating assets | packet WIP and reusable-module inventory at P50/P95 | return routing, failure and inspection |",
+        "| Shuttle execution | empty TLI, empty lunar insertion, loaded lunar departure | finite burns, boiloff, reserves, aerothermal path |",
+        "| Lunar tether | exchange kick with ISRU ballast | signed orbital/spin momentum cycle and catch covariance |",
+        "| Verification | mass closure, peak-power gate, Pareto and sensitivity tests | fixed-rail targeting and discrete-event reliability |",
+        "", "## Findings and stopping rules", "",
+        "1. Hub ballast reduces the immediate center-of-mass orbital kick. It does not add spin inertia at the hub, restore spin energy, or erase cumulative momentum restoration.",
+        "2. One-tonne shots turn the launcher into a hundreds-of-megawatts peak-power problem. Packet mass, track length, and muzzle speed remain exposed for falsification.",
+        "3. The recoverable 5% GNC/OMS module saves lunar material only if its return loop closes; both WIP and replacement mass are reported.",
+        "4. Removing the Earth tether trades away tether/recharge mass for terrestrial depot propellant and depot hardware. Boiloff and Earth launch cost remain open.",
+        "5. Reject a case if mass closure fails, peak power exceeds the gate, a depot load exceeds tank capacity, numerical targeting misses the catch envelope, or a signed tether cycle accumulates unrecoverable momentum.",
+        "", "## Audit notes", "",
+        "- `network_architectures.csv` exposes packet, driver, burn, tether, and inventory fields.",
+        "- `network_sensitivity.csv` varies packet mass, track/power, module life, ballast, production, power, cadence, and TPS loss.",
+        "- Orbital inventory includes permanent assets plus gross packets in flight; it is not mislabeled as dry infrastructure.",
+        "- Earth-origin permanent mass excludes lunar ISRU ballast but includes two depot proxies.",
+        "- The prior error caught here was treating a 100 t local cadence surrogate as a GitHub packet-size claim.",
+    ]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -434,62 +273,29 @@ def main() -> None:
     results = search_architectures(scenario)
     pareto = architecture_pareto_front(results)
     representatives = select_network_representatives(results)
-
     results_dir = REPO_ROOT / "results"
     results_dir.mkdir(exist_ok=True)
     write_csv(results_dir / "network_architectures.csv", results)
     write_csv(results_dir / "network_pareto.csv", pareto)
-    write_sensitivity(
-        results_dir / "network_sensitivity.csv", scenario, representatives
-    )
-    write_summary(
-        results_dir / "system_architecture_trade.md",
-        scenario,
-        results,
-        pareto,
-        representatives,
-    )
+    write_sensitivity(results_dir / "network_sensitivity.csv", scenario, representatives)
+    compromise = representatives["network_constrained_compromise"]
+    write_bootstrap(results_dir / "bootstrap_architecture.json", compromise, scenario)
+    write_summary(results_dir / "system_architecture_trade.md", scenario, results, pareto, representatives)
     manifest = {
-        "model": "end-to-end cislunar logistics cycle screen",
-        "scenario": asdict(scenario),
-        "design_count": len(results),
-        "feasible_count": sum(result.feasible for result in results),
+        "model": "depot-fed cislunar logistics cycle screen", "scenario": asdict(scenario),
+        "design_count": len(results), "feasible_count": sum(r.feasible for r in results),
         "pareto_count": len(pareto),
-        "interfaces": [
-            "lunar mass driver to staging node",
-            "lunar fragile-hardware tether",
-            "reusable Earth-transfer shuttle",
-            "atmospheric braking and Earth distribution",
-            "Earth tether empty-shuttle throw",
-            "dedicated lunar recharge-cargo catch",
-            "empty-shuttle lunar return and capture",
-        ],
-        "model_limits": [
-            "accounting and surrogate physics only",
-            "no fixed-rail numerical packet targeting",
-            "no finite tether dynamics or structural taper",
-            "no aerothermal trajectory",
-            "no discrete-event failure simulation",
-        ],
+        "interfaces": ["Earth/lunar mass provenance", "staged industrial bootstrap", "one-tonne packets", "recoverable packet modules", "lunar tether with ISRU ballast",
+                       "reusable shuttle", "Earth depots", "lunar depot", "Earth distribution"],
+        "model_limits": ["GitHub does not specify packet mass or throughput", "constant-acceleration driver",
+                         "no fixed-rail targeting", "no signed tether cycle", "no aerothermal trajectory",
+                         "depot dry masses are proxies; no boiloff", "no discrete-event failures"],
     }
-    (results_dir / "network_run_manifest.json").write_text(
-        json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
-    )
-
-    print(
-        f"evaluated={len(results)} "
-        f"feasible={sum(result.feasible for result in results)} "
-        f"pareto={len(pareto)}"
-    )
-    for label, result in representatives.items():
-        print(
-            f"{label}: kind={result.architecture_kind} "
-            f"primary={result.primary_delivered_t_per_year:.0f}t/y "
-            f"energy={result.driver_energy_kwh_per_primary_kg:.2f}kWh/kg "
-            f"prop={result.lunar_propellant_kg_per_primary_kg:.2f}kg/kg "
-            f"infra={result.orbital_infrastructure_mass_t:.0f}t "
-            f"bottleneck={result.bottleneck}"
-        )
+    (results_dir / "network_run_manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(f"evaluated={len(results)} feasible={sum(r.feasible for r in results)} pareto={len(pareto)}")
+    for label, r in representatives.items():
+        peak = r.mass_driver.peak_electrical_power_mw if r.mass_driver else float("nan")
+        print(f"{label}: kind={r.architecture_kind} primary={r.primary_delivered_t_per_year:.0f}t/y lunar_prop={r.lunar_propellant_t_per_year:.0f}t/y earth_prop={r.earth_propellant_t_per_year:.0f}t/y peak={peak:.0f}MW earth_origin_infra={r.earth_origin_permanent_infrastructure_mass_t:.0f}t bottleneck={r.bottleneck}")
 
 
 if __name__ == "__main__":

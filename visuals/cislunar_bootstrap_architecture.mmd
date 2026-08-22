@@ -1,0 +1,45 @@
+flowchart LR
+  EarthImports["EARTH IMPORTS<br>electronics, sensors, actuators"]
+
+  subgraph Moon["LUNAR SURFACE"]
+    Power["Surface power"]
+    Driver["Mass driver"]
+    Packet["Bulk material<br>+ separable flight kit"]
+    LunarTether["Lunar tether<br>momentum exchange"]
+  end
+
+  subgraph Orbit["LUNAR ORBIT"]
+    Node["Orbital node<br>capture + aggregation"]
+    Process["Processing candidate<br>oxygen + metals"]
+    Shuttle["Reusable shuttle"]
+  end
+
+  EarthMarkets["EARTH ORBIT<br>customers + inventory"]
+  EarthTether["OPTIONAL EARTH TETHER<br>empty-shuttle return"]
+
+  Power ==> Driver
+  Driver ==>|"dominant packet acceleration"| Packet
+  Packet ==>|"bulk export"| Node
+  Node --> Process
+  Process --> Shuttle
+  Shuttle ==>|"loaded outbound"| EarthMarkets
+
+  EarthImports -.->|"bootstrap: lower equipment"| LunarTether
+  LunarTether -.->|"early export before driver"| Node
+  Node -.->|"return flight kit"| LunarTether
+
+  Shuttle -.->|"empty"| EarthTether
+  EarthTether -.->|"Moonward throw"| Node
+  Driver -.->|"dedicated recharge mass"| EarthTether
+
+  classDef surface fill:#1D3351,stroke:#71D6B2,stroke-width:2px,color:#F7FAFF,font-size:20px
+  classDef orbit fill:#2A2551,stroke:#B6A8FF,stroke-width:2px,color:#F7FAFF,font-size:20px
+  classDef earth fill:#4A2845,stroke:#F08FC5,stroke-width:2px,color:#F7FAFF,font-size:20px
+  classDef optional fill:#2B3142,stroke:#FFD166,stroke-width:2px,stroke-dasharray:7 5,color:#F7FAFF,font-size:20px
+  class Power,Driver,Packet,LunarTether surface
+  class Node,Process,Shuttle orbit
+  class EarthImports,EarthMarkets earth
+  class EarthTether optional
+  style Moon fill:#101827,stroke:#71D6B2,stroke-width:2px,color:#F7FAFF
+  style Orbit fill:#101827,stroke:#B6A8FF,stroke-width:2px,color:#F7FAFF
+  linkStyle default stroke:#AAB4C8,stroke-width:2px,color:#DDE5F4

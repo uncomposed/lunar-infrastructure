@@ -1,114 +1,109 @@
-# End-to-end cislunar logistics network trade
+# Depot-fed cislunar logistics architecture trade
 
 ## Outcome
 
-This run closes mass accounting and sizes the Earth-tether recharge stream
-against separate orbital-energy and angular-momentum equations. It does **not**
-yet prove tether geometry, aerocapture, fixed-rail packet targeting, or reliable
-operations. Results are accounting-feasible architecture hypotheses.
+The reusable baseline now has **no Earth momentum-exchange tether**. Empty shuttles receive
+TLI and lunar-insertion propellant from Earth depots; loaded shuttles receive lunar-departure
+propellant from a lunar depot. Tank capacity is the larger depot load, not their sum.
 
-The reusable designs deliver 7,766–755,451 primary t/year
-in the searched grid; direct MDR cases deliver 75,391–154,947 primary t/year.
-The Earth-tether surrogate requires recharge catch mass equal to 9.2%–46.7%
-of primary shuttle cargo per cycle. This is a system driver, not a rounding term.
+The original GitHub architecture specifies receiver/parking orbits, 2.33–3.0 km/s ejection,
+and 3–4 km/s onboard delta-v, but **does not specify packet mass or annual throughput**.
+The one-tonne packet and direct-case cadence are explicit comparison assumptions.
+
+Feasible reusable throughput: 7,766–877,552 t/y.
+Feasible direct-surrogate throughput: 48,690–100,070 t/y.
 
 ## Common scenario
 
-- Lunar electrical power: 300 MW
-- Mass-driver duty cycle: 60%
-- Surface production ceiling: 1,000,000 t/year
-- Shuttle Isp: 450 s
-- Packet/recharge Isp: 230 s
-- Earth tether handoff altitude: 1200 km
-- Recharge targeting allowance: 200 m/s
-- Direct-MDR cadence surrogate: 100 t packets × 24/day over 350 days/year
-- Earth cargo allocation: 50% LEO, 20% MEO-transfer, 30% GTO
+- Packet / track: 1.0 t / 10.0 km
+- Peak-power gate: 1,000 MW
+- Lunar power / duty: 300 MW / 60%
+- Surface production: 1,000,000 t/y
+- Reusable packet-module life: 100 flights
+- Lunar-tether ISRU ballast: 500 t
+- Earth depot proxies: 2 × 500 t
+- Direct cadence assumption: 1,550 one-tonne shots/day for 350 days/y
 
 ## Run accounting
 
-- Evaluated: 8,757 designs ({'direct_mdr': 9, 'reusable_network': 8748})
-- Accounting-feasible: 2,925
-- Rejected by closure gates: 5,832
-- Rejection reasons: {'Earth-tether angular-momentum balance does not close': 2916, 'Earth-tether energy balance does not close': 2916}
-- Nondominated: 29 ({'direct_mdr': 1, 'reusable_network': 28})
-- Reusable-network bottlenecks: {'shuttle_fleet': 2700, 'surface_production': 216}
+- Evaluated 333; feasible 327; rejected 6; Pareto 34
+- Rejections: {'mass-driver peak electrical power exceeds limit': 6}
 
-## Representative solutions
+## Representative system metrics
 
-| Selection | Architecture | Lunar node / baseline | Primary t/year | Driver kWh/primary kg | Lunar propellant kg/primary kg | Recharge/primary | Orbital infrastructure t* | P95 latency d | Bottleneck |
-|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| Direct Min Propellant | direct_mdr | original_GitHub_CAM_surrogate | 154,947 | 5.11 | 3.99 | — | 1,000 | 9.4 | MDR_launch_cadence |
-| Network Max Throughput | reusable_network | rgt_seed_n95_hp150 | 755,451 | 1.05 | 0.16 | 9.2% | 8,394 | 31.7 | surface_production |
-| Network Min Energy | reusable_network | rgt_seed_n144_hp100 | 547,500 | 0.99 | 0.18 | 9.4% | 5,899 | 41.0 | shuttle_fleet |
-| Network Min Infrastructure | reusable_network | rgt_seed_n144_hp100 | 18,250 | 1.05 | 0.19 | 14.9% | 1,420 | 41.0 | shuttle_fleet |
-| Network Constrained Compromise | reusable_network | rgt_seed_n144_hp100 | 109,500 | 0.99 | 0.18 | 9.4% | 1,820 | 41.0 | shuttle_fleet |
+| Selection | Architecture | Primary t/y | Lunar prop t/y | Earth prop t/y | Earth-origin permanent t | Orbital inventory P50 t | P95 latency d | Bottleneck |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| Direct Min Propellant | direct_mdr | 100,070 | 399,030 | 0 | 1,000 | 11,404 | 9.4 | MDR_launch_cadence |
+| Network Max Throughput | reusable_network | 877,552 | 122,448 | 78,420 | 6,701 | 38,885 | 31.7 | surface_production |
+| Network Min Energy | reusable_network | 860,258 | 139,742 | 79,757 | 6,563 | 54,009 | 41.0 | surface_production |
+| Network Min Infrastructure | reusable_network | 18,250 | 2,965 | 1,692 | 1,696 | 3,192 | 41.0 | shuttle_fleet |
+| Network Constrained Compromise | reusable_network | 109,500 | 17,788 | 10,152 | 2,096 | 8,572 | 41.0 | shuttle_fleet |
 
-*Infrastructure mass is a sizing proxy. Tether taper, structural dynamics,
-shielding, docking hardware, TPS qualification, and spares are not closed.
+## Mass-driver and packet ledger
 
-### Representative design variables
+| Selection | Packet t | Track km | Muzzle km/s | Peak MW | GJ/shot | Shots/y | Prop kg | Reusable kg | Casing+payload kg | Reusable returns t/y | Reusable inventory P50 t |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Direct Min Propellant | 1.00 | 10.0 | 2.330 | 791 | 3.393 | 542,500 | 735.5 | 0.0 | 264.5 | 0 | 0 |
+| Network Max Throughput | 1.00 | 10.0 | 2.114 | 590 | 2.793 | 1,062,247 | 8.1 | 50.0 | 941.9 | 53,112 | 1,861 |
+| Network Min Energy | 1.00 | 10.0 | 2.024 | 518 | 2.561 | 1,062,058 | 6.9 | 50.0 | 943.1 | 53,103 | 2,624 |
+| Network Min Infrastructure | 1.00 | 10.0 | 2.024 | 518 | 2.561 | 22,532 | 6.9 | 50.0 | 943.1 | 1,127 | 56 |
+| Network Constrained Compromise | 1.00 | 10.0 | 2.024 | 518 | 2.561 | 135,187 | 6.9 | 50.0 | 943.1 | 6,759 | 334 |
 
-| Selection | Shuttle payload t | Shuttle dry/payload | Fleet | Aerobrake d | Earth-tether energy efficiency | Angular efficiency | Tether/payload mass ratio | Direct case |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| Direct Min Propellant | — | — | — | — | — | — | — | 3000 m/s onboard; 2.33 km/s driver |
-| Network Max Throughput | 5,000 | 8% | 12 | 3 | 0.95 | 0.95 | 5 | — |
-| Network Min Energy | 5,000 | 8% | 6 | 3 | 0.95 | 0.95 | 5 | — |
-| Network Min Infrastructure | 500 | 8% | 2 | 3 | 0.60 | 0.60 | 5 | — |
-| Network Constrained Compromise | 500 | 8% | 12 | 3 | 0.95 | 0.95 | 5 | — |
+## Shuttle burn and tether-buffer ledger
 
-## Interface ledger
+| Selection | Shuttle dry/payload t | Earth TLI prop t | Lunar insertion prop t | Loaded lunar departure prop t | Tank t | Tank driver | ISRU ballast t | Reference kick m/s |
+|---|---:|---:|---:|---:|---:|---|---:|---:|
+| Network Max Throughput | 400/5,000 | 408.3 | 38.5 | 535.4 | 535.4 | lunar_departure_loaded | 500 | 34.85 |
+| Network Min Energy | 400/5,000 | 416.4 | 47.2 | 656.1 | 656.1 | lunar_departure_loaded | 500 | 36.72 |
+| Network Min Infrastructure | 40/500 | 41.6 | 4.7 | 65.6 | 65.6 | lunar_departure_loaded | 500 | 4.23 |
+| Network Constrained Compromise | 40/500 | 41.6 | 4.7 | 65.6 | 65.6 | lunar_departure_loaded | 500 | 4.23 |
 
-| Flow | Source | Sink | Accounted quantities | Remaining physical solve |
-|---|---|---|---|---|
-| Bulk cargo | Lunar surface | Lunar node | launched mass, packet propellant, driver energy, wait | fixed-rail numerical rendezvous and covariance |
-| Aggregated load | Lunar node | Earth-transfer shuttle | cargo packaging, shuttle departure propellant | docking, loading, finite burns |
-| Loaded shuttle | Lunar node | Earth distribution | transfer time, aerobrake time, TPS replacement | six-DOF aerocapture and thermal life |
-| Customer cargo | Shuttle | LEO/MEO/GTO interfaces | distribution packet propellant and hardware | release states and destination-specific transfers |
-| Empty shuttle | Earth orbit | Lunar transfer | tether energy and angular-momentum demand | tether dynamics, catch window, throw targeting |
-| Recharge cargo | Lunar surface | Earth tether | driver energy, targeting propellant, catch mass | Moon-to-catch trajectory and post-catch disposition |
-| Fragile hardware | Surface ↔ lunar node | Lunar tether | flow rate and tether mass proxy | bidirectional capture and momentum restoration |
-| Returning shuttle | Lunar transfer | Lunar node | lunar capture propellant | numerical lunar arrival and docking |
+## Earth-sourced versus lunar-derived mass
 
-## What the model falsifies already
+| Stock or annual flow | Earth-sourced t | Lunar-derived t |
+|---|---:|---:|
+| Initial architecture at P50 packet inventory | 22,430 | 500 |
+| Permanent orbital infrastructure | 2,096 | 500 |
+| Surface industrial seed | 20,000 | — |
+| Annual lunar-surface material consumption | 1,207 | 127,288 |
+| Annual propellant by source location | 10,152 | 17,788 |
+| Packet-module circulation (not consumption) | 6,759 | — |
 
-1. The Earth tether cannot be treated as free propulsion. In the symmetric
-   surrogate, recharge catch mass is approximately empty-shuttle throw mass
-   divided by transfer efficiency. Shuttle dry fraction and retained return
-   propellant therefore directly set the recharge stream.
-2. The lowest packet-cleanup Δv does not automatically maximize network
-   throughput. Fleet cycle time, shuttle dry fraction, Earth-tether efficiency,
-   surface production, and driver power can each become the active constraint.
-3. Aerobraking is propellant-light but not operations-free. Increasing the
-   aerobraking allowance increases fleet inventory and can move the bottleneck
-   from lunar production or power to shuttle cadence.
-4. Credited recharge cargo is reported separately. Primary throughput cannot
-   be inflated by calling momentum-balancing mass customer cargo.
-5. Of the searched reusable cases, mismatched energy and angular-momentum
-   transfer efficiencies fail the algebraic closure gate. Equal efficiencies
-   are not a physical claim; they identify the catch/throw coupling that the
-   next signed-trajectory solve has to reproduce or actively manage.
+Earth-sourced surface seed includes the mass driver, power system, mining/refining plant, and surface support equipment. Lunar material includes packet propellant, packet casing/payload, shuttle propellant supplied at the lunar depot, and ballast. Annual Earth resupply is packet-module replacement, TPS replacement, and distribution hardware; it is not counted as lunar production.
 
-## Audit and stopping rules
+## Bootstrap sequence
 
-- Mass closure residual must remain below numerical precision.
-- Earth-tether energy and angular-momentum residuals must each be below 1e-9
-  in this algebraic model; later trajectory models must use dimensional tolerances.
-- Direct MDR hardware is excluded from primary cargo and shown only in credited delivery.
-- A reusable design is not promoted on these results alone. It next needs a
-  signed Earth-tether catch/throw trajectory and thermal aerocapture feasibility.
-- If the numerical Earth-tether solver cannot close both balances with a
-  useful post-catch recharge trajectory, the Earth-tether return loop is rejected.
-- If fixed-rail packet targeting cannot achieve the lunar-node capture envelope
-  over the required powered windows, that node orbit is rejected regardless of
-  its analytic packet propellant result.
-- One-at-a-time scenario sensitivity for lunar power, driver duty cycle,
-  surface production, direct-MDR cadence, recharge targeting, and TPS
-  replacement is recorded in `network_sensitivity.csv`.
+| Phase | Years | Earth imports t | Lunar-orbit export capacity t/y | Ballast t | Power MW | Mining t/y | Driver capacity | Packet modules returned t/y | Tether role |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| Robotic precursor | 0–2 | 2,300 | 0 | 0 | 30 | 10,000 | 0% | 0 | No tether; surface emplacement |
+| Lunar tether commissioning | 2–4 | 3,566 | 500 | 150 | 75 | 30,000 | 0% | 0 | Deposit Earth equipment; lift ballast and commissioning products |
+| Industrial expansion | 4–7 | 8,550 | 5,000 | 500 | 180 | 250,000 | 0% | 0 | Export early ISRU products and grow orbital ballast |
+| Mass driver + power build | 7–10 | 6,200 | 20,000 | 500 | 300 | 750,000 | 20% | 1,352 | Export construction products; commission driver catches |
+| Packet logistics ramp | 10–12 | 1,814 | 109,500 | 500 | 300 | 1,000,000 | 100% | 6,759 | Return reusable packet GNC/OMS modules to the lunar surface |
 
-## Next fidelity promotions
+## Typed interface ledger
 
-1. Earth-tether signed catch/throw geometry and hub-state cycle closure.
-2. Loaded-shuttle aerocapture corridor, TPS mass, cooling, and release-orbit sequence.
-3. Fixed-rail numerical packet targeting against the maintained lunar ephemeris.
-4. Lunar arrival/capture for the empty shuttle.
-5. Discrete-event queues, failures, spares, missed catches, and disposal states.
+| Layer | Accounted | Still open |
+|---|---|---|
+| Resources | lunar/Earth propellant, surface feed, electrical energy | mining and propellant-plant mass/power |
+| Permanent assets | node, shuttles, depot and tether proxies; ISRU ballast tagged | depot sizing, spares, shielding, tether taper |
+| Circulating assets | packet WIP and reusable-module inventory at P50/P95 | return routing, failure and inspection |
+| Shuttle execution | empty TLI, empty lunar insertion, loaded lunar departure | finite burns, boiloff, reserves, aerothermal path |
+| Lunar tether | exchange kick with ISRU ballast | signed orbital/spin momentum cycle and catch covariance |
+| Verification | mass closure, peak-power gate, Pareto and sensitivity tests | fixed-rail targeting and discrete-event reliability |
+
+## Findings and stopping rules
+
+1. Hub ballast reduces the immediate center-of-mass orbital kick. It does not add spin inertia at the hub, restore spin energy, or erase cumulative momentum restoration.
+2. One-tonne shots turn the launcher into a hundreds-of-megawatts peak-power problem. Packet mass, track length, and muzzle speed remain exposed for falsification.
+3. The recoverable 5% GNC/OMS module saves lunar material only if its return loop closes; both WIP and replacement mass are reported.
+4. Removing the Earth tether trades away tether/recharge mass for terrestrial depot propellant and depot hardware. Boiloff and Earth launch cost remain open.
+5. Reject a case if mass closure fails, peak power exceeds the gate, a depot load exceeds tank capacity, numerical targeting misses the catch envelope, or a signed tether cycle accumulates unrecoverable momentum.
+
+## Audit notes
+
+- `network_architectures.csv` exposes packet, driver, burn, tether, and inventory fields.
+- `network_sensitivity.csv` varies packet mass, track/power, module life, ballast, production, power, cadence, and TPS loss.
+- Orbital inventory includes permanent assets plus gross packets in flight; it is not mislabeled as dry infrastructure.
+- Earth-origin permanent mass excludes lunar ISRU ballast but includes two depot proxies.
+- The prior error caught here was treating a 100 t local cadence surrogate as a GitHub packet-size claim.

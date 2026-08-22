@@ -16,9 +16,14 @@ from .network_models import (
     ArchitectureResult,
     DirectMDRDesign,
     EarthTetherClosure,
+    LunarTetherBuffer,
     LunarNodeOption,
+    MassProvenanceLedger,
+    MassDriverMetrics,
     NetworkScenario,
+    PacketCycle,
     ReusableNetworkDesign,
+    ShuttleBurnLedger,
 )
 from .physics import evaluate_candidate
 from .search import generated_rgt_seeds
@@ -60,6 +65,56 @@ def driver_energy_kwh_per_kg(speed_km_s: float, efficiency: float) -> float:
     if speed_km_s < 0.0 or not 0.0 < efficiency <= 1.0:
         raise ValueError("Invalid mass-driver speed or efficiency")
     return 0.5 * speed_km_s**2 / 3.6 / efficiency
+
+
+def earth_transfer_departure_dv_m_s(scenario: NetworkScenario) -> float:
+    """Circular-orbit departure impulse for the common two-body transfer."""
+
+    radius = EARTH_RADIUS_KM + scenario.earth_handoff_altitude_km
+    transfer_a = 0.5 * (radius + MEAN_EARTH_MOON_DISTANCE_KM)
+    circular_speed = math.sqrt(EARTH_MU_KM3_S2 / radius)
+    transfer_speed = math.sqrt(
+        EARTH_MU_KM3_S2 * (2.0 / radius - 1.0 / transfer_a)
+    )
+    return 1000.0 * (transfer_speed - circular_speed)
+
+
+def mass_driver_metrics(
+    speed_km_s: float,
+    annual_gross_launch_mass_t: float,
+    packet_mass_t: float,
+    scenario: NetworkScenario,
+) -> MassDriverMetrics:
+    """Constant-acceleration, no-drag launcher sizing surrogate."""
+
+    if packet_mass_t <= 0.0 or scenario.mass_driver_track_length_km <= 0.0:
+        raise ValueError("Packet mass and mass-driver length must be positive")
+    speed_m_s = speed_km_s * 1000.0
+    length_m = scenario.mass_driver_track_length_km * 1000.0
+    packet_kg = packet_mass_t * 1000.0
+    acceleration = speed_m_s**2 / (2.0 * length_m)
+    peak_power_w = (
+        packet_kg * acceleration * speed_m_s / config.MASS_DRIVER_EFFICIENCY
+    )
+    energy_gj = (
+        0.5 * packet_kg * speed_m_s**2 / config.MASS_DRIVER_EFFICIENCY / 1e9
+    )
+    energy_kwh_per_kg = driver_energy_kwh_per_kg(
+        speed_km_s, config.MASS_DRIVER_EFFICIENCY
+    )
+    return MassDriverMetrics(
+        packet_mass_t=packet_mass_t,
+        track_length_km=scenario.mass_driver_track_length_km,
+        muzzle_speed_km_s=speed_km_s,
+        acceleration_g=acceleration / config.STANDARD_GRAVITY_M_S2,
+        shot_duration_s=2.0 * length_m / speed_m_s,
+        electrical_energy_gj_per_shot=energy_gj,
+        peak_electrical_power_mw=peak_power_w / 1e6,
+        annual_launches=annual_gross_launch_mass_t / packet_mass_t,
+        average_electrical_power_mw=(
+            annual_gross_launch_mass_t * energy_kwh_per_kg / (365.0 * 24.0)
+        ),
+    )
 
 
 @lru_cache(maxsize=1)
@@ -171,6 +226,8 @@ def evaluate_reusable_network(
 ) -> ArchitectureResult:
     if design.node_id != node.node_id:
         raise ValueError("Reusable design and lunar-node option do not match")
+    if design.earth_return_mode != "depot_propulsive":
+        raise ValueError("Reusable baseline supports depot_propulsive Earth return only")
 
     packet = node.orbit_result.packet
     tether_return = node.orbit_result.tether_return
@@ -179,13 +236,10 @@ def evaluate_reusable_network(
         rejection_reasons.append("analytic lunar packet phasing is not continuous")
     if not tether_return.feasible:
         rejection_reasons.append("simplified lunar tether interface is infeasible")
-    if (
-        not 0.0 < design.earth_tether_energy_efficiency <= 1.0
-        or not 0.0 < design.earth_tether_angular_efficiency <= 1.0
-    ):
-        rejection_reasons.append("invalid Earth-tether transfer efficiency")
     if design.shuttle_payload_t <= 0.0 or design.fleet_size < 1:
         rejection_reasons.append("invalid shuttle payload or fleet size")
+    if scenario.packet_reusable_service_life_cycles <= 0.0:
+        rejection_reasons.append("packet reusable service life must be positive")
     distribution_sum = (
         scenario.earth_distribution_leo_fraction
         + scenario.earth_distribution_meo_transfer_fraction
@@ -200,9 +254,7 @@ def evaluate_reusable_network(
         scenario.distribution_packet_dv_m_s, scenario.packet_isp_s
     )
     distribution_useful_fraction = (
-        1.0
-        - distribution_propellant_fraction
-        - scenario.distribution_hardware_fraction
+        1.0 - distribution_propellant_fraction - scenario.distribution_hardware_fraction
     )
     if distribution_useful_fraction <= 0.0:
         rejection_reasons.append("Earth distribution packet has no useful fraction")
@@ -210,47 +262,93 @@ def evaluate_reusable_network(
     loaded_distribution_mass_t = primary_payload_t / distribution_useful_fraction
 
     lunar_delta_v = node.orbit_result.tli.ranking_one_way_dv_m_s
-    return_propellant_t = propellant_required_t(
+    earth_delta_v = earth_transfer_departure_dv_m_s(scenario)
+    lunar_insertion_propellant_t = propellant_required_t(
         shuttle_dry_t, lunar_delta_v, scenario.shuttle_isp_s
     )
-    outbound_postburn_t = (
-        shuttle_dry_t + return_propellant_t + loaded_distribution_mass_t
+    earth_tli_propellant_t = propellant_required_t(
+        shuttle_dry_t + lunar_insertion_propellant_t,
+        earth_delta_v,
+        scenario.shuttle_isp_s,
     )
-    outbound_propellant_t = propellant_required_t(
-        outbound_postburn_t, lunar_delta_v, scenario.shuttle_isp_s
+    lunar_departure_propellant_t = propellant_required_t(
+        shuttle_dry_t + loaded_distribution_mass_t,
+        lunar_delta_v,
+        scenario.shuttle_isp_s,
     )
-    cycle_shuttle_propellant_t = return_propellant_t + outbound_propellant_t
-    shuttle_throw_mass_t = shuttle_dry_t + return_propellant_t
+    earth_depot_load_t = earth_tli_propellant_t + lunar_insertion_propellant_t
+    lunar_depot_load_t = lunar_departure_propellant_t
+    tank_capacity_t = max(earth_depot_load_t, lunar_depot_load_t)
+    tank_driver = (
+        "lunar_departure_loaded"
+        if lunar_depot_load_t >= earth_depot_load_t
+        else "earth_TLI_plus_lunar_insertion_empty"
+    )
+    shuttle_burns = ShuttleBurnLedger(
+        earth_departure_dv_m_s=earth_delta_v,
+        lunar_insertion_dv_m_s=lunar_delta_v,
+        lunar_departure_dv_m_s=lunar_delta_v,
+        earth_tli_propellant_t_per_cycle=earth_tli_propellant_t,
+        lunar_insertion_propellant_t_per_cycle=lunar_insertion_propellant_t,
+        lunar_departure_propellant_t_per_cycle=lunar_departure_propellant_t,
+        earth_depot_propellant_t_per_cycle=earth_depot_load_t,
+        lunar_depot_propellant_t_per_cycle=lunar_depot_load_t,
+        tank_capacity_t=tank_capacity_t,
+        tank_driver=tank_driver,
+    )
 
-    closure = earth_tether_closure(
-        shuttle_throw_mass_t,
-        design.earth_tether_energy_efficiency,
-        design.earth_tether_angular_efficiency,
-        scenario,
-    )
+    reusable_fraction = 1.0 - packet.propellant_fraction_p95 - packet.useful_fraction
+    casing_payload_fraction = packet.useful_fraction
+    if reusable_fraction < -1e-12 or casing_payload_fraction <= 0.0:
+        rejection_reasons.append("invalid lunar packet mass partition")
+    reusable_fraction = max(0.0, reusable_fraction)
+    replacement_factor = reusable_fraction / scenario.packet_reusable_service_life_cycles
 
     tps_replacement_t = shuttle_dry_t * scenario.tps_replacement_fraction_per_cycle
-    node_feed_t = (
-        loaded_distribution_mass_t
-        + cycle_shuttle_propellant_t
-        + tps_replacement_t
+    distribution_hardware_t = loaded_distribution_mass_t * scenario.distribution_hardware_fraction
+    earth_sourced_surface_cargo_t = tps_replacement_t + distribution_hardware_t
+    node_feed_t = loaded_distribution_mass_t + lunar_departure_propellant_t + tps_replacement_t
+    cycle_gross_launch_t = node_feed_t / casing_payload_fraction
+    cycle_surface_mass_t = (
+        cycle_gross_launch_t * (1.0 - reusable_fraction)
+        - earth_sourced_surface_cargo_t
     )
-    node_surface_launch_t = node_feed_t / packet.useful_fraction
 
-    fragile_hardware_up_t = (
-        scenario.fragile_hardware_up_fraction_of_payload * primary_payload_t
-    )
-    fragile_hardware_down_t = (
-        scenario.fragile_hardware_down_fraction_of_payload * primary_payload_t
-    )
+    fragile_hardware_up_t = scenario.fragile_hardware_up_fraction_of_payload * primary_payload_t
+    fragile_hardware_down_t = scenario.fragile_hardware_down_fraction_of_payload * primary_payload_t
     fragile_hardware_t = max(fragile_hardware_up_t, fragile_hardware_down_t)
     lunar_tether_length = tether_return.tether_length_km or math.inf
     lunar_tether_tip_speed = tether_return.tip_speed_km_s or math.inf
-    lunar_tether_mass_t = scenario.lunar_tether_hub_mass_t + (
+    tether_proxy_mass_t = (
         fragile_hardware_t
         * scenario.lunar_tether_mass_ratio
         * (lunar_tether_length / 100.0)
         * (lunar_tether_tip_speed / 2.0) ** 2
+    )
+    coupled_tether_mass_t = (
+        scenario.node_base_mass_t
+        + scenario.lunar_tether_hub_mass_t
+        + scenario.lunar_tether_isru_ballast_t
+        + tether_proxy_mass_t
+    )
+    reference_exchange_mass_t = max(
+        fragile_hardware_t,
+        scenario.mass_driver_packet_mass_t * reusable_fraction,
+    )
+    reference_orbital_kick_m_s = (
+        1000.0
+        * lunar_tether_tip_speed
+        * reference_exchange_mass_t
+        / (coupled_tether_mass_t + reference_exchange_mass_t)
+    )
+    tether_buffer = LunarTetherBuffer(
+        node_base_mass_t=scenario.node_base_mass_t,
+        structural_hub_mass_t=scenario.lunar_tether_hub_mass_t,
+        isru_ballast_t=scenario.lunar_tether_isru_ballast_t,
+        tether_proxy_mass_t=tether_proxy_mass_t,
+        coupled_mass_t=coupled_tether_mass_t,
+        reference_exchange_mass_t=reference_exchange_mass_t,
+        reference_orbital_kick_m_s=reference_orbital_kick_m_s,
     )
     lunar_tether_mass_imbalance_t = fragile_hardware_up_t - fragile_hardware_down_t
     lunar_tether_reboost_kwh = (
@@ -261,122 +359,151 @@ def evaluate_reusable_network(
         / 3.6
         / scenario.lunar_tether_spin_recovery_efficiency
     )
-    earth_tether_mass_t = (
-        scenario.earth_tether_hub_mass_t
-        + design.earth_tether_mass_ratio * shuttle_throw_mass_t
+
+    earth_depot_mass_t = scenario.earth_depot_count * scenario.earth_depot_dry_mass_t
+    earth_origin_permanent_mass_t = (
+        scenario.node_base_mass_t
+        + scenario.lunar_tether_hub_mass_t
+        + tether_proxy_mass_t
+        + design.fleet_size * shuttle_dry_t
+        + earth_depot_mass_t
     )
     orbital_infrastructure_mass_t = (
-        scenario.node_base_mass_t
-        + lunar_tether_mass_t
-        + earth_tether_mass_t
-        + design.fleet_size * shuttle_dry_t
+        earth_origin_permanent_mass_t + scenario.lunar_tether_isru_ballast_t
     )
-
     lunar_orbit_mass_t = (
-        scenario.node_base_mass_t
-        + lunar_tether_mass_t
-        + 0.5 * design.fleet_size * shuttle_dry_t
+        coupled_tether_mass_t + 0.5 * design.fleet_size * shuttle_dry_t
     )
     stationkeeping_propellant_t_per_year = propellant_required_t(
         lunar_orbit_mass_t,
         node.stationkeeping_dv_m_s_per_year,
         scenario.stationkeeping_isp_s,
     )
-    fixed_stationkeeping_surface_t = (
-        stationkeeping_propellant_t_per_year / packet.useful_fraction
-    )
+    fixed_gross_launch_t = stationkeeping_propellant_t_per_year / casing_payload_fraction
+    fixed_surface_mass_t = fixed_gross_launch_t * (1.0 - reusable_fraction)
 
-    cycle_surface_mass_t = (
-        node_surface_launch_t + closure.recharge_surface_launch_mass_t
-    )
     node_driver_kwh_per_kg = packet.driver_energy_kwh_per_launched_kg
-    recharge_driver_kwh_per_kg = driver_energy_kwh_per_kg(
-        scenario.recharge_mass_driver_speed_km_s, config.MASS_DRIVER_EFFICIENCY
+    fixed_driver_energy_kwh = 1000.0 * fixed_gross_launch_t * node_driver_kwh_per_kg
+    cycle_driver_energy_kwh = (
+        1000.0 * cycle_gross_launch_t * node_driver_kwh_per_kg
+        + lunar_tether_reboost_kwh
     )
-    cycle_driver_energy_kwh = 1000.0 * (
-        node_surface_launch_t * node_driver_kwh_per_kg
-        + closure.recharge_surface_launch_mass_t * recharge_driver_kwh_per_kg
-    ) + lunar_tether_reboost_kwh
-    fixed_driver_energy_kwh = (
-        1000.0 * fixed_stationkeeping_surface_t * node_driver_kwh_per_kg
-    )
-
     annual_driver_energy_kwh = (
-        scenario.lunar_power_mw
-        * 1000.0
-        * 24.0
-        * 365.0
-        * scenario.mass_driver_duty_cycle
+        scenario.lunar_power_mw * 1000.0 * 24.0 * 365.0 * scenario.mass_driver_duty_cycle
     )
     remaining_energy_kwh = max(0.0, annual_driver_energy_kwh - fixed_driver_energy_kwh)
     remaining_production_t = max(
-        0.0,
-        scenario.surface_production_t_per_year - fixed_stationkeeping_surface_t,
+        0.0, scenario.surface_production_t_per_year - fixed_surface_mass_t
     )
-
     cycle_days = (
         scenario.outbound_transit_days
         + design.aerobrake_days
         + scenario.earth_distribution_days
-        + scenario.earth_tether_wait_days
+        + scenario.earth_depot_refuel_days
         + scenario.return_transit_days
         + scenario.lunar_turnaround_days
     )
     capacities = {
         "shuttle_fleet": design.fleet_size * 365.0 / cycle_days,
-        "Earth_tether_cadence": 365.0 / scenario.earth_tether_reset_days,
-        "lunar_power": (
-            remaining_energy_kwh / cycle_driver_energy_kwh
-            if cycle_driver_energy_kwh > 0.0
-            else math.inf
-        ),
-        "surface_production": (
-            remaining_production_t / cycle_surface_mass_t
-            if cycle_surface_mass_t > 0.0
-            else math.inf
-        ),
+        "lunar_power": remaining_energy_kwh / cycle_driver_energy_kwh,
+        "surface_production": remaining_production_t / cycle_surface_mass_t,
     }
     bottleneck, annual_cycles = min(capacities.items(), key=lambda item: item[1])
     annual_cycles = max(0.0, annual_cycles)
 
     primary_delivered_t = primary_payload_t * annual_cycles
-    credited_recharge_t = (
-        closure.recharge_catch_mass_t
-        * scenario.recharge_delivery_credit
-        * annual_cycles
+    annual_gross_launch_t = fixed_gross_launch_t + cycle_gross_launch_t * annual_cycles
+    surface_mass_t = fixed_surface_mass_t + cycle_surface_mass_t * annual_cycles
+    reusable_replacement_t = annual_gross_launch_t * replacement_factor
+    annual_tps_replacement_t = tps_replacement_t * annual_cycles
+    annual_distribution_hardware_t = distribution_hardware_t * annual_cycles
+    earth_sourced_lunar_resupply_t = (
+        reusable_replacement_t
+        + annual_tps_replacement_t
+        + annual_distribution_hardware_t
     )
-    credited_delivered_t = primary_delivered_t + credited_recharge_t
-    surface_mass_t = (
-        fixed_stationkeeping_surface_t + cycle_surface_mass_t * annual_cycles
+    annual_driver_energy_used_kwh = (
+        fixed_driver_energy_kwh + cycle_driver_energy_kwh * annual_cycles
+    )
+    packet_driver = mass_driver_metrics(
+        packet.muzzle_speed_km_s,
+        annual_gross_launch_t,
+        scenario.mass_driver_packet_mass_t,
+        scenario,
+    )
+    if packet_driver.peak_electrical_power_mw > scenario.mass_driver_peak_power_limit_mw:
+        rejection_reasons.append("mass-driver peak electrical power exceeds limit")
+
+    launch_rate_t_per_day = annual_gross_launch_t / 365.0
+    p50_in_flight_t = launch_rate_t_per_day * packet.rendezvous_wait_p50_days
+    p95_in_flight_t = launch_rate_t_per_day * packet.rendezvous_wait_p95_days
+    reusable_inventory_p50_t = (
+        launch_rate_t_per_day
+        * (packet.rendezvous_wait_p50_days + scenario.packet_return_turnaround_days)
+        * reusable_fraction
+    )
+    reusable_inventory_p95_t = (
+        launch_rate_t_per_day
+        * (packet.rendezvous_wait_p95_days + scenario.packet_return_turnaround_days)
+        * reusable_fraction
+    )
+    packet_cycle = PacketCycle(
+        propellant_fraction=packet.propellant_fraction_p95,
+        reusable_hardware_fraction=reusable_fraction,
+        casing_payload_fraction=casing_payload_fraction,
+        propellant_t_per_packet=scenario.mass_driver_packet_mass_t * packet.propellant_fraction_p95,
+        reusable_hardware_t_per_packet=scenario.mass_driver_packet_mass_t * reusable_fraction,
+        casing_payload_t_per_packet=scenario.mass_driver_packet_mass_t * casing_payload_fraction,
+        gross_launched_t_per_year=annual_gross_launch_t,
+        net_surface_consumed_t_per_year=surface_mass_t,
+        reusable_return_t_per_year=annual_gross_launch_t * reusable_fraction,
+        reusable_replacement_t_per_year=reusable_replacement_t,
+        p50_in_flight_mass_t=p50_in_flight_t,
+        p95_in_flight_mass_t=p95_in_flight_t,
+        reusable_inventory_p50_t=reusable_inventory_p50_t,
+        reusable_inventory_p95_t=reusable_inventory_p95_t,
     )
     lunar_propellant_t = (
         stationkeeping_propellant_t_per_year
-        + cycle_shuttle_propellant_t * annual_cycles
-        + closure.recharge_surface_launch_mass_t
-        * propellant_fraction(
-            scenario.recharge_targeting_dv_m_s, scenario.packet_isp_s
-        )
-        * annual_cycles
-        + node_surface_launch_t * packet.propellant_fraction_p95 * annual_cycles
-        + loaded_distribution_mass_t
-        * distribution_propellant_fraction
-        * annual_cycles
+        + lunar_departure_propellant_t * annual_cycles
+        + annual_gross_launch_t * packet.propellant_fraction_p95
+        + loaded_distribution_mass_t * distribution_propellant_fraction * annual_cycles
     )
-    driver_energy_kwh = (
-        fixed_driver_energy_kwh + cycle_driver_energy_kwh * annual_cycles
+    earth_propellant_t = earth_depot_load_t * annual_cycles
+    total_propellant_t = lunar_propellant_t + earth_propellant_t
+    industrial_seed_mass_t = (
+        scenario.mass_driver_earth_sourced_mass_t
+        + scenario.lunar_power_mw * scenario.power_system_earth_sourced_t_per_mw
+        + scenario.mining_refining_earth_sourced_mass_t
+        + scenario.surface_support_earth_sourced_mass_t
     )
-
-    # This residual is intentionally explicit.  Surface mass is allocated to
-    # node feed, recharge feed, and fixed stationkeeping; it must close exactly.
-    allocated_surface_t = (
-        fixed_stationkeeping_surface_t + cycle_surface_mass_t * annual_cycles
+    mass_provenance = MassProvenanceLedger(
+        earth_sourced_orbital_permanent_t=earth_origin_permanent_mass_t,
+        earth_sourced_surface_industrial_seed_t=industrial_seed_mass_t,
+        earth_sourced_packet_module_inventory_p50_t=reusable_inventory_p50_t,
+        earth_sourced_initial_architecture_p50_t=(
+            earth_origin_permanent_mass_t
+            + industrial_seed_mass_t
+            + reusable_inventory_p50_t
+        ),
+        lunar_isru_orbital_ballast_t=scenario.lunar_tether_isru_ballast_t,
+        lunar_isru_surface_consumed_t_per_year=surface_mass_t,
+        lunar_isru_primary_payload_t_per_year=primary_delivered_t,
+        lunar_isru_propellant_t_per_year=lunar_propellant_t,
+        lunar_isru_packet_propellant_t_per_year=(
+            annual_gross_launch_t * packet.propellant_fraction_p95
+        ),
+        earth_sourced_lunar_resupply_t_per_year=earth_sourced_lunar_resupply_t,
+        earth_sourced_packet_module_replacements_t_per_year=reusable_replacement_t,
+        earth_sourced_tps_replacements_t_per_year=annual_tps_replacement_t,
+        earth_sourced_distribution_hardware_t_per_year=annual_distribution_hardware_t,
+        earth_sourced_earth_depot_propellant_t_per_year=earth_propellant_t,
+        circulating_earth_packet_modules_t_per_year=(
+            annual_gross_launch_t * reusable_fraction
+        ),
     )
+    allocated_surface_t = fixed_surface_mass_t + cycle_surface_mass_t * annual_cycles
     mass_residual = surface_mass_t - allocated_surface_t
-
-    if abs(closure.energy_residual_fraction) > 1e-9:
-        rejection_reasons.append("Earth-tether energy balance does not close")
-    if abs(closure.angular_momentum_residual_fraction) > 1e-9:
-        rejection_reasons.append("Earth-tether angular-momentum balance does not close")
     if annual_cycles <= 0.0 or primary_delivered_t <= 0.0:
         rejection_reasons.append("network has zero annual throughput")
 
@@ -384,30 +511,23 @@ def evaluate_reusable_network(
         architecture_id=(
             f"network_{design.node_id}_p{primary_payload_t:g}_d"
             f"{design.shuttle_dry_fraction_of_payload:.2f}_f{design.fleet_size}_a"
-            f"{design.aerobrake_days:g}_ee{design.earth_tether_energy_efficiency:.2f}_ea"
-            f"{design.earth_tether_angular_efficiency:.2f}_m"
-            f"{design.earth_tether_mass_ratio:g}"
+            f"{design.aerobrake_days:g}_depot"
         ),
         architecture_kind="reusable_network",
         design_label=design.node_id,
         feasible=not rejection_reasons,
         primary_delivered_t_per_year=primary_delivered_t,
-        credited_delivered_t_per_year=credited_delivered_t,
+        credited_delivered_t_per_year=primary_delivered_t,
         surface_mass_consumed_t_per_year=surface_mass_t,
         lunar_propellant_t_per_year=lunar_propellant_t,
-        recharge_catch_t_per_year=closure.recharge_catch_mass_t * annual_cycles,
-        recharge_mass_per_primary_mass=(
-            closure.recharge_catch_mass_t / primary_payload_t
-        ),
+        recharge_catch_t_per_year=0.0,
+        recharge_mass_per_primary_mass=0.0,
         driver_energy_kwh_per_primary_kg=(
-            driver_energy_kwh / (primary_delivered_t * 1000.0)
-            if primary_delivered_t > 0.0
-            else math.inf
+            annual_driver_energy_used_kwh / (primary_delivered_t * 1000.0)
+            if primary_delivered_t > 0.0 else math.inf
         ),
         lunar_propellant_kg_per_primary_kg=(
-            lunar_propellant_t / primary_delivered_t
-            if primary_delivered_t > 0.0
-            else math.inf
+            lunar_propellant_t / primary_delivered_t if primary_delivered_t > 0.0 else math.inf
         ),
         orbital_infrastructure_mass_t=orbital_infrastructure_mass_t,
         cycle_days=cycle_days,
@@ -422,16 +542,32 @@ def evaluate_reusable_network(
         mass_closure_residual_t_per_year=mass_residual,
         lunar_tether_mass_imbalance_t_per_cycle=lunar_tether_mass_imbalance_t,
         lunar_tether_reboost_kwh_per_cycle=lunar_tether_reboost_kwh,
-        earth_tether=closure,
+        mass_driver=packet_driver,
+        packet_cycle=packet_cycle,
+        shuttle_burns=shuttle_burns,
+        lunar_tether_buffer=tether_buffer,
+        mass_provenance=mass_provenance,
+        earth_propellant_t_per_year=earth_propellant_t,
+        total_propellant_t_per_year=total_propellant_t,
+        earth_origin_permanent_infrastructure_mass_t=earth_origin_permanent_mass_t,
+        total_orbital_inventory_p50_t=(
+            orbital_infrastructure_mass_t
+            + p50_in_flight_t
+            + launch_rate_t_per_day * scenario.packet_return_turnaround_days * reusable_fraction
+        ),
+        total_orbital_inventory_p95_t=(
+            orbital_infrastructure_mass_t
+            + p95_in_flight_t
+            + launch_rate_t_per_day * scenario.packet_return_turnaround_days * reusable_fraction
+        ),
         design_parameters={
             "node_id": design.node_id,
             "shuttle_payload_t": design.shuttle_payload_t,
             "shuttle_dry_fraction": design.shuttle_dry_fraction_of_payload,
+            "shuttle_dry_mass_t": shuttle_dry_t,
             "fleet_size": design.fleet_size,
             "aerobrake_days": design.aerobrake_days,
-            "earth_tether_energy_efficiency": design.earth_tether_energy_efficiency,
-            "earth_tether_angular_efficiency": design.earth_tether_angular_efficiency,
-            "earth_tether_mass_ratio": design.earth_tether_mass_ratio,
+            "earth_return_mode": design.earth_return_mode,
             "stationkeeping_dv_m_s_per_year": node.stationkeeping_dv_m_s_per_year,
             "packet_p95_dv_m_s": packet.continuous_dv_p95_m_s,
             "packet_p95_wait_days": packet.rendezvous_wait_p95_days,
@@ -440,12 +576,14 @@ def evaluate_reusable_network(
         },
         assumptions=(
             node.numerical_evidence,
-            "Earth tether uses symmetric two-body catch/throw states",
+            "No Earth momentum-exchange tether; empty TLI and lunar insertion are depot-fed",
+            "The lunar depot supplies all loaded lunar-departure propellant (stronger than oxidizer-only ISRU)",
+            "One-tonne packet mass and 10 km constant-acceleration driver are scenario assumptions, not GitHub inputs",
+            "Packet GNC/OMS hardware is recovered; replacement is one service-life fraction per flight",
+            "Packet casing and non-reusable structure count as onward payload",
+            "Lunar tether ISRU ballast reduces event kick but does not erase cumulative momentum restoration",
+            "Earth depot dry mass, tether structure, and TPS are scaling proxies rather than detailed designs",
             "Aerobraking is represented by turnaround time and TPS replacement only",
-            "Lunar tether mass is an explicit scaling proxy, not a structural design",
-            "Fragile up/down flows are balanced in the default lunar-tether surrogate",
-            "Recharge cargo receives separate mass and driver-energy accounting",
-            "Primary throughput excludes any delivery credit for recharge cargo",
         ),
         rejection_reasons=tuple(rejection_reasons),
     )
@@ -478,9 +616,12 @@ def evaluate_direct_mdr(
     )
     initial_mass_capacities_t = {
         "lunar_power": annual_energy_kwh / (energy_per_initial_kg * 1000.0),
-        "surface_production": scenario.surface_production_t_per_year,
+        "surface_production": (
+            scenario.surface_production_t_per_year
+            / (1.0 - scenario.direct_vehicle_hardware_fraction)
+        ),
         "MDR_launch_cadence": (
-            scenario.direct_packet_initial_mass_t
+            scenario.mass_driver_packet_mass_t
             * scenario.direct_max_launches_per_day
             * scenario.operating_days_per_year
         ),
@@ -495,8 +636,75 @@ def evaluate_direct_mdr(
         * scenario.direct_hardware_recovery_fraction
     )
     credited_delivered_t = primary_delivered_t + recovered_hardware_t
-    launch_count = initial_mass_t / scenario.direct_packet_initial_mass_t
+    launch_count = initial_mass_t / scenario.mass_driver_packet_mass_t
     lunar_propellant_t = initial_mass_t * prop_fraction
+    direct_driver = mass_driver_metrics(
+        design.mass_driver_speed_km_s,
+        initial_mass_t,
+        scenario.mass_driver_packet_mass_t,
+        scenario,
+    )
+    if direct_driver.peak_electrical_power_mw > scenario.mass_driver_peak_power_limit_mw:
+        rejection_reasons.append("mass-driver peak electrical power exceeds limit")
+    direct_p50_in_flight_t = initial_mass_t * scenario.direct_transit_days / 365.0
+    direct_p95_in_flight_t = (
+        initial_mass_t
+        * (scenario.direct_transit_days + scenario.direct_parking_wait_p95_days)
+        / 365.0
+    )
+    direct_packet_cycle = PacketCycle(
+        propellant_fraction=prop_fraction,
+        reusable_hardware_fraction=0.0,
+        casing_payload_fraction=1.0 - prop_fraction,
+        propellant_t_per_packet=scenario.mass_driver_packet_mass_t * prop_fraction,
+        reusable_hardware_t_per_packet=0.0,
+        casing_payload_t_per_packet=scenario.mass_driver_packet_mass_t * (1.0 - prop_fraction),
+        gross_launched_t_per_year=initial_mass_t,
+        net_surface_consumed_t_per_year=(
+            initial_mass_t * (1.0 - scenario.direct_vehicle_hardware_fraction)
+        ),
+        reusable_return_t_per_year=0.0,
+        reusable_replacement_t_per_year=0.0,
+        p50_in_flight_mass_t=direct_p50_in_flight_t,
+        p95_in_flight_mass_t=direct_p95_in_flight_t,
+        reusable_inventory_p50_t=0.0,
+        reusable_inventory_p95_t=0.0,
+    )
+    direct_industrial_seed_t = (
+        scenario.mass_driver_earth_sourced_mass_t
+        + scenario.lunar_power_mw * scenario.power_system_earth_sourced_t_per_mw
+        + scenario.mining_refining_earth_sourced_mass_t
+        + scenario.surface_support_earth_sourced_mass_t
+    )
+    direct_earth_hardware_t = (
+        initial_mass_t * scenario.direct_vehicle_hardware_fraction
+    )
+    direct_hardware_wip_p50_t = (
+        direct_p50_in_flight_t * scenario.direct_vehicle_hardware_fraction
+    )
+    direct_provenance = MassProvenanceLedger(
+        earth_sourced_orbital_permanent_t=scenario.direct_receiver_mass_t,
+        earth_sourced_surface_industrial_seed_t=direct_industrial_seed_t,
+        earth_sourced_packet_module_inventory_p50_t=direct_hardware_wip_p50_t,
+        earth_sourced_initial_architecture_p50_t=(
+            scenario.direct_receiver_mass_t
+            + direct_industrial_seed_t
+            + direct_hardware_wip_p50_t
+        ),
+        lunar_isru_orbital_ballast_t=0.0,
+        lunar_isru_surface_consumed_t_per_year=(
+            initial_mass_t * (1.0 - scenario.direct_vehicle_hardware_fraction)
+        ),
+        lunar_isru_primary_payload_t_per_year=primary_delivered_t,
+        lunar_isru_propellant_t_per_year=lunar_propellant_t,
+        lunar_isru_packet_propellant_t_per_year=lunar_propellant_t,
+        earth_sourced_lunar_resupply_t_per_year=direct_earth_hardware_t,
+        earth_sourced_packet_module_replacements_t_per_year=direct_earth_hardware_t,
+        earth_sourced_tps_replacements_t_per_year=0.0,
+        earth_sourced_distribution_hardware_t_per_year=0.0,
+        earth_sourced_earth_depot_propellant_t_per_year=0.0,
+        circulating_earth_packet_modules_t_per_year=0.0,
+    )
 
     if primary_delivered_t <= 0.0:
         rejection_reasons.append("direct MDR has zero annual primary throughput")
@@ -511,7 +719,9 @@ def evaluate_direct_mdr(
         feasible=not rejection_reasons,
         primary_delivered_t_per_year=primary_delivered_t,
         credited_delivered_t_per_year=credited_delivered_t,
-        surface_mass_consumed_t_per_year=initial_mass_t,
+        surface_mass_consumed_t_per_year=(
+            initial_mass_t * (1.0 - scenario.direct_vehicle_hardware_fraction)
+        ),
         lunar_propellant_t_per_year=lunar_propellant_t,
         recharge_catch_t_per_year=0.0,
         recharge_mass_per_primary_mass=0.0,
@@ -534,15 +744,25 @@ def evaluate_direct_mdr(
         ),
         lunar_tether_mass_imbalance_t_per_cycle=0.0,
         lunar_tether_reboost_kwh_per_cycle=0.0,
+        mass_driver=direct_driver,
+        packet_cycle=direct_packet_cycle,
+        mass_provenance=direct_provenance,
+        earth_propellant_t_per_year=0.0,
+        total_propellant_t_per_year=lunar_propellant_t,
+        earth_origin_permanent_infrastructure_mass_t=scenario.direct_receiver_mass_t,
+        total_orbital_inventory_p50_t=scenario.direct_receiver_mass_t + direct_p50_in_flight_t,
+        total_orbital_inventory_p95_t=scenario.direct_receiver_mass_t + direct_p95_in_flight_t,
         design_parameters={
             "onboard_dv_m_s": design.onboard_dv_m_s,
             "mass_driver_speed_km_s": design.mass_driver_speed_km_s,
             "planned_burn_count": design.planned_burn_count,
             "primary_cargo_fraction": primary_fraction,
             "propellant_fraction": prop_fraction,
+            "packet_mass_t": scenario.mass_driver_packet_mass_t,
         },
         assumptions=(
             "3-4 km/s onboard delta-v and 230 s Isp from original repository",
+            "The original GitHub architecture does not specify packet mass or throughput; one-tonne packets and cadence are explicit scenario assumptions",
             "Impulsive burns; no finite-burn or navigation dispersion model",
             "Primary cargo excludes rocket hardware; credited delivery reports recovered hardware separately",
             "Earth parking and receiver operations are represented only by a fixed infrastructure mass",
@@ -620,24 +840,18 @@ def search_architectures(
             for dry_fraction in (0.08, 0.15, 0.25):
                 for fleet_size in (2, 6, 12):
                     for aerobrake_days in (3.0, 10.0, 30.0):
-                        for energy_efficiency in (0.60, 0.80, 0.95):
-                            for angular_efficiency in (0.60, 0.80, 0.95):
-                                for tether_mass_ratio in (5.0, 10.0, 20.0):
-                                    design = ReusableNetworkDesign(
-                                        node_id=node.node_id,
-                                        shuttle_payload_t=payload_t,
-                                        shuttle_dry_fraction_of_payload=dry_fraction,
-                                        fleet_size=fleet_size,
-                                        aerobrake_days=aerobrake_days,
-                                        earth_tether_energy_efficiency=energy_efficiency,
-                                        earth_tether_angular_efficiency=angular_efficiency,
-                                        earth_tether_mass_ratio=tether_mass_ratio,
-                                    )
-                                    results.append(
-                                        evaluate_reusable_network(
-                                            design, node, scenario
-                                        )
-                                    )
+                        design = ReusableNetworkDesign(
+                            node_id=node.node_id,
+                            shuttle_payload_t=payload_t,
+                            shuttle_dry_fraction_of_payload=dry_fraction,
+                            fleet_size=fleet_size,
+                            aerobrake_days=aerobrake_days,
+                            earth_tether_energy_efficiency=0.95,
+                            earth_tether_angular_efficiency=0.95,
+                            earth_tether_mass_ratio=10.0,
+                            earth_return_mode="depot_propulsive",
+                        )
+                        results.append(evaluate_reusable_network(design, node, scenario))
     return results
 
 

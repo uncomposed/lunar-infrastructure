@@ -1,0 +1,56 @@
+HOW A LUNAR MASS-DRIVER ECONOMY BOOTSTRAPS ITSELF                                                                                                                                                               NEWCOMER-FIRST
+
+Surface electricity does the heavy lifting. Tethers exchange momentum. Complex hardware circulates instead of being relaunched.                                                                      Reference model revision: 2026-08-21
+
+
+
+    HOW IT BUILDS, THEN RUNS                                                                                                                                                         CORE PATH                      OPTIONAL
+
+
+    BOOTSTRAP                   EARTH IMPORTS                                 LUNAR TETHER                                EARLY LUNAR MASS                                  ORBITAL NODE
+                               precision equipment                           lowers equipment                              lifted before driver                            begins aggregation
+
+
+
+    MATURE CORE
+                                SURFACE                          MASS                      BULK PACKET                      LUNAR NODE                       ORBITAL                       REUSABLE                      EARTH-ORBIT
+                                 POWER                          DRIVER                       + flight kit                     capture                      PROCESSING                       SHUTTLE                       MARKETS
+
+
+
+    OPTIONAL EARTH RETURN
+                                                    EMPTY SHUTTLE               ->        EARTH TETHER               ->      MOONWARD THROW              recharged by dedicated lunar mass
+
+
+    A tether is a rotating flywheel/crane: it transfers momentum; opposite mass flow or reboost must restore its spin and orbit.
+
+
+
+
+    1 WHY LOW-MASS PACKETS WIN                                                       2 PUT EACH JOB WHERE IT WINS                                                  3 ENERGY + PROOF BOUNDARY
+    At fixed injection speed, every launched kilogram                                LUNAR SURFACE                                                                 MASS DRIVER
+    adds the same electrical burden:                                                 Mine, sort, concentrate and form rugged feedstock. Refine                     2.114 km/s; 99.1% of packet injection delta-v magnitude.
+                                                                                     here when lunar gravity, vacuum or waste rejection creates                    ONBOARD PROPELLANT
+                                                                                     a clear advantage.                                                            18.4 m/s P95 packet cleanup; ~405 m/s at lunar shuttle departure
+      E electrical / m = v^2 / (2 eta)                                                                                                                             and capture.
+
+      2.114 km/s = 0.62 kWh/kg kinetic | 0.78 kWh/kg at eta = 80%                    ORBIT / LIBRATION                                                             TETHERS
+                                                                                                                                                                   Transfer spin/orbital momentum; opposite mass flow or reboost
+                                                                                     Test energy-intensive separation and refining where solar                     must restore the cycle.
+       Propellant and expendable flight hardware consume                             duty cycle and maintainability may improve - after transport
+                                                                                                                                                                   AEROBRAKING
+       the same driver power and production capacity as                              and heat rejection are counted.                                               Removes loaded-shuttle energy near Earth; it does not power the
+       useful cargo.                                                                                                                                               outbound leg.
+                                                                                     EARTH SUPPLY CHAIN
+       At fixed power, heavier packets reduce mass                                   Import low-mass complexity first: electronics, sensors,                       ASSUMPTIONS TO LABEL
+       throughput; at fixed throughput, they require more                            actuators, bearings and precision spares.                                     80% driver efficiency; maintainable 95/150 lunar node; <300 m/s
+       power infrastructure.                                                                                                                                       terminal-speed tether surrogate. The Earth tether is optional.
+                                                                                     REUSE + SCALE
+       Give the packet most of its velocity electrically.                                                                                                          REJECT OR REDESIGN IF
+                                                                                     Return the separable flight kit and shell via the lunar tether.
+       Reserve onboard propulsion for targeting and                                  Add lunar-derived fiber only after strength and production tests.             Reject if packet targeting, tether catch/structure/momentum
+       rendezvous cleanup.                                                                                                                                         closure, or the delivered-cost case for orbital refining fails.
+
+Evidence: NASA NTRS 19820052082 (reuse); 19980202363 (tethers); 20240013999 (regolith electrolysis); NASA Fission Surface Power (lunar night).
+Repo model: network_architectures.csv + high_fidelity_summary.md. Outputs/assumptions; not flight-qualified.                                                   Al2O3 -> Al + O2 is a candidate process-location trade, not a settled design.
+

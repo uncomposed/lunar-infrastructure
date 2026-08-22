@@ -1,0 +1,79 @@
+CISLUNAR LOGISTICS: WHAT THE OPTIMIZATION FOUND
+                                                                                                                                                                                                                                                                                               PRODUCTION-LIMITED
+95-cycle / 150 km-perilune reference network
+Results first; schematic geometry is compressed but parent-body orbit geometry is preserved.                                                                                                                                                                                                                Model revision: 2026-08-21
+
+
+
+
+      99.1%                                                                                0.81%                                                                                 4.88x                                                                            -96.1%
+      PACKET INJECTION DELTA-V                                                             PACKET PROPELLANT FRACTION                                                            PRIMARY THROUGHPUT                                                               LUNAR PROPELLANT / KG
+
+      from the mass driver; 0.9% cleanup                                                   P95; 2 planned cleanup burns                                                          755 vs 155 kt/yr direct surrogate                                                0.157 vs 3.99 kg per primary kg
+
+
+
+
+      WHAT THE OPTIMIZATION BOUGHT                                                                                                                         VS DIRECT-MDR SURROGATE                                       SYSTEM INTERFACES                                                                      Compressed scale
+                                                                                                                                                                                                                                                                                loaded
+
+      Metric                                                                                             Network                               Direct                           Result
+
+
+      Primary throughput                                                                                755 kt/yr                          155 kt/yr                            4.88x
+                                                                                                                                                                                                                                  LEO
+      Lunar propellant / primary cargo                                                             0.157 kg/kg                          3.99 kg/kg                            -96.1%
+                                                                                                                                                                                                                                                                        MEO-T
+                                                                                                                                                                                                                                                                                        release at apogee
+      Driver electricity / primary cargo                                                          1.05 kWh/kg                        5.11 kWh/kg                              -79.4%
+                                                                                                                                                                                                                                 EARTH                                                                                   MOON
+
+                                                                                                                                                                                                                                                                                              GTO
+      Planned packet / vehicle burns                                                                              2                                  4                           -50%
+
+      COSTS ACCEPTED
+                                                                                                                                                                                                                                                                             recharge
+      P95 delivery latency                                                                                 31.7 d                             9.39 d                            3.38x
+
+      Orbital infrastructure proxy                                                                        8.39 kt                            1.00 kt                            8.39x                                                                                         empty return
+
+      Direct surrogate: 2.33 km/s driver + 3.0 km/s onboard delta-v; 4 burns.                                                                                                                                            Earth is at each ellipse focus; circles are parent-centered.
+
+
+
+
+      WHAT MOVES THE SYSTEM                                                                                              PACKET INJECTION                                      MOMENTUM-EXCHANGE MASS FLOW                                                                                           PER NETWORK CYCLE
+
+
+      Velocity-increment magnitude
+                                                                                                                                                                                    LUNAR TETHER                                                                                         0.5% payload each way (assumption)
+
+          99.14% electromagnetic: 2,114 m/s
+                                                                                                                                                                                    Fragile hardware up                                                                                               25 t/cycle | 3.78 kt/yr
+                                                                                                                                       0.86% propulsive
+      Comparison is by delta-v magnitude, not a full vector momentum balance.
+                                                                                                                                                                                    Reusable hardware down                                                                                            25 t/cycle | 3.78 kt/yr
+
+
+      PROPELLANT REMAINS AT THESE INTERFACES
+                                                                                                                                                                                    EARTH TETHER                                                                                          95% transfer efficiency (assumption)
+            Packet cleanup                                                                                                      2 burns | 18.4 m/s P95
+
+            Loaded shuttle: lunar departure                                                                                                     ~405 m/s                            Empty shuttle thrown                                                                                             438 t/cycle | 66.3 kt/yr
+
+            Empty shuttle: lunar capture                                                                                                        ~405 m/s                            Recharge cargo caught                                                                                            462 t/cycle | 69.7 kt/yr
+
+            Earth distribution packets                                                                                                50 m/s allowance
+
+            Earth-tether recharge targeting                                                                                          200 m/s allowance
+                                                                                                                                                                               MODEL STATUS               Mass/energy accounting closes; maintained 95/150 lunar orbit.
+            Lunar-node stationkeeping                                                                                                       10.39 m/s/yr
+                                                                                                                                                                               Open gates: packet ephemeris targeting, 6DOF tether catches, Earth-tether structure/geometry, aerothermal corridor.
+
+      No onboard burn credited: Earth tether +2.904 km/s; atmospheric braking removes loaded-shuttle energy.
+
+
+
+
+Source: results/all_candidates.csv, network_architectures.csv, high_fidelity_summary.md. Direct comparison is the repo's modeled direct-MDR surrogate, not a flight-qualified system.                                                                                             Primary cargo excludes separately credited recharge cargo.
+

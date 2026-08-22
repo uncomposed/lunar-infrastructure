@@ -6,21 +6,21 @@
   <title>Cislunar logistics state cycle</title>
   <style>
     :root {
-      color-scheme: light dark;
-      --cycle-bg: light-dark(rgb(250 248 244), rgb(25 27 30));
-      --cycle-fg: light-dark(rgb(46 48 54), rgb(239 238 234));
-      --cycle-muted: light-dark(rgb(112 112 120), rgb(176 176 184));
-      --cycle-line: light-dark(rgb(116 116 126 / 32%), rgb(211 211 220 / 25%));
-      --cycle-earth: light-dark(rgb(167 207 219), rgb(91 135 154));
-      --cycle-atmosphere: light-dark(rgb(183 220 232 / 42%), rgb(105 165 188 / 30%));
-      --cycle-moon-dark: light-dark(rgb(188 185 198), rgb(89 88 101));
-      --cycle-moon-light: light-dark(rgb(238 223 176), rgb(201 181 123));
-      --cycle-bulk: light-dark(rgb(237 164 126), rgb(235 151 111));
-      --cycle-hardware: light-dark(rgb(220 151 186), rgb(213 135 176));
-      --cycle-recharge: light-dark(rgb(173 148 221), rgb(169 139 221));
-      --cycle-ready: light-dark(rgb(133 193 164), rgb(111 189 151));
-      --cycle-warn: light-dark(rgb(221 181 104), rgb(224 176 87));
-      --cycle-shadow: light-dark(rgb(47 50 56 / 10%), rgb(0 0 0 / 24%));
+      color-scheme: dark;
+      --cycle-bg: rgb(20 22 28);
+      --cycle-fg: rgb(242 241 237);
+      --cycle-muted: rgb(190 189 198);
+      --cycle-line: rgb(224 224 233 / 34%);
+      --cycle-earth: rgb(104 166 187);
+      --cycle-atmosphere: rgb(106 183 210 / 38%);
+      --cycle-moon-dark: rgb(101 99 116);
+      --cycle-moon-light: rgb(218 197 132);
+      --cycle-bulk: rgb(242 160 117);
+      --cycle-hardware: rgb(226 137 184);
+      --cycle-recharge: rgb(180 151 235);
+      --cycle-ready: rgb(120 204 161);
+      --cycle-warn: rgb(235 188 92);
+      --cycle-shadow: rgb(0 0 0 / 38%);
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
@@ -90,14 +90,14 @@
     #cycle-stage .small-label { font-size: 12px; fill: var(--cycle-muted); }
     #cycle-stage .state-label { font-size: 12px; font-weight: 500; letter-spacing: 0.04em; }
     #cycle-stage .orbit { fill: none; stroke: var(--cycle-line); stroke-width: 2; }
-    #cycle-stage .reference-orbit { fill: none; stroke: var(--cycle-ready); stroke-width: 1.5; stroke-dasharray: 6 7; opacity: 0.42; }
-    #cycle-stage .tether-orbit { fill: none; stroke: var(--cycle-ready); stroke-width: 2; stroke-dasharray: 6 7; opacity: 0.72; }
+    #cycle-stage .reference-orbit { fill: none; stroke: var(--cycle-ready); stroke-width: 1.5; stroke-dasharray: 6 7; opacity: 0.48; }
+    #cycle-stage .tether-orbit { fill: none; stroke: var(--cycle-ready); stroke-width: 2; stroke-dasharray: 6 7; opacity: 0.88; }
     #cycle-stage .route { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-    #cycle-stage .bulk-route { stroke: var(--cycle-bulk); stroke-width: 2; opacity: 0.32; }
-    #cycle-stage .shuttle-route { stroke: var(--cycle-hardware); stroke-width: 2.5; stroke-dasharray: 9 8; opacity: 0.48; }
-    #cycle-stage .recharge-route { stroke: var(--cycle-recharge); stroke-width: 2.5; stroke-dasharray: 3 8; opacity: 0.62; }
+    #cycle-stage .bulk-route { stroke: var(--cycle-bulk); stroke-width: 2; opacity: 0.62; }
+    #cycle-stage .shuttle-route { stroke: var(--cycle-hardware); stroke-width: 2.5; stroke-dasharray: 9 8; opacity: 0.68; }
+    #cycle-stage .recharge-route { stroke: var(--cycle-recharge); stroke-width: 2.5; stroke-dasharray: 3 8; opacity: 0.78; }
     #cycle-stage .earth-fill { fill: var(--cycle-earth); }
-    #cycle-stage .atmosphere-fill { fill: none; stroke: var(--cycle-atmosphere); stroke-width: 14; }
+    #cycle-stage .atmosphere-fill { fill: none; stroke: var(--cycle-atmosphere); stroke-width: 16; }
     #cycle-stage .moon-dark { fill: var(--cycle-moon-dark); }
     #cycle-stage .moon-lit { fill: var(--cycle-moon-light); }
     #cycle-stage .bulk-fill { fill: var(--cycle-bulk); }
@@ -167,7 +167,7 @@
         <title id="cycle-svg-title">Cislunar logistics state cycle</title>
         <desc id="cycle-svg-desc">A seamless state animation showing five representative mass-driver packets, a rotating lunar momentum tether, reusable hardware return, an Earth distribution shuttle, an Earth momentum tether, and recharge cycles over one lunar solar day.</desc>
         <defs>
-          <clipPath id="moon-clip"><circle cx="950" cy="350" r="56"/></clipPath>
+          <clipPath id="moon-clip"><circle cx="890" cy="350" r="66"/></clipPath>
         </defs>
 
         <rect x="0" y="0" width="1200" height="675" fill="var(--cycle-bg)"/>
@@ -186,15 +186,15 @@
           <path id="gto-orbit" class="orbit"/>
           <path id="meo-transfer-orbit" class="orbit"/>
           <path id="leo-orbit" class="orbit"/>
-          <text x="36" y="337" class="small-label diagram-label">GTO</text>
-          <text x="101" y="303" class="small-label diagram-label">MEO transfer</text>
-          <text x="130" y="285" class="small-label diagram-label">LEO</text>
-          <circle cx="240" cy="350" r="98" class="atmosphere-fill"/>
-          <circle cx="240" cy="350" r="82" class="earth-fill"/>
-          <text x="240" y="356" text-anchor="middle" class="diagram-label">EARTH</text>
+          <text x="18" y="337" class="small-label diagram-label">GTO</text>
+          <text x="91" y="303" class="small-label diagram-label">MEO transfer</text>
+          <text x="145" y="285" class="small-label diagram-label">LEO</text>
+          <circle cx="260" cy="350" r="112" class="atmosphere-fill"/>
+          <circle cx="260" cy="350" r="94" class="earth-fill"/>
+          <text x="260" y="356" text-anchor="middle" class="diagram-label">EARTH</text>
           <path id="earth-tether-reference" class="reference-orbit hidden"/>
           <path id="earth-tether-orbit" class="tether-orbit"/>
-          <text x="283" y="220" class="small-label diagram-label">tether COM orbit</text>
+          <text x="315" y="199" class="small-label diagram-label">tether COM orbit</text>
           <g id="earth-tether">
             <line id="earth-tether-line" class="tether-line"/>
             <circle id="earth-tether-tip-a" r="5" class="tether-tip"/>
@@ -205,21 +205,21 @@
             </g>
           </g>
           <g id="earth-charge-badge" class="state-badge">
-            <rect x="55" y="477" width="171" height="29" rx="14" fill="color-mix(in srgb, var(--cycle-bg) 72%, var(--cycle-ready))"/>
-            <text id="earth-charge-text" x="140" y="496" text-anchor="middle" class="state-label">EARTH TETHER · CHARGED</text>
+            <rect x="45" y="520" width="190" height="29" rx="14" fill="color-mix(in srgb, var(--cycle-bg) 72%, var(--cycle-ready))"/>
+            <text id="earth-charge-text" x="140" y="539" text-anchor="middle" class="state-label">EARTH TETHER · CHARGED</text>
           </g>
-          <text x="70" y="525" class="small-label diagram-label">orbit and spin state follow the momentum ledger</text>
+          <text x="45" y="568" class="small-label diagram-label">orbit and spin state follow the momentum ledger</text>
         </g>
 
         <g id="moon-system">
           <path id="lunar-tether-reference" class="reference-orbit hidden"/>
           <path id="lunar-tether-orbit" class="tether-orbit"/>
-          <text x="1034" y="194" class="small-label diagram-label">tether COM orbit</text>
-          <circle cx="950" cy="350" r="56" class="moon-dark"/>
+          <text x="1010" y="154" class="small-label diagram-label">tether COM orbit</text>
+          <circle cx="890" cy="350" r="66" class="moon-dark"/>
           <g id="moon-light" clip-path="url(#moon-clip)">
-            <rect x="950" y="294" width="72" height="112" class="moon-lit"/>
+            <rect x="890" y="284" width="84" height="132" class="moon-lit"/>
           </g>
-          <text x="950" y="356" text-anchor="middle" class="diagram-label">MOON</text>
+          <text x="890" y="356" text-anchor="middle" class="diagram-label">MOON</text>
 
           <g id="mass-driver">
             <line id="driver-rail-a" x1="0" y1="-4" x2="42" y2="-4" stroke="var(--cycle-fg)" stroke-width="4" stroke-linecap="round"/>
@@ -228,7 +228,7 @@
             <circle id="driver-meter" cx="-12" cy="0" r="14" fill="none" stroke="var(--cycle-ready)" stroke-width="5" stroke-linecap="round" transform="rotate(-90 -12 0)"/>
             <circle id="driver-flash" cx="43" cy="0" r="8" class="burn-pulse hidden"/>
           </g>
-          <text id="driver-state-text" x="836" y="432" text-anchor="middle" class="state-label state-badge">MASS DRIVER · CHARGING</text>
+          <text id="driver-state-text" x="760" y="442" text-anchor="middle" class="state-label state-badge">MASS DRIVER · CHARGING</text>
 
           <g id="lunar-tether">
             <line id="lunar-tether-line" class="tether-line"/>
@@ -238,10 +238,10 @@
             <g id="lunar-cargo-cluster"></g>
           </g>
           <g id="lunar-charge-badge" class="state-badge">
-            <rect x="938" y="542" width="204" height="29" rx="14" fill="color-mix(in srgb, var(--cycle-bg) 72%, var(--cycle-ready))"/>
-            <text id="lunar-charge-text" x="1040" y="561" text-anchor="middle" class="state-label">LUNAR TETHER · CHARGED</text>
+            <rect x="810" y="520" width="224" height="29" rx="14" fill="color-mix(in srgb, var(--cycle-bg) 72%, var(--cycle-ready))"/>
+            <text id="lunar-charge-text" x="922" y="539" text-anchor="middle" class="state-label">LUNAR TETHER · CHARGED</text>
           </g>
-          <text x="923" y="591" class="small-label diagram-label">95-cycle family shown with compressed display cadence</text>
+          <text x="805" y="568" class="small-label diagram-label">95-cycle family shown with compressed display cadence</text>
         </g>
 
         <g id="packets"></g>
@@ -274,7 +274,7 @@
           <text x="12" y="4" class="small-label diagram-label">REBOOST</text>
         </g>
 
-        <g class="diagram-label" transform="translate(520 623)">
+        <g class="diagram-label" transform="translate(350 623)">
           <text x="0" y="0" class="small-label">Solid local orbits use the parent body as a focus · transfer distances and rates are intentionally compressed</text>
         </g>
       </svg>
@@ -292,25 +292,25 @@
 
       const TAU = Math.PI * 2;
       const DURATION_MS = 30000;
-      const EARTH = { x: 240, y: 350, r: 82 };
-      const MOON = { x: 950, y: 350, r: 56 };
+      const EARTH = { x: 260, y: 350, r: 94 };
+      const MOON = { x: 890, y: 350, r: 66 };
       const SITE_ANGLE = 150 * Math.PI / 180;
       const LUNAR_ORBIT_ANGLE = SITE_ANGLE;
-      const LUNAR_RP_CHARGED = 96;
-      const LUNAR_RA_CHARGED = 190;
-      const LUNAR_RP_LOW = 86;
-      const LUNAR_RA_LOW = 170;
-      const LUNAR_TETHER_SPAN = 52;
-      const EARTH_RP_CHARGED = 119;
-      const EARTH_RA_CHARGED = 119;
-      const EARTH_RP_LOW = 108;
-      const EARTH_RA_LOW = 108;
-      const EARTH_TETHER_SPAN = 58;
+      const LUNAR_RP_CHARGED = 110;
+      const LUNAR_RA_CHARGED = 205;
+      const LUNAR_RP_LOW = 100;
+      const LUNAR_RA_LOW = 185;
+      const LUNAR_TETHER_SPAN = 58;
+      const EARTH_RP_CHARGED = 137;
+      const EARTH_RA_CHARGED = 137;
+      const EARTH_RP_LOW = 124;
+      const EARTH_RA_LOW = 124;
+      const EARTH_TETHER_SPAN = 66;
       const EARTH_TETHER_DISPLAY_ORBITS = 16;
       const EARTH_TETHER_SPIN_ROTATIONS = 20;
-      const LEO_RADIUS = 105;
-      const MEO_TRANSFER_APOGEE = 154;
-      const GTO_APOGEE = 218;
+      const LEO_RADIUS = 121;
+      const MEO_TRANSFER_APOGEE = 175;
+      const GTO_APOGEE = 235;
       const LUNAR_DEPARTURE = 0.58;
       const EARTH_ARRIVAL = 0.64;
       const EARTH_TETHER_SEMIMAJOR = (EARTH_RP_CHARGED + EARTH_RA_CHARGED) / 2;
@@ -333,7 +333,7 @@
       const PACKET_LAUNCHES = [0.03, 0.11, 0.19, 0.27, 0.35];
       const PACKET_CATCHES = [0.13, 0.23, 0.33, 0.43, 0.53];
       const PACKET_PHASING_LOOPS = [1, 2, 3, 4, 5];
-      const PACKET_PHASING_RP = [64, 70, 76, 82, 88];
+      const PACKET_PHASING_RP = [75, 82, 89, 96, 103];
       const HARDWARE_ATTACH_START = 0.53;
       const HARDWARE_RELEASE = 0.565;
       const HARDWARE_SURFACE_ARRIVAL = 0.595;
@@ -484,20 +484,22 @@
       function outboundTransferGeometry() {
         const start = lunarDockState(LUNAR_DEPARTURE).position;
         const finish = orbitPoint(EARTH, LEO_RADIUS, GTO_APOGEE, 0, 0);
-        const waypoint = { x: 700, y: 470 };
+        const midpointX = (start.x + finish.x) / 2;
+        const waypoint = { x: midpointX, y: 470 };
         return {
-          first: [start, { x: start.x - 60, y: start.y + 45 }, { x: 780, y: 500 }, waypoint],
-          second: [waypoint, { x: 560, y: 430 }, { x: 430, y: 360 }, finish]
+          first: [start, { x: start.x - 50, y: start.y + 45 }, { x: midpointX + 55, y: 490 }, waypoint],
+          second: [waypoint, { x: midpointX - 55, y: 440 }, { x: finish.x + 55, y: 360 }, finish]
         };
       }
 
       function returnTransferGeometry() {
         const start = earthTetherState(EARTH_TETHER_RELEASE, true).rightTip;
         const finish = lunarDockState(LUNAR_RETURN).position;
-        const waypoint = { x: 690, y: 225 };
+        const midpointX = (start.x + finish.x) / 2;
+        const waypoint = { x: midpointX, y: 225 };
         return {
-          first: [start, { x: 410, y: 185 }, { x: 580, y: 200 }, waypoint],
-          second: [waypoint, { x: 770, y: 250 }, { x: 810, y: 360 }, finish]
+          first: [start, { x: start.x + 95, y: 185 }, { x: midpointX - 65, y: 200 }, waypoint],
+          second: [waypoint, { x: midpointX + 65, y: 250 }, { x: finish.x - 55, y: 360 }, finish]
         };
       }
 
@@ -746,9 +748,11 @@
         if (phase < EARTH_RECHARGE_DEPARTURE || phase >= EARTH_RECHARGE_CATCH) return { visible: false };
         const start = lunarTetherState(EARTH_RECHARGE_DEPARTURE, 0).center;
         const finish = earthTetherState(EARTH_RECHARGE_CATCH, false).leftTip;
+        const controlA = { x: lerp(start.x, finish.x, 0.28), y: 610 };
+        const controlB = { x: lerp(start.x, finish.x, 0.72), y: 612 };
         const q = smooth(windowProgress(phase, EARTH_RECHARGE_DEPARTURE, EARTH_RECHARGE_CATCH));
-        const point = cubicPoint(start, { x: 805, y: 610 }, { x: 455, y: 612 }, finish, q);
-        return { visible: true, point, start, finish };
+        const point = cubicPoint(start, controlA, controlB, finish, q);
+        return { visible: true, point, start, controlA, controlB, finish };
       }
 
       function phaseStatus(phase) {
@@ -766,7 +770,7 @@
 
       function updateSun(phase) {
         const sunAngle = SITE_ANGLE - Math.PI / 2 + TAU * phase;
-        elements['moon-light'].setAttribute('transform', `rotate(${(sunAngle * 180 / Math.PI).toFixed(3)} 950 350)`);
+        elements['moon-light'].setAttribute('transform', `rotate(${(sunAngle * 180 / Math.PI).toFixed(3)} ${MOON.x} ${MOON.y})`);
       }
 
       function updateDriver(phase) {
@@ -867,7 +871,7 @@
       function updateRecharge(phase) {
         const state = earthRechargeState(phase);
         show(elements['earth-recharge'], state.visible);
-        elements['earth-recharge-route'].setAttribute('d', state.visible ? `M${state.start.x.toFixed(1)},${state.start.y.toFixed(1)} C805,610 455,612 ${state.finish.x.toFixed(1)},${state.finish.y.toFixed(1)}` : '');
+        elements['earth-recharge-route'].setAttribute('d', state.visible ? `M${state.start.x.toFixed(1)},${state.start.y.toFixed(1)} C${state.controlA.x.toFixed(1)},${state.controlA.y.toFixed(1)} ${state.controlB.x.toFixed(1)},${state.controlB.y.toFixed(1)} ${state.finish.x.toFixed(1)},${state.finish.y.toFixed(1)}` : '');
         if (state.visible) setTranslate(elements['earth-recharge'], state.point);
       }
 

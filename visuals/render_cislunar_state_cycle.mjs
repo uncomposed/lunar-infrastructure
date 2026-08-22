@@ -56,7 +56,7 @@ async function makeContactSheet(files, output) {
     composites.push({ input: buffer, left: (index % columns) * thumbWidth, top: Math.floor(index / columns) * thumbHeight });
   }
   await sharp({
-    create: { width: columns * thumbWidth, height: rows * thumbHeight, channels: 3, background: { r: 250, g: 248, b: 244 } }
+    create: { width: columns * thumbWidth, height: rows * thumbHeight, channels: 3, background: { r: 20, g: 22, b: 28 } }
   }).composite(composites).png().toFile(output);
 }
 
@@ -85,6 +85,44 @@ try {
   const stateValidation = await page.evaluate(() => window.__cislunarValidate());
   ensure(stateValidation.ok, `State validation failed: ${stateValidation.errors.join(', ')}`);
   ensure(consoleErrors.length === 0, `Browser errors: ${consoleErrors.join('; ')}`);
+
+  const contrastChecks = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    const parse = value => {
+      const numbers = value.match(/[\d.]+/g).map(Number);
+      const alpha = numbers[3] === undefined ? 1 : value.includes('%') ? numbers[3] / 100 : numbers[3];
+      return { r: numbers[0], g: numbers[1], b: numbers[2], a: alpha };
+    };
+    const background = parse(style.getPropertyValue('--cycle-bg'));
+    const composite = color => color.a >= 1 ? color : ({
+      r: color.r * color.a + background.r * (1 - color.a),
+      g: color.g * color.a + background.g * (1 - color.a),
+      b: color.b * color.a + background.b * (1 - color.a),
+      a: 1
+    });
+    const luminance = color => {
+      const channel = value => {
+        const normalized = value / 255;
+        return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
+    };
+    const bgLuminance = luminance(background);
+    const ratio = color => {
+      const foregroundLuminance = luminance(composite(color));
+      return (Math.max(bgLuminance, foregroundLuminance) + 0.05) / (Math.min(bgLuminance, foregroundLuminance) + 0.05);
+    };
+    return Object.fromEntries([
+      'fg', 'muted', 'line', 'earth', 'atmosphere', 'moon-dark', 'moon-light', 'bulk', 'hardware', 'recharge', 'ready', 'warn'
+    ].map(name => [name, ratio(parse(style.getPropertyValue(`--cycle-${name}`)))]));
+  });
+  ensure(contrastChecks.fg >= 7, `Foreground contrast too low: ${contrastChecks.fg}`);
+  ensure(contrastChecks.muted >= 4.5, `Muted text contrast too low: ${contrastChecks.muted}`);
+  for (const name of ['earth', 'moon-dark', 'moon-light', 'bulk', 'hardware', 'recharge', 'ready', 'warn']) {
+    ensure(contrastChecks[name] >= 3, `${name} graphic contrast too low: ${contrastChecks[name]}`);
+  }
+  ensure(contrastChecks.line >= 1.5, `Structural line contrast too low: ${contrastChecks.line}`);
+  ensure(contrastChecks.atmosphere >= 1.5, `Atmosphere contrast too low: ${contrastChecks.atmosphere}`);
 
   const events = stateValidation.events;
   const samplePhases = [
@@ -235,6 +273,7 @@ try {
     fps,
     durationSeconds,
     stateValidation,
+    contrastChecks,
     seamMetrics,
     decodedFrameChecks,
     layoutChecks,
