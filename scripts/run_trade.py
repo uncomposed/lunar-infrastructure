@@ -221,7 +221,7 @@ def write_summary(
         [
             "",
             "*Near-track passes are an optimistic geometric upper bound inside a "
-            f"{config.SITE_CORRIDOR_RADIUS_KM:.0f} km surface corridor. They are not solved launch windows.",
+            f"{config.SITE_CORRIDOR_RADIUS_KM:.0f} km surface corridor. They are not solved mass-driver-to-hub rendezvous windows.",
             "",
             "## Published anchors",
             "",
@@ -278,7 +278,7 @@ def write_summary(
             "1. **Partial:** KAT position-return single shooting exists; no full-state periodic correction yet.",
             "2. **Partial:** GRGM1200B degree 50 plus DE440 Earth/Sun and 12-month propagation exist; terrain is not included.",
             "3. **Partial:** event-triggered perilune maintenance produces Δv/year; apsidal and ground-track phase control remain unsolved.",
-            "4. **Open:** packet launch/rendezvous must be solved against the numerical station ephemeris.",
+            "4. **Open:** fixed-rail packet launch and rendezvous with the orbital hub/staging node must be solved against the numerical station ephemeris; packets do not catch the tether tip.",
             "5. **Open:** six-degree-of-freedom tether release and momentum-cycle closure.",
             "6. **Open:** dispersion, missed-burn, navigation, and gravity-field-clone robustness tests.",
         ]

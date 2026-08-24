@@ -33,6 +33,7 @@ from lunar_trade.high_fidelity import (
     target_site_position_j2000,
 )
 from lunar_trade.physics import orbital_period_seconds
+from lunar_trade.reproducibility import reproducibility_metadata
 from lunar_trade.search import build_candidate_catalog
 
 
@@ -386,6 +387,9 @@ def main() -> None:
     if maintenance_rows:
         write_csv(results_dir / "stationkeeping_comparison.csv", maintenance_rows)
     run_manifest = {
+        "reproducibility": reproducibility_metadata(
+            REPO_ROOT, external_data_files=geometry.kernel_paths
+        ),
         "epoch_tdb": args.epoch,
         "gravity_model": "GRGM1200B",
         "gravity_degree": args.gravity_degree,

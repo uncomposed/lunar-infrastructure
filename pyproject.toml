@@ -2,6 +2,9 @@
 name = "lunar-transport-trade"
 version = "0.1.0"
 description = "Auditable lunar transport architecture and orbit validation models"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Cole Miller" }]
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "numpy>=1.26,<2",
@@ -12,4 +15,3 @@ dependencies = [
 
 [tool.uv]
 package = false
-

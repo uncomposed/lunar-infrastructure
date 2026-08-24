@@ -1,4 +1,14 @@
 {
+  "reproducibility": {
+    "command": "scripts/run_network_trade.py",
+    "python": "3.12.7",
+    "platform": "macOS-26.5.1-arm64-arm-64bit",
+    "git_commit": "e8f6ce38216bacd9c18229e2da41f24ca454d9c8",
+    "git_worktree_dirty": true,
+    "source_tree_sha256": "8f721f66d207fe3da00992edee4ee827bfd68eb1daf31f2dc1f9732d7c61ed25",
+    "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8",
+    "external_data_sha256": {}
+  },
   "model": "depot-fed cislunar logistics cycle screen",
   "scenario": {
     "lunar_power_mw": 300.0,
@@ -24,7 +34,7 @@
     "earth_depot_refuel_days": 2.0,
     "return_transit_days": 5.0,
     "lunar_turnaround_days": 2.0,
-    "earth_tether_reset_days": 1.0,
+    "earth_tether_reset_days": 30.0,
     "earth_handoff_altitude_km": 1200.0,
     "recharge_mass_driver_speed_km_s": 2.4,
     "recharge_targeting_dv_m_s": 200.0,

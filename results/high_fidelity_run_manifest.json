@@ -1,4 +1,8 @@
 {
+  "reproducibility": {
+    "status": "legacy reference output generated before manifest hashing was added",
+    "refresh_command": "make reproduce-orbits"
+  },
   "epoch_tdb": "2039 JAN 01 00:00:00 TDB",
   "gravity_model": "GRGM1200B",
   "gravity_degree": 50,
@@ -29,6 +33,7 @@
     "Every candidate is newly oriented to KAT at initial perilune.",
     "Velocity single-shooting targets position, not full-state periodicity.",
     "No terrain model, solar radiation pressure, relativity, or spacecraft area/mass.",
-    "Maintenance burns target monthly KAT position only and are not operationally optimized."
+    "Perilune maintenance protects altitude only; node, apsidal longitude, and repeat-ground-track phase control remain open.",
+    "Mass-driver packet-to-hub rendezvous is not solved in this propagation."
   ]
 }

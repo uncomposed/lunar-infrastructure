@@ -22,7 +22,7 @@ differential correction before their repeat behavior or stationkeeping can be cl
 | Short Tether | `rgt_seed_n328_hp75` | 75 × 170 | 328.0 | 32 | 20.2 | 0.89% | 30.0 | 794 | 50 / 1.57 |
 | Constrained Compromise | `rgt_seed_n95_hp100` | 100 × 4922 | 95.0 | 10 | 18.8 | 0.83% | 30.0 | 400 | 76 / 1.93 |
 
-*Near-track passes are an optimistic geometric upper bound inside a 250 km surface corridor. They are not solved launch windows.
+*Near-track passes are an optimistic geometric upper bound inside a 250 km surface corridor. They are not solved mass-driver-to-hub rendezvous windows.
 
 ## Published anchors
 
@@ -64,6 +64,6 @@ Current status of the promotion gate:
 1. **Partial:** KAT position-return single shooting exists; no full-state periodic correction yet.
 2. **Partial:** GRGM1200B degree 50 plus DE440 Earth/Sun and 12-month propagation exist; terrain is not included.
 3. **Partial:** event-triggered perilune maintenance produces Δv/year; apsidal and ground-track phase control remain unsolved.
-4. **Open:** packet launch/rendezvous must be solved against the numerical station ephemeris.
+4. **Open:** fixed-rail packet launch and rendezvous with the orbital hub/staging node must be solved against the numerical station ephemeris; packets do not catch the tether tip.
 5. **Open:** six-degree-of-freedom tether release and momentum-cycle closure.
 6. **Open:** dispersion, missed-burn, navigation, and gravity-field-clone robustness tests.

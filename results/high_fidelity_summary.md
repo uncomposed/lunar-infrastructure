@@ -24,6 +24,11 @@ prograde tangential burn needed to target 125 km. Burns are capped at 10 m/s.
 | Access events | Every local minimum of KAT surface distance, refined from the ephemeris |
 | Maintenance | Minimum tangential apolune burns protecting a perilune threshold |
 
+The seed is initially oriented so that KAT lies beneath perilune, but the
+maintenance controller protects **perilune altitude only**. It does not hold
+the longitude of perilune over KAT, maintain the node, or restore the repeat
+ground-track phase.
+
 The published catalog rows lack the papers' Cartesian states. Their reoriented
 states are propagation controls, not reproductions or refutations of the
 published trajectories.
@@ -56,7 +61,7 @@ six-state periodic-orbit solve.
 
 These access events are ground-track closest approaches at any orbital
 altitude. They are not automatically compatible with mass-driver injection,
-packet apolune geometry, or tether capture.
+packet apolune geometry, or hub/staging-node rendezvous.
 
 ## Twelve-lunar-month perilune maintenance
 
@@ -116,14 +121,19 @@ length for shorter rendezvous waits.
 
 ## Next model interface
 
-The next required module is packet targeting against the saved station
-ephemeris. For every power-available launch time it must solve launch azimuth
-and speed, two cleanup burns, encounter time, and relative capture state while
-enforcing terrain/perilune clearance. That will separate generic ground-track
-access from actual mass-driver-to-tether pickup opportunities.
+The next required module is mass-driver packet targeting against the saved
+orbital hub/staging-node ephemeris. For every power-available launch time it
+must solve the fixed-rail launch geometry, packet speed, two cleanup burns,
+encounter time, and hub-relative rendezvous state while enforcing
+terrain/perilune clearance. Packets rendezvous with the hub/staging orbit; they
+do **not** match or catch the rotating tether tip. This module will separate
+generic ground-track access from actual mass-driver-to-hub delivery windows.
 
-Only after those encounter states exist should the six-degree-of-freedom
-tether momentum, spin recovery, and reverse-logistics modules be optimized.
+The lunar tether is a separate surface-logistics interface: its tip lowers
+reusable/fragile hardware to the surface and lifts return hardware or lunar
+mass to the hub. Only after both the hub-rendezvous states and the surface-tip
+exchange states exist should the six-degree-of-freedom tether momentum, spin
+recovery, and reverse-logistics modules be optimized.
 
 ## Data sources
 

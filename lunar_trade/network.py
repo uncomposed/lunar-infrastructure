@@ -41,10 +41,10 @@ STATIONKEEPING_DV_BY_NODE_M_S_YR = {
 }
 
 NODE_EVIDENCE = {
-    "rgt_seed_n95_hp150": "12-month perilune maintained; packet targeting open",
-    "rgt_seed_n95_hp250": "12-month no-perilune-burn control; packet targeting open",
-    "rgt_seed_n144_hp100": "12-month perilune maintained; packet targeting open",
-    "rgt_seed_n144_hp150": "12-month no-perilune-burn control; packet targeting open",
+    "rgt_seed_n95_hp150": "12-month perilune maintained; packet-to-hub targeting open",
+    "rgt_seed_n95_hp250": "12-month no-perilune-burn control; packet-to-hub targeting open",
+    "rgt_seed_n144_hp100": "12-month perilune maintained; packet-to-hub targeting open",
+    "rgt_seed_n144_hp150": "12-month no-perilune-burn control; packet-to-hub targeting open",
 }
 
 

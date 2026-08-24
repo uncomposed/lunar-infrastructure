@@ -43,7 +43,10 @@ class NetworkScenario:
     earth_depot_refuel_days: float = 2.0
     return_transit_days: float = 5.0
     lunar_turnaround_days: float = 2.0
-    earth_tether_reset_days: float = 1.0
+    # MXER literature uses roughly 30 days as a practical reboost limit and a
+    # 60-day conservative point design. Counterflow-recharged designs need
+    # independent evidence before assuming a shorter reset.
+    earth_tether_reset_days: float = 30.0
 
     earth_handoff_altitude_km: float = 1_200.0
     recharge_mass_driver_speed_km_s: float = 2.40

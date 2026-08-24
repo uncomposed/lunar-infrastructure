@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this trade-study code or its reference results, please cite this repository."
+title: "Lunar Transport Architecture Trade Screen"
+type: software
+authors:
+  - family-names: Miller
+    given-names: Cole
+version: 0.1.0
+date-released: 2026-08-23
+license: MIT
+abstract: >-
+  An auditable, layered model for screening lunar transport architectures,
+  repeat-ground-track-derived lunar staging orbits, mass-driver packet
+  logistics, reusable landers and shuttles, lunar oxygen, and momentum-exchange
+  tether proxies on a common Earth-origin-mass-to-LEO boundary.
+keywords:
+  - lunar logistics
+  - momentum-exchange tether
+  - mass driver
+  - repeat ground track orbit
+  - in-situ resource utilization

@@ -1,6 +1,10 @@
 __pycache__/
 *.pyc
 .venv/
+.pytest_cache/
 data/kernels/
 results/high_fidelity_ephemerides/
-
+tmp/
+output/pdf/qa/
+results/cislunar_state_cycle_validation_frames/
+*.part

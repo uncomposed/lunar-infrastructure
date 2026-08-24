@@ -135,7 +135,7 @@ or external evidence.
 ### Falsification tests
 
 - Reject a lunar-node concept if fixed-rail packet targeting cannot meet the
-  capture envelope with modeled dispersion and missed-burn cases.
+  hub/staging-node rendezvous envelope with modeled dispersion and missed-burn cases.
 - Reject a tether interface if six-degree-of-freedom catch/release, structural
   taper, fatigue, or momentum-cycle closure fails at useful cadence.
 - Keep refining on the surface when the delivered cost per kilogram of desired

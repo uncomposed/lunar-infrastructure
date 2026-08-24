@@ -157,19 +157,43 @@ class NetworkAccountingTests(unittest.TestCase):
         )
         self.assertGreater(source.lunar_isru_surface_consumed_t_per_year, 0.0)
 
-    def test_bootstrap_closes_earth_seed_and_switches_tether_role(self) -> None:
+    def test_bootstrap_closes_reference_import_and_switches_tether_role(self) -> None:
         result = evaluate_reusable_network(self.network_design(), self.node, self.scenario)
         plan = build_bootstrap_plan(result, self.scenario)
         self.assertAlmostEqual(
             sum(phase.earth_sourced_import_t for phase in plan.phases),
-            plan.earth_sourced_seed_total_p50_t,
+            plan.development_import_reference_t,
         )
-        self.assertIn("Deposit Earth equipment", plan.phases[1].tether_primary_role)
+        self.assertIn("Deploy", plan.phases[1].tether_primary_role)
         self.assertIn("Return reusable packet", plan.phases[-1].tether_primary_role)
         self.assertEqual(
             plan.phases[-1].packet_module_return_t_per_year,
             plan.mature_packet_module_return_t_per_year,
         )
+
+    def test_precursor_is_small_and_independent_of_mature_mining_plant(self) -> None:
+        result = evaluate_reusable_network(self.network_design(), self.node, self.scenario)
+        reference = build_bootstrap_plan(result, self.scenario)
+        self.assertAlmostEqual(reference.phases[0].earth_sourced_import_t, 8.0)
+        self.assertEqual(reference.phases[0].mining_capacity_t_per_year, 0.0)
+
+        light_seed_scenario = NetworkScenario(
+            mining_refining_earth_sourced_mass_t=3_000.0
+        )
+        light_seed_result = evaluate_reusable_network(
+            self.network_design(), self.node, light_seed_scenario
+        )
+        light_seed = build_bootstrap_plan(light_seed_result, light_seed_scenario)
+        self.assertAlmostEqual(light_seed.phases[0].earth_sourced_import_t, 8.0)
+
+    def test_no_industrial_mining_precedes_tether_acceptance(self) -> None:
+        result = evaluate_reusable_network(self.network_design(), self.node, self.scenario)
+        plan = build_bootstrap_plan(result, self.scenario)
+        for phase in plan.phases[:3]:
+            self.assertFalse(phase.industrial_mining_enabled)
+            self.assertEqual(phase.mining_capacity_t_per_year, 0.0)
+        self.assertTrue(plan.phases[3].industrial_mining_enabled)
+        self.assertIn("after tether acceptance", plan.phases[3].import_scope)
 
     def test_more_shuttles_do_not_reduce_capacity(self) -> None:
         small_fleet = evaluate_reusable_network(

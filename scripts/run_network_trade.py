@@ -29,6 +29,7 @@ from lunar_trade.network_models import (
     ReusableNetworkDesign,
 )
 from lunar_trade.bootstrap import build_bootstrap_plan
+from lunar_trade.reproducibility import reproducibility_metadata
 
 BASE_FIELDS = (
     "architecture_id", "architecture_kind", "design_label", "feasible",
@@ -234,13 +235,14 @@ def write_summary(path: Path, scenario: NetworkScenario, results: list[Architect
         ]
         bootstrap = build_bootstrap_plan(compromise, scenario)
         lines += ["", "## Bootstrap sequence", "",
-                  "| Phase | Years | Earth imports t | Lunar-orbit export capacity t/y | Ballast t | Power MW | Mining t/y | Driver capacity | Packet modules returned t/y | Tether role |",
+                  "Imports are useful Earth-sourced architecture hardware, excluding launch vehicles, transfer stages, landers, and descent propellant. Early-phase low/reference/high values are planning envelopes; the seed-tether bracket is not a structural estimate.", "",
+                  "| Phase | Years | Earth imports low/ref/high t | Lunar-orbit export capacity t/y | Ballast t | Power MW | Mining t/y | Driver capacity | Packet modules returned t/y | Tether role |",
                   "|---|---:|---:|---:|---:|---:|---:|---:|---:|---|"]
         for phase in bootstrap.phases:
             lines.append(
-                f"| {phase.name} | {phase.start_year:.0f}–{phase.end_year:.0f} | {phase.earth_sourced_import_t:,.0f} | "
+                f"| {phase.name} | {phase.start_year:g}–{phase.end_year:g} | {phase.earth_import_low_t:,.0f} / {phase.earth_sourced_import_t:,.0f} / {phase.earth_import_high_t:,.0f} | "
                 f"{phase.lunar_orbit_export_capacity_t_per_year:,.0f} | {phase.cumulative_isru_ballast_t:,.0f} | "
-                f"{phase.power_online_mw:,.0f} | {phase.mining_capacity_t_per_year:,.0f} | "
+                f"{phase.power_online_mw:g} | {phase.mining_capacity_t_per_year:,.0f} | "
                 f"{100 * phase.mass_driver_capacity_fraction:.0f}% | {phase.packet_module_return_t_per_year:,.0f} | {phase.tether_primary_role} |"
             )
     lines += [
@@ -257,13 +259,14 @@ def write_summary(path: Path, scenario: NetworkScenario, results: list[Architect
         "2. One-tonne shots turn the launcher into a hundreds-of-megawatts peak-power problem. Packet mass, track length, and muzzle speed remain exposed for falsification.",
         "3. The recoverable 5% GNC/OMS module saves lunar material only if its return loop closes; both WIP and replacement mass are reported.",
         "4. Removing the Earth tether trades away tether/recharge mass for terrestrial depot propellant and depot hardware. Boiloff and Earth launch cost remain open.",
-        "5. Reject a case if mass closure fails, peak power exceeds the gate, a depot load exceeds tank capacity, numerical targeting misses the catch envelope, or a signed tether cycle accumulates unrecoverable momentum.",
+        "5. Reject a case if mass closure fails, peak power exceeds the gate, a depot load exceeds tank capacity, numerical packet targeting misses the hub rendezvous envelope, or a signed tether cycle accumulates unrecoverable momentum.",
         "", "## Audit notes", "",
         "- `network_architectures.csv` exposes packet, driver, burn, tether, and inventory fields.",
         "- `network_sensitivity.csv` varies packet mass, track/power, module life, ballast, production, power, cadence, and TPS loss.",
         "- Orbital inventory includes permanent assets plus gross packets in flight; it is not mislabeled as dry infrastructure.",
         "- Earth-origin permanent mass excludes lunar ISRU ballast but includes two depot proxies.",
         "- The prior error caught here was treating a 100 t local cadence surrogate as a GitHub packet-size claim.",
+        "- The corrected bootstrap also removes the prior top-down precursor formula that assigned 15% of the mature mining plant, 10% of mature power, and 25% of support hardware before the tether existed.",
     ]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -282,6 +285,7 @@ def main() -> None:
     write_bootstrap(results_dir / "bootstrap_architecture.json", compromise, scenario)
     write_summary(results_dir / "system_architecture_trade.md", scenario, results, pareto, representatives)
     manifest = {
+        "reproducibility": reproducibility_metadata(REPO_ROOT),
         "model": "depot-fed cislunar logistics cycle screen", "scenario": asdict(scenario),
         "design_count": len(results), "feasible_count": sum(r.feasible for r in results),
         "pareto_count": len(pareto),

@@ -9,6 +9,8 @@ try:
     from lunar_trade import config
     from lunar_trade.high_fidelity import (
         GRGM1200BGravity,
+        KERNEL_SHA256,
+        KERNEL_URLS,
         LunarDynamics,
         _site_basis_me,
         kat_perilune_seed_j2000,
@@ -22,6 +24,12 @@ except ImportError:  # The analytic screen deliberately has no required dependen
 
 @unittest.skipIf(np is None, "high-fidelity optional dependencies are not installed")
 class HighFidelityUnitTests(unittest.TestCase):
+    def test_every_kernel_has_a_pinned_sha256(self) -> None:
+        self.assertEqual(set(KERNEL_URLS), set(KERNEL_SHA256))
+        for checksum in KERNEL_SHA256.values():
+            self.assertEqual(len(checksum), 64)
+            self.assertTrue(all(character in "0123456789abcdef" for character in checksum))
+
     def test_site_basis_is_orthonormal(self) -> None:
         radial, east, north = _site_basis_me(config.KAT_LAT_DEG, config.KAT_LON_DEG)
         basis = np.column_stack((radial, east, north))

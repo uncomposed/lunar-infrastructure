@@ -73,13 +73,16 @@ Earth-sourced surface seed includes the mass driver, power system, mining/refini
 
 ## Bootstrap sequence
 
-| Phase | Years | Earth imports t | Lunar-orbit export capacity t/y | Ballast t | Power MW | Mining t/y | Driver capacity | Packet modules returned t/y | Tether role |
+Imports are useful Earth-sourced architecture hardware, excluding launch vehicles, transfer stages, landers, and descent propellant. Early-phase low/reference/high values are planning envelopes; the seed-tether bracket is not a structural estimate.
+
+| Phase | Years | Earth imports low/ref/high t | Lunar-orbit export capacity t/y | Ballast t | Power MW | Mining t/y | Driver capacity | Packet modules returned t/y | Tether role |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| Robotic precursor | 0–2 | 2,300 | 0 | 0 | 30 | 10,000 | 0% | 0 | No tether; surface emplacement |
-| Lunar tether commissioning | 2–4 | 3,566 | 500 | 150 | 75 | 30,000 | 0% | 0 | Deposit Earth equipment; lift ballast and commissioning products |
-| Industrial expansion | 4–7 | 8,550 | 5,000 | 500 | 180 | 250,000 | 0% | 0 | Export early ISRU products and grow orbital ballast |
-| Mass driver + power build | 7–10 | 6,200 | 20,000 | 500 | 300 | 750,000 | 20% | 1,352 | Export construction products; commission driver catches |
-| Packet logistics ramp | 10–12 | 1,814 | 109,500 | 500 | 300 | 1,000,000 | 100% | 6,759 | Return reusable packet GNC/OMS modules to the lunar surface |
+| Survey + interface tests | 0–1.5 | 3 / 8 / 20 | 0 | 0 | 0.05 | 0 | 0% | 0 | No tether; test sites and the surface capture interface only |
+| Seed tether deployment | 1.5–2.5 | 71 / 161 / 251 | 0 | 0 | 0.05 | 0 | 0% | 0 | Deploy and characterize the orbital tether without delivering industrial equipment |
+| Tether commissioning | 2.5–3 | 1 / 5 / 20 | 100 | 25 | 0.1 | 0 | 0% | 0 | Exchange small inert/test masses; lower a test article and lift locally gathered raw regolith or a counterweight |
+| Pilot industry through tether | 3–5 | 50 / 200 / 750 | 5,000 | 150 | 5 | 10,000 | 0% | 0 | Lower pilot industrial hardware; lift raw regolith/ballast and early products to balance exchanges |
+| Industrial expansion + mass driver | 5–9 | 19,615 / 20,255 / 20,495 | 20,000 | 500 | 300 | 1,000,000 | 20% | 1,352 | Deposit construction equipment and export ballast/products while commissioning mass-driver-to-hub rendezvous |
+| Packet logistics ramp | 9–11 | 1,814 / 1,814 / 1,814 | 109,500 | 500 | 300 | 1,000,000 | 100% | 6,759 | Return reusable packet GNC/OMS modules to the lunar surface as the primary role |
 
 ## Typed interface ledger
 
@@ -98,7 +101,7 @@ Earth-sourced surface seed includes the mass driver, power system, mining/refini
 2. One-tonne shots turn the launcher into a hundreds-of-megawatts peak-power problem. Packet mass, track length, and muzzle speed remain exposed for falsification.
 3. The recoverable 5% GNC/OMS module saves lunar material only if its return loop closes; both WIP and replacement mass are reported.
 4. Removing the Earth tether trades away tether/recharge mass for terrestrial depot propellant and depot hardware. Boiloff and Earth launch cost remain open.
-5. Reject a case if mass closure fails, peak power exceeds the gate, a depot load exceeds tank capacity, numerical targeting misses the catch envelope, or a signed tether cycle accumulates unrecoverable momentum.
+5. Reject a case if mass closure fails, peak power exceeds the gate, a depot load exceeds tank capacity, numerical packet targeting misses the hub rendezvous envelope, or a signed tether cycle accumulates unrecoverable momentum.
 
 ## Audit notes
 
@@ -107,3 +110,4 @@ Earth-sourced surface seed includes the mass driver, power system, mining/refini
 - Orbital inventory includes permanent assets plus gross packets in flight; it is not mislabeled as dry infrastructure.
 - Earth-origin permanent mass excludes lunar ISRU ballast but includes two depot proxies.
 - The prior error caught here was treating a 100 t local cadence surrogate as a GitHub packet-size claim.
+- The corrected bootstrap also removes the prior top-down precursor formula that assigned 15% of the mature mining plant, 10% of mature power, and 25% of support hardware before the tether existed.

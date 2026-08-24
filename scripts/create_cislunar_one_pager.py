@@ -251,7 +251,7 @@ def ledger_panel(c, x, y, w, h):
          "Helvetica-Bold")
     paragraph(
         c,
-        "Reject if packet targeting, tether catch/structure/momentum closure, or the delivered-cost case for orbital refining fails.",
+        "Reject if packet-to-hub targeting, surface-tether catch/structure/momentum closure, or the delivered-cost case for orbital refining fails.",
         x + 22,
         yy - 18,
         w - 44,

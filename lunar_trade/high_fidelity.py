@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 import os
 import urllib.request
+import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Iterable
@@ -42,6 +43,22 @@ KERNEL_URLS = {
         f"{NAIF_ROOT}/fk/satellites/moon_de440_250416.tf"
     ),
 }
+KERNEL_SHA256 = {
+    "naif0012.tls": "678e32bdb5a744117a467cd9601cd6b373f0e9bc9bbde1371d5eee39600a039b",
+    "de440s.bsp": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2",
+    "pck00011.tpc": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1",
+    "gm_de440.tpc": "924ddf4fb9ead9fe8a1aa55780bcabde40b09d00065d58226e24b68d8092f140",
+    "moon_pa_de440_200625.bpc": "60cd55aa401ea2ea97360636f567554bfe4e37bb829f901b4460a455dfaf783f",
+    "moon_de440_250416.tf": "a47c71e9c9f33796bdafb2c9d69a7ee447b6016ecad80f71cd6f3e479f9cf768",
+}
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 @dataclass(frozen=True)
@@ -142,7 +159,18 @@ def ensure_spice_kernels(directory: Path | None = None) -> list[Path]:
         if not destination.exists() or destination.stat().st_size == 0:
             temporary = destination.with_suffix(destination.suffix + ".part")
             urllib.request.urlretrieve(url, temporary)
+            actual = _sha256(temporary)
+            if actual != KERNEL_SHA256[filename]:
+                temporary.unlink(missing_ok=True)
+                raise RuntimeError(
+                    f"Checksum mismatch for downloaded kernel {filename}: {actual}"
+                )
             temporary.replace(destination)
+        actual = _sha256(destination)
+        if actual != KERNEL_SHA256[filename]:
+            raise RuntimeError(
+                f"Checksum mismatch for cached kernel {filename}: {actual}"
+            )
         paths.append(destination)
     return paths
 
