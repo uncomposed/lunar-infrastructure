@@ -3,9 +3,9 @@
     "command": "scripts/run_network_trade.py",
     "python": "3.12.7",
     "platform": "macOS-26.5.1-arm64-arm-64bit",
-    "git_commit": "e8f6ce38216bacd9c18229e2da41f24ca454d9c8",
+    "git_commit": "d7ccee50243a7c0088694961e9f71965b11c48c8",
     "git_worktree_dirty": true,
-    "source_tree_sha256": "8f721f66d207fe3da00992edee4ee827bfd68eb1daf31f2dc1f9732d7c61ed25",
+    "source_tree_sha256": "9923185f41a62df1f2f958eae63baa83a1c90300b3d01bec8b464d0bb07e4489",
     "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8",
     "external_data_sha256": {}
   },

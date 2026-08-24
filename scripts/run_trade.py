@@ -110,7 +110,9 @@ def result_row(result: ScreenResult) -> dict[str, object]:
 
 def write_csv(path: Path, results: list[ScreenResult]) -> None:
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+        writer = csv.DictWriter(
+            handle, fieldnames=CSV_FIELDS, lineterminator="\n"
+        )
         writer.writeheader()
         for result in results:
             writer.writerow(result_row(result))
@@ -142,7 +144,7 @@ def write_packet_wait_sensitivity(
         "selected_wait_p95_days",
     )
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
+        writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
         writer.writeheader()
         for candidate_id in sorted(selected_ids):
             result = by_id[candidate_id]

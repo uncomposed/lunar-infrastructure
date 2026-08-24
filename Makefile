@@ -1,4 +1,4 @@
-.PHONY: sync test reproduce-fast reproduce-orbits reproduce-tether-access reproduce-operations reproduce-literature-rgt reproduce-all
+.PHONY: sync test reproduce-fast reproduce-emleo reproduce-dare-shuttle reproduce-orbits reproduce-tether-access reproduce-operations reproduce-literature-rgt reproduce-all
 
 sync:
 	uv sync --locked
@@ -10,6 +10,14 @@ reproduce-fast:
 	uv run python scripts/run_trade.py
 	uv run python scripts/run_network_trade.py
 	uv run python scripts/run_lifecycle_trade.py
+	uv run python scripts/run_emleo_tether_trade.py
+	uv run python scripts/run_dare_shuttle_trade.py
+
+reproduce-emleo:
+	uv run python scripts/run_emleo_tether_trade.py
+
+reproduce-dare-shuttle:
+	uv run python scripts/run_dare_shuttle_trade.py
 
 reproduce-orbits:
 	PYTHONNOUSERSITE=1 uv run python scripts/run_high_fidelity.py
@@ -17,6 +25,7 @@ reproduce-orbits:
 
 reproduce-tether-access:
 	PYTHONNOUSERSITE=1 uv run python scripts/run_tether_access_search.py
+	uv run python scripts/build_emleo_tether_access_frontier.py
 	PYTHONNOUSERSITE=1 uv run python scripts/run_tether_safety_validation.py
 
 reproduce-operations:

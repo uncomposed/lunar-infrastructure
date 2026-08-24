@@ -1,0 +1,59 @@
+{
+  "reproducibility": {
+    "command": "scripts/run_tether_safety_validation.py --candidate rgt_n48_hp100_i9.378_tip10 --candidate rgt_n66_hp100_i9.378_tip5 --candidate rgt_n72_hp200_i9.378_tip5 --candidate rgt_n73_hp200_i9.378_tip5 --months 4 --gravity-degree 50 --output-name tether_four_month_emleo_cadence_ladder.csv",
+    "python": "3.12.7",
+    "platform": "macOS-26.5.1-arm64-arm-64bit",
+    "git_commit": "d7ccee50243a7c0088694961e9f71965b11c48c8",
+    "git_worktree_dirty": true,
+    "source_tree_sha256": "59fd6d87809c5cc6bb7b21eab33fab9f110ce28fcfa7a11989fe7501caef865f",
+    "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8",
+    "external_data_sha256": {
+      "data/kernels/de440s.bsp": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2",
+      "data/kernels/gm_de440.tpc": "924ddf4fb9ead9fe8a1aa55780bcabde40b09d00065d58226e24b68d8092f140",
+      "data/kernels/moon_de440_250416.tf": "a47c71e9c9f33796bdafb2c9d69a7ee447b6016ecad80f71cd6f3e479f9cf768",
+      "data/kernels/moon_pa_de440_200625.bpc": "60cd55aa401ea2ea97360636f567554bfe4e37bb829f901b4460a455dfaf783f",
+      "data/kernels/naif0012.tls": "678e32bdb5a744117a467cd9601cd6b373f0e9bc9bbde1371d5eee39600a039b",
+      "data/kernels/pck00011.tpc": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1"
+    }
+  },
+  "epoch_tdb": "2039 JAN 01 00:00:00 TDB",
+  "gravity_model": "GRGM1200B",
+  "gravity_degree": 50,
+  "third_bodies": [
+    "Earth",
+    "Sun"
+  ],
+  "correctionless_lunar_months": 4.0,
+  "candidate_ids": [
+    "rgt_n48_hp100_i9.378_tip10",
+    "rgt_n66_hp100_i9.378_tip5",
+    "rgt_n72_hp200_i9.378_tip5",
+    "rgt_n73_hp200_i9.378_tip5"
+  ],
+  "passive_tip_terrain_envelope_km": 10.78,
+  "passive_tip_engineering_margin_km": 5.0,
+  "retracted_safe_haven": {
+    "stowed_radial_extent_km": 10.0,
+    "navigation_and_model_uncertainty_km": 0.0
+  },
+  "active_abort_inputs": {
+    "reel_rate_km_s": null,
+    "stowed_length_km": 0.0,
+    "time_to_clearance_violation_s": null,
+    "detection_latency_s": null,
+    "decision_latency_s": null,
+    "settling_time_s": null
+  },
+  "severance_evidence": {
+    "distal_trajectory_verified": false,
+    "proximal_trajectory_verified": false
+  },
+  "limitations": [
+    "Initial velocity correction targets one-month position, not six-state periodicity.",
+    "Rigid nadir-event tip kinematics; no flexible tether or libration dynamics.",
+    "Each opportunity assumes tether phase can place the tip at nadir; reset and phase-control feasibility are not solved.",
+    "Terminal arcs use spherical-Moon impulsive Lambert transfers.",
+    "No finite burns, navigation dispersions, capture loads, or reset-time constraints.",
+    "A retracted-clearance pass is not reduced-clearance promotion; retrieval and both severance trajectories require separate affirmative evidence."
+  ]
+}

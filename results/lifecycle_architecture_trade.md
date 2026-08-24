@@ -4,9 +4,11 @@
 
 Primary boundary: **Earth-origin mass delivered to a 400 km circular, 28.5° LEO**. Earth launch propellant below LEO is not part of the architecture score.
 
-At 500 t/y of inbound equipment, the expendable all-Earth reference requires **2,188 t/y to LEO**. Reusable landers with lunar LOX at lunar orbit require 1,581 t/y. Supplying lunar LOX to LEO with an aerocapture shuttle lowers that to 948 t/y. A lunar tether without Earth-depot LOX requires 1,197 t/y. Both momentum-exchange tethers require 688 t/y, or **644 t/y** when shuttle-delivered lunar LOX also supplies their 400-to-1,200 km handoff stage.
+At 500 t/y of inbound equipment, the expendable all-Earth reference requires **2,188 t/y to LEO**. Reusable landers with lunar LOX at lunar orbit require 1,581 t/y. Supplying lunar LOX to LEO with an aerocapture shuttle lowers that to 948 t/y. A lunar tether without Earth-depot LOX requires 1,355 t/y. Both momentum-exchange tethers require 776 t/y, or **674 t/y** when shuttle-delivered lunar LOX also supplies their 400-to-1,200 km handoff stage.
 
 No row receives lunar fuel. Hydrogen fuel for lander ascent/descent, shuttle lunar departure, TLI, and lunar capture remains Earth-origin in every LOX-only case.
+
+The reference lunar-tether rows pay the network architecture's ordinary lunar-insertion burn. A tether receives capture credit only when `lunar_tether_capture_dv_m_s` is populated from a candidate orbit; zero is reserved for an explicitly solved direct catch.
 
 ## What is counted
 
@@ -46,12 +48,12 @@ One Earth-origin tonne at the lunar interface requires 2.49 Earth-origin tonnes 
 | reusable lander + surface LOX | 622 | 1,410 | 398 | 0 | 2,430 | -242 | 899 | none | 144 |
 | reusable lander + orbital LOX | 584 | 672 | 325 | 0 | 1,581 | 607 | 929 | 1.53 | 714 |
 | reusable lander + lunar LOX at LEO | 592 | 0 | 356 | 672 | 948 | 1,240 | 1,469 | 1.18 | 1,578 |
-| lunar tether + orbital LOX | 587 | 467 | 144 | 0 | 1,197 | 991 | 983 | 0.99 | 32 |
-| lunar tether + lunar LOX at LEO | 592 | 0 | 166 | 467 | 758 | 1,430 | 1,523 | 1.06 | 632 |
+| lunar tether + orbital LOX | 599 | 578 | 177 | 0 | 1,355 | 833 | 1,048 | 1.26 | 32 |
+| lunar tether + lunar LOX at LEO | 607 | 0 | 204 | 578 | 811 | 1,378 | 1,588 | 1.15 | 776 |
 | Earth tether + reusable lander + orbital LOX | 615 | 128 | 163 | 0 | 906 | 1,282 | 2,255 | 1.76 | 714 |
 | Earth tether + reusable lander + lunar LOX at LEO | 617 | 2 | 169 | 126 | 788 | 1,401 | 2,795 | 2.00 | 876 |
-| Earth + lunar tethers + orbital LOX | 620 | 48 | 20 | 0 | 688 | 1,500 | 2,201 | 1.47 | 32 |
-| Earth + lunar tethers + lunar LOX at LEO | 621 | 2 | 22 | 46 | 644 | 1,544 | 2,741 | 1.78 | 92 |
+| Earth + lunar tethers + orbital LOX | 628 | 110 | 38 | 0 | 776 | 1,412 | 2,266 | 1.60 | 32 |
+| Earth + lunar tethers + lunar LOX at LEO | 629 | 2 | 43 | 108 | 674 | 1,514 | 2,806 | 1.85 | 171 |
 
 The reference oxygen plant proxy supplies 2,000 t/y. Every 500 t/y row fits that proxy; the CSV exposes `oxygen_capacity_status` at higher demand. Surface-LOX-only reuse remains unfavorable because it imports descent oxidizer and carries the reusable lander down and back.
 
@@ -133,6 +135,7 @@ The oxygen delivery balance is `net depot LOX = payload LOX after destination lo
 | TLI stage dry/propellant | 0.08 |
 | capture stage dry/propellant | 0.1 |
 | 400-to-handoff stage dry/propellant | 0.08 |
+| explicit tether-orbit capture dv (m/s; none uses network insertion) | not capped |
 | lunar tether tip speed (km/s) | 1.89263 |
 | spin-recovery efficiency | 0.8 |
 | planning payback target (y) | 3 |
@@ -159,9 +162,9 @@ The 24.6 t reference capacity is resized when necessary, with added dry mass cou
 
 | Earth-supplied lunar tether + facility t | Lunar-tether EMLEO t/y / payback y | Both-tethers EMLEO t/y / payback y |
 |---:|---:|---:|
-| 71 | 1,193 / 0.76 | 686 / 1.31 |
-| 161 | 1,197 / 0.99 | 688 / 1.47 |
-| 251 | 1,201 / 1.22 | 690 / 1.62 |
+| 71 | 1,351 / 0.98 | 774 / 1.44 |
+| 161 | 1,355 / 1.26 | 776 / 1.60 |
+| 251 | 1,360 / 1.54 | 779 / 1.77 |
 
 | Specific strength MJ/kg | Safety factor | Ideal root/tip area ratio |
 |---:|---:|---:|
@@ -197,19 +200,19 @@ The combined-tether reference requires 712 t/y lunar launch mass: 0.65% of matur
 
 | TLI dry/propellant | Capture dry/propellant | Baseline EMLEO t/y | Both-tethers EMLEO t/y | Both-tether payback y |
 |---:|---:|---:|---:|---:|
-| 0.00 | 0.00 | 1,988 | 688 | 1.63 |
-| 0.08 | 0.10 | 2,188 | 688 | 1.47 |
-| 0.12 | 0.15 | 2,303 | 688 | 1.39 |
+| 0.00 | 0.00 | 1,988 | 767 | 1.78 |
+| 0.08 | 0.10 | 2,188 | 776 | 1.60 |
+| 0.12 | 0.15 | 2,303 | 781 | 1.52 |
 
 ### Secondary Earth-ascent sensitivity — not the trade metric
 
 | Effective ascent case | dv m/s | Isp s | Baseline modeled Earth wet t/y | Both-tethers modeled Earth wet t/y |
 |---|---:|---:|---:|---:|
-| lower effective dv | 9,000 | 360 | 28,008 | 8,808 |
-| reference | 9,400 | 360 | 31,368 | 9,864 |
-| higher effective dv | 9,700 | 360 | 34,150 | 10,739 |
-| lower effective Isp | 9,400 | 330 | 39,958 | 12,566 |
-| higher effective Isp | 9,400 | 380 | 27,266 | 8,574 |
+| lower effective dv | 9,000 | 360 | 28,008 | 9,933 |
+| reference | 9,400 | 360 | 31,368 | 11,124 |
+| higher effective dv | 9,700 | 360 | 34,150 | 12,111 |
+| lower effective Isp | 9,400 | 330 | 39,958 | 14,171 |
+| higher effective Isp | 9,400 | 380 | 27,266 | 9,670 |
 
 ## Audit rules
 

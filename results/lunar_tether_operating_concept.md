@@ -1,0 +1,252 @@
+# Lunar cargo-tether operating concept and safety hierarchy
+
+## Governing architecture
+
+This document is the architecture-level source of truth for the current lunar
+tether branch. Numerical result files may evaluate other sites and orbit
+families, but they do not silently replace this operating concept.
+
+- The system is cargo-only. Crew use a separate propulsive transportation
+  system and do not ride the momentum-exchange tether.
+- One fixed approximately 11 km lunar mass driver launches packets from a
+  far-side site toward a low-lunar-orbit hub or staging node. The current orbit
+  anchor is the published DARE-like 50 x 125 km, near-equatorial frozen-orbit
+  solution with periselene near far-side longitude 180 degrees.
+- Mass-driver packets rendezvous sedately with the hub or, preferably, a depot
+  or receiving vehicle attached to the hub. They do not directly catch the
+  rotating tether tip.
+- Reusable packet flight modules, equipment, or other downbound hardware move
+  from the hub toward the tether endpoint for delivery toward the surface.
+- A separate lunar surface exchange stream brings LOX, products, or ordinary
+  lunar ballast to the endpoint. That upbound mass must rendezvous with and be
+  captured by the moving tip.
+- The reference exchange is wet-mass neutral at the endpoint:
+
+  \[
+  m_{up,\,wet} \simeq m_{down,\,wet}.
+  \]
+
+  Wet mass includes payload, carrier or hopper hardware that remains attached,
+  terminal propellant, and capture hardware. Equal payload mass alone does not
+  close the exchange.
+- The baseline tether has a fixed nominal deployed length and spins in the
+  orbital plane. It retains limited safety-retraction capability, but does not
+  depend on long, independently variable arms for routine operation. A tilted
+  spin plane remains a research branch until its three-dimensional dynamics
+  and fault containment are demonstrated.
+- The leading cislunar-transfer branch is geometrically asymmetric: a nominal
+  45 km surface arm and an approximately 21.3 km upper transfer arm at the
+  0.8 km/s arrival reference. Lunar-derived dumb mass may balance the shorter
+  arm, but the full tapered-cable, facility, carriage, and payload first moment
+  must place the hub at the system center of mass.
+
+The architecture therefore has three intentionally separate rendezvous problems:
+
+1. fixed-rail packet to hub/depot, with modest terminal acceleration and a
+   potentially long phasing interval; and
+2. surface hopper or exchange mass to rotating tip, with near-zero desired
+   relative velocity but high endpoint acceleration and a short capture window;
+   and
+3. Earth-arriving or departing reusable shuttle to an upper transfer port,
+   with hyperbolic state matching, a several-second grapple window, and a
+   fail-open or actively rescued missed-capture trajectory.
+
+## Upper cislunar shuttle port
+
+At the 0.8 km/s Moon-relative arrival reference, a port approximately 21.3 km
+above the hub is about 71.3 km above the lunar reference surface, moves at
+approximately 2.462 km/s, and has about 3.0 g of rotational acceleration. It
+can ideally replace the approximately 802 m/s chemical DARE insertion or
+departure burn. Slower and faster transfer energies require different working
+radii, so an adjustable grapple carriage competes with a permanently short arm.
+
+Large depots and processing facilities remain at the hub. The accelerated port
+carries only the capture/release hardware, local navigation, a compliant or
+low-tension payout mechanism, and the carriage needed to bring a captured
+shuttle inward. Lunar dumb counterweight is preferable to placing unnecessary
+Earth-derived facility mass at the port.
+
+A direct TLI gives one shuttle one nominal lunar-perilune catch even though the
+DARE hub revisits perilune roughly every 116.6 minutes. Multiple safe outcomes
+are mandatory:
+
+1. a clean nominal upper-port capture;
+2. a pretargeted Earth-Moon resonant or free-return corridor for another
+   comparable-speed lunar flyby, if numerically solved;
+3. a bound lunar rescue orbit followed by propulsive rendezvous or a
+   reconfigured grapple; and
+4. a full chemical insertion or Earth-return fallback.
+
+A bound rescue orbit is not automatically another nominal tether attempt: it
+returns more slowly than the hyperbolic-matched port. The complete contingency
+trade and current two-body numbers are in
+[`dare_shuttle_architecture.md`](dare_shuttle_architecture.md).
+
+## What "capture at 6 g" means
+
+The incoming surface mass does not nominally hit the tip at 6 g of relative
+deceleration. It matches the tip's six-dimensional position and velocity state,
+then becomes part of an endpoint that is already accelerating around the hub.
+For the provisional DARE-periselene example with a 50 km hub altitude, a 45 km
+radial arm, and a 5 km lowest tip altitude, the endpoint values are approximately
+1.67 km/s tip speed and 6.3 g centripetal acceleration.
+
+That distinction does not make capture easy. Once load transfer begins, every
+tonne added to the endpoint contributes about 62 kN of steady radial load before
+capture shock, tether elasticity, guidance error, or bending is included. Near
+the bottom of the tip trajectory, the local height change is approximately
+
+\[
+\Delta h \simeq \tfrac12 a_{tip}t^2.
+\]
+
+At 6.3 g the tip moves about 1 m above its minimum in 0.18 s and 10 m in 0.57 s.
+Those are useful scale estimates, not a capture-envelope proof. Instrumentation
+and precise guidance improve reliability, but they do not replace compliant
+capture stroke, load-path design, abort authority, or flexible-tether analysis.
+
+A free hopper can match the endpoint's position and velocity at one instant but
+cannot remain beside it without thrust. Including approximately 1.62 m/s2 of
+downward lunar gravity, following the endpoint near the bottom requires about
+63.5 kN of upward thrust per tonne of hopper mass, equivalent to 6.5 Earth g of
+thrust-to-mass. If the hopper instead remains ballistic while a capture line
+takes up the relative motion, the ideal local separation from the circular tip
+path grows approximately as follows:
+
+| Load-acquisition time | Ballistic-to-tip separation | Ideal 450 s-Isp powered-match propellant |
+|---:|---:|---:|
+| 0.1 s | 0.32 m | 0.14% of matched mass |
+| 0.2 s | 1.27 m | 0.29% |
+| 0.5 s | 7.9 m | 0.72% |
+| 1.0 s | 31.7 m | 1.43% |
+
+The propellant fraction is not the likely first problem; engine thrust-to-mass,
+six-g cargo structure, tether stroke, latch timing, and peak transient load are.
+The powered-landing analogy is therefore useful for navigation and commit/abort
+logic, but it is not evidence that this accelerated capture interface is easy.
+
+The tip interface is not promoted until all of the following are demonstrated:
+
+- a six-degree-of-freedom position, velocity, attitude, and timing capture box;
+- coupled hopper-guidance and flexible-tether Monte Carlo performance;
+- peak force, jerk, bending, latch rebound, and load-ramp limits;
+- a missed-capture trajectory that clears the tether, surface, and facility;
+- capture-abort authority after the last safe commit point;
+- endpoint and tether sizing for every permitted overlap state; and
+- repeatable inspection, reset, and fault-detection at the required cadence.
+
+## Preferred surface exchange sequence
+
+The preferred sequence is **soft-capture before release, but not full double-load
+before release**:
+
+1. The downbound empty module or equipment package is secured to the tether
+   endpoint. The endpoint is phased for the certified local exchange corridor.
+2. A reusable surface hopper rises early, acquires the endpoint, and targets a
+   ballistic state match at the planned contact instant. The hopper may
+   aggregate several small returned modules or surface cargo lots into one
+   tether-rated exchange load.
+3. A long-stroke capture line or end effector makes soft capture. A short
+   high-thrust pulse may reduce the required stroke, but sustained endpoint
+   tracking is not assumed. Capture confirmation and abort logic must operate
+   inside the sub-second-to-seconds geometry above.
+4. The exchange mechanism transfers load progressively: the downbound item is
+   accepted and supported by the hopper as the upbound item's tensile load is
+   ramped onto the tether. A two-berth end effector or exchange frame is the
+   leading topology because it permits continuous positive retention. The
+   permitted capture stroke and hopper thrust are explicit trade variables.
+5. Hard capture of the upbound mass is confirmed before the hopper releases it.
+   The downbound mass separates only after its receiving latch and load path are
+   confirmed.
+6. The hopper diverts from the tether corridor and returns the recovered packet
+   modules or equipment to the far-side facility. The tether retracts or returns
+   to its non-operating configuration and the hub closes the signed momentum,
+   energy, and mass ledgers before another event.
+
+If the incoming full mass is allowed to become fully tether-supported before
+the outgoing mass unloads, the endpoint briefly carries roughly twice the
+reference payload. That can be a valid make-before-break design, but the tether,
+endpoint, and spin controller must be sized for the double-load case. It is not
+credited by default. The preferred design uses a verified soft-capture overlap
+and an approximately constant-load transfer.
+
+A hopper that collects several returned modules can reduce powered hop cadence,
+but it creates inventory and common-cause consequences. The trade must expose
+hopper payload, number of modules per trip, loiter reserve, missed-event divert,
+turnaround time, and the loss of one aggregated load. It should compare at least
+one-module, several-module, and maximum-capacity cases rather than assuming that
+the largest hopper is best.
+
+## Orbit and clearance policy
+
+The published DARE solution is the baseline orbit anchor because its natural
+far-side periselene locking is the reason to accept a far-side facility. The
+simple repository experiment that raised DARE apolune did not preserve that
+locking. Orbit changes outside the published neighborhood are therefore not
+credited until the exact DARE state is reproduced and a numerical continuation
+passes the same force-model and duration gates.
+
+The 15.78 km value used in the repository is not a claim that every deployed tip
+must remain 15.78 km above local terrain. It is the sum of the 10.78 km global
+LOLA high-point envelope above the 1,737.4 km reference radius and a separate
+5 km engineering reserve. It is used for an orientation-independent retracted
+safe-haven test:
+
+\[
+r_{hub,min}-L_{retracted}-R_{Moon} \ge 15.78\ \mathrm{km}
+\]
+
+for four correctionless lunar months. Scheduled deployed operation instead
+uses the actual local terrain corridor, tether shape, navigation uncertainty,
+and an explicit event reserve. This split permits lower operational tip
+clearance without pretending that the deployed geometry is globally passive.
+
+## Layered fault containment
+
+Reliability claims must be attached to functions, not merely to a count of
+boxes. The intended hierarchy is:
+
+1. **Nominal:** redundant hub orbit-control strings keep the orbit inside its
+   certified control box; the tether is deployed only for scheduled exchanges.
+2. **Degraded control:** loss of one maneuvering string stops exchange
+   operations. The surviving string maintains the control box while the tether
+   is returned to the safe configuration.
+3. **Loss of orbital-control function:** if maneuvering authority is no longer
+   available, the reels retract the endpoint into the four-month correctionless
+   safe-haven envelope.
+4. **Compounded control-plus-reel failure:** if orbital-control recovery and the
+   commanded safe retraction are both unavailable, redundant severance is the
+   last-resort containment action. Both resulting fragment trajectories and
+   uncertainty footprints must be certified in advance.
+
+Severance is therefore not a routine response and is not evidence that nominal
+clearance is safe. It is a mitigation invoked only after the preceding
+protective functions have failed. A fault-tree model must state whether a
+"failure" means loss of one component, one redundant string, or an entire
+protective function; otherwise statements such as "two independent failures"
+cannot be audited.
+
+## Immediate verification sequence
+
+1. Reproduce the exact published DARE state and its stable periselene behavior
+   before extending the orbit family.
+2. Propagate the retracted geometry for four lunar months under gravity-degree,
+   epoch, state, and maneuver-outage sensitivities.
+3. Ray-trace the deployed in-plane tether through the far-side terrain corridor
+   and determine the minimum operational clearance and the latest safe retract
+   time.
+4. Simulate the ballistic intercept, optional high-thrust match, compliant
+   capture, and load-transfer sequence with a rigid tether first, then a
+   flexible tether and dispersed hopper guidance.
+5. Trade hopper aggregation and the two-berth exchange mechanism against peak
+   load, propellant, cadence, inventory, and loss consequence.
+6. Build a signed event ledger for endpoint mass, tether angular momentum,
+   orbital momentum, energy, and propellant. Equal wet mass is necessary but is
+   not by itself proof that the complete cycle resets.
+7. Solve Earth-depot-to-upper-port arrival and departure trajectories, then
+   search free-return/cycler second encounters and finite-burn rescue policies.
+
+The branch stops if exact DARE reproduction fails, the four-month retracted
+safe haven fails, the local deployed corridor cannot be certified, the capture
+system requires uncontrolled full double-load overlap, or the missed-capture
+and severed-fragment footprints cannot be contained.

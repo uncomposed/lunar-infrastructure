@@ -1,0 +1,60 @@
+{
+  "assumptions": {
+    "capture_stage_dry_mass_per_propellant_mass": 0.1,
+    "central_facility_earth_mass_t": 90.0,
+    "incoming_vinf_km_s": 0.8,
+    "lifecycle_years": 10.0,
+    "lunar_counterbalance_t": 90.0,
+    "maximum_tether_arm_km": 200.0,
+    "maximum_tip_acceleration_m_s2": 50.0,
+    "maximum_tip_speed_km_s": 3.0,
+    "payload_t_per_event": 15.0,
+    "reference_arm_km": 200.0,
+    "reference_cable_earth_mass_t": 70.59,
+    "reference_tip_speed_km_s": 1.645,
+    "residual_horizontal_tip_speed_m_s": 55.0,
+    "stowed_radial_extent_km": 10.0,
+    "surface_receiver_earth_mass_t": 20.0,
+    "terminal_earth_propellant_fraction": 0.14285714285714285,
+    "terminal_isp_s": 450.0,
+    "terminal_kit_fraction_of_payload": 0.05,
+    "terminal_target_altitude_km": 1.0,
+    "tether_hardware_replacement_fraction_per_year": 0.02,
+    "tli_dv_m_s": 3130.0,
+    "tli_stage_dry_mass_per_propellant_mass": 0.08,
+    "transfer_isp_s": 450.0,
+    "useful_surface_throughput_t_per_year": 500.0
+  },
+  "command": "scripts/build_emleo_tether_access_frontier.py",
+  "coupled_row_count": 576,
+  "external_data_sha256": {
+    "results/tether_access_detailed_candidates.csv": "52b5ecb7783dff385583d527e42e44a89d73b6205786fc7240447331bf900bcf"
+  },
+  "git_commit": "d7ccee50243a7c0088694961e9f71965b11c48c8",
+  "git_worktree_dirty": true,
+  "input_row_count": 366,
+  "model_status": "conditional solved-access/lifecycle coupling",
+  "nominal_cadence_closed_row_count": 372,
+  "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "python": "3.13.14",
+  "source_tree_sha256": "4a773de6de0a5d7d842804a29285fff13aa8c20eb555e3a8f743f6bd20f1b5b4",
+  "stationkeeping_cases": [
+    {
+      "earth_propellant_fraction": 1.0,
+      "hardware_replacement_fraction_per_year": 0.05,
+      "installed_earth_hardware_t": 15.0,
+      "isp_s": 2000.0,
+      "name": "imported_xenon_ep",
+      "technology_status": "planning proxy; thrust-time and life unverified"
+    },
+    {
+      "earth_propellant_fraction": 0.0,
+      "hardware_replacement_fraction_per_year": 0.05,
+      "installed_earth_hardware_t": 20.0,
+      "isp_s": 1500.0,
+      "name": "lunar_oxygen_ep",
+      "technology_status": "research branch; oxygen efficiency, erosion, cathode, and life unverified"
+    }
+  ],
+  "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
+}

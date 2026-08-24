@@ -2,20 +2,32 @@
 
 ## Purpose and governing correction
 
+The governing system objective is **lifecycle Earth-origin mass delivered
+through the declared reference LEO boundary**, not an unweighted sum of
+capture and terminal Δv. Report initial EMLEO and recurring EMLEO/year
+separately, then evaluate `initial + operating life × recurring`. Component
+Δv is converted through its actual vehicle, specific impulse, stage dry mass,
+reserve, replacement, and propellant provenance before it affects rank.
+
 The architecture contains **one surface mass driver**, not a network of launch
 sites. Every candidate solution therefore owns exactly one fixed surface site
 and one fixed approximately 11 km track. An optimizer may choose that site and
 track orientation, but it may not combine favorable passages from different
 locations. Every counted event must return to the same surveyed asset.
 
-The purpose of relaxing KAT is narrower and more useful: choose a single site
-that lies under a repeatedly favorable portion of a safe lunar-orbit ground
-track, preferably near the desired perilune geometry, and orient the one mass
-driver to reduce repeated packet-to-hub targeting burden.
+The current architecture branch chooses a single **far-side**, near-equatorial
+site near the repeatedly favorable DARE periselene region and orients the one
+mass driver to reduce packet-to-hub targeting burden. The published DARE-like
+50 x 125 km solution near longitude 180 degrees is the orbit anchor; the exact
+published state must be reproduced before the optimizer receives permission to
+extend that orbit family.
 
-The site is constrained to the lunar **near side**. The literature-derived
-candidate set and its limits are documented in
+The earlier near-side requirement and its literature-derived candidate set are
+retained as a comparison branch in
 [`nearside_mass_driver_literature_review.md`](nearside_mass_driver_literature_review.md).
+They are not the governing site constraint for the current far-side baseline.
+The cargo flows and operating sequence are defined in
+[`lunar_tether_operating_concept.md`](lunar_tether_operating_concept.md).
 
 ## Typed design variables
 
@@ -49,17 +61,25 @@ failure modes—not granted numerically for free.
 - apsidal and nodal orientation;
 - ground-track repeat period and passage sequence over the one site.
 
-The present baseline is the Russell-Lara 328-cycle Orbit C family. The search
-should continue that family in the complete state rather than reconstructing
-new candidates from semimajor axis, eccentricity, and inclination alone.
+The present architecture anchor is the DARE-like far-side frozen solution. The
+Russell-Lara 328-cycle Orbit C family remains a comparison branch and should be
+continued in the complete state rather than reconstructed from semimajor axis,
+eccentricity, and inclination alone.
 
 ### 3. Tether and exchange system
 
-- deployed length and retracted radial envelope;
+- deployed hub-to-tip arm length from the shortest feasible design through an
+  upper cap of 200 km, and the retracted radial envelope;
+- nominal tip clearance down to 5 km above the surveyed local terrain/flex
+  envelope; five kilometres above a reference sphere is not clearance proof;
 - tip speed, spin direction, and acceleration;
 - deployment and reel schedule around each usable passage;
 - capture/release flight time and terminal-carrier state;
 - capture mass, permissible relative velocity, and error box;
+- surface-hopper six-degree-of-freedom capture state, compliant stroke, load
+  ramp, and peak force/jerk at the accelerated endpoint;
+- downbound and upbound wet mass, soft-capture overlap, and any temporary
+  double-load state;
 - hub/counterweight mass ratio and post-capture momentum state;
 - momentum recovery method, energy, propellant, and recovery time;
 - safe proximal and distal severance states.
@@ -75,10 +95,10 @@ new candidates from semimajor axis, eccentricity, and inclination alone.
 - missed-shot trajectory and disposal outcome;
 - loading, launch reset, and maximum sustainable cadence.
 
-Mass-driver packet rendezvous with the hub and terminal-carrier rendezvous with
-the tether tip are separate interfaces unless a later architecture explicitly
-defines a direct mass-driver-to-tip handoff. Their Δv and event counts must not
-be combined or double-counted.
+Mass-driver packet rendezvous with the hub and surface-hopper rendezvous with
+the tether tip are separate interfaces. The current architecture does not use a
+direct mass-driver-to-tip handoff. Their Δv, loads, risks, and event counts must
+not be combined or double-counted.
 
 ## Hard gates—never traded for score
 
@@ -86,10 +106,10 @@ A candidate receives no ranking score until all applicable gates pass.
 
 ### Surface and track
 
-- the site lies on the nominal near side in the declared lunar reference frame;
-- time-varying Earth elevation, occultation, local terrain mask, and link
-  margin pass the communications requirement; longitude alone is not accepted
-  as proof of direct Earth visibility;
+- the site lies in the declared far-side DARE-periselene search corridor in the
+  stated lunar reference frame;
+- relay visibility, occultation, local terrain mask, and link margin pass the
+  communications requirement; direct Earth visibility is not assumed;
 - one continuous 11 km alignment satisfies grade, cross-slope, curvature, and
   construction-corridor limits;
 - local DEM resolution and uncertainty are adequate for the current design
@@ -123,6 +143,8 @@ A candidate receives no ranking score until all applicable gates pass.
 - tip acceleration and structural-load caps pass;
 - both capture and release trajectories clear terrain;
 - proximal and distal severance outcomes are safe;
+- the surface hopper can establish soft capture, transfer load, and divert on a
+  miss without an uncertified full double-payload load at the endpoint;
 - flexible response and capture-error limits eventually pass before promotion.
 
 ### Packet and control
@@ -178,6 +200,24 @@ must be calculated through the rocket equation for each actual carrier. Mass-
 driver muzzle energy and tether reel/momentum energy are reported separately;
 they must not be mislabeled as zero-cost because they consume no propellant.
 
+### Earth-origin mass through LEO
+
+- initial tether, hub, receiver, power, propulsion, reel, carrier, depot, and
+  ISRU equipment EMLEO;
+- recurring Earth-origin propellant by vehicle and operation;
+- recurring thruster, tether, carrier, avionics, and plant replacement EMLEO;
+- lunar propellant demand and the production/transport capacity that supplies
+  it, kept outside EMLEO but never treated as unconstrained;
+- annual inbound capture-stage and terminal-carrier EMLEO;
+- lifecycle EMLEO at declared 5/10/20-year horizons and the crossover year
+  against direct propulsive alternatives;
+- lifecycle EMLEO per net useful tonne delivered to the surface.
+
+Imported xenon/krypton, lunar-oxygen electric propulsion, and chemical
+lunar-oxygen/Earth-fuel momentum reset are separate provenance cases. Electric
+stationkeeping receives no credit until thrust-time, power, life, and
+momentum-reset authority close.
+
 ### Energy and power
 
 - mass-driver kinetic energy per packet and wall-plug energy after efficiency;
@@ -227,12 +267,13 @@ candidate across at least these primary axes:
 
 1. complete service events per four months;
 2. maximum complete-window gap;
-3. total system propellant per net delivered tonne;
-4. total campaign propellant;
-5. mass-driver plus tether energy per net delivered tonne;
-6. solved hub-control Δv per year;
-7. minimum safety/abort margin;
-8. surface construction burden.
+3. initial EMLEO;
+4. recurring EMLEO per year;
+5. lifecycle EMLEO per net delivered tonne at the declared horizon;
+6. lunar propellant and energy capacity demand per net delivered tonne;
+7. solved hub-control thrust-time and Δv per year;
+8. minimum safety/abort margin;
+9. surface construction burden.
 
 This exposes whether a weight choice is hiding a real architecture trade.
 
@@ -244,11 +285,12 @@ Pareto set for expensive follow-on analysis:
 | Component | Weight | Contents |
 |---|---:|---|
 | Productive service | 25 | complete-window count, net throughput, maximum gap |
-| Propellant performance | 25 | system propellant/net tonne, campaign propellant, P95 event propellant |
+| Lifecycle EMLEO | 25 | initial, recurring, replacement, and horizon-normalized EMLEO |
 | Operational robustness | 15 | dispersion success, epoch/gravity sensitivity, control/reel authority |
 | Orbit and access quality | 15 | stationkeeping, closure, regularity, same-site month coverage |
 | Surface constructability | 10 | grade, curvature, earthwork, access, infrastructure distance |
-| Energy and peak power | 10 | driver/reel energy per tonne, peak power, recharge margin |
+| Lunar resource burden | 5 | lunar propellant, production, storage, and hub-delivery demand |
+| Energy and peak power | 5 | driver/reel energy per tonne, peak power, recharge margin |
 
 Safety compliance itself has no positive weight because it is mandatory.
 Additional clearance, abort time, and control authority appear in operational
@@ -283,6 +325,8 @@ Every shortlisted candidate must show, on one line:
 
 - net delivered tonnes/year;
 - complete events/year and maximum gap;
+- initial EMLEO, recurring EMLEO/year, selected-horizon lifecycle EMLEO, and
+  lifecycle EMLEO/net delivered tonne;
 - total propellant/year and propellant/net tonne;
 - direct-chemical baseline propellant for identical service;
 - packet, terminal carrier, hub control, momentum reset, and reserve shares;
@@ -297,22 +341,24 @@ the scoring implementation or accounting boundary is wrong.
 
 ## Search sequence
 
-1. Reproduce the published east-nearside packet trajectories and screen the
-   literature starting set, KAT control, and equatorial Oceanus Procellarum for
-   terrain-feasible 11 km line segments. Enforce the near-side and
-   time-dependent Earth-visibility gates.
-2. Propagate each continued Orbit C-family state and find exact or near-repeat
-   favorable-altitude passages over each single segment. Retain bounded
-   nonperiodic candidates whose four-month track-normal drift fits the declared
-   packet correction allocation.
-3. Reject candidates lacking four-month retracted safety or same-site monthly
+1. Reconstruct and reproduce the exact published DARE full state, force model,
+   epoch, and far-side periselene behavior. Do not extend the orbit family from
+   a merely similar element seed.
+2. Within the reproduced DARE stability neighborhood, screen terrain-feasible
+   approximately 11 km far-side line segments and relay geometry. Search the
+   site and track azimuth jointly rather than prescribing an exact facility
+   coordinate first.
+3. Propagate each orbit/site pair and retain only candidates whose four-month
+   target drift fits the declared packet and tip-intercept correction boxes.
+4. Reject candidates lacking four-month retracted safety or same-site monthly
    coverage.
-4. Solve rigid-tip capture/release and deployment clearance at every passage.
-5. Solve fixed-track packet targeting only for surviving orbit/site pairs.
-6. Solve hub stationkeeping and capture momentum recovery.
-7. Evaluate terrain at higher resolution and run launch/capture dispersion
+5. Solve rigid-tip and hopper capture/load-transfer geometry and deployment
+   clearance at every passage.
+6. Solve fixed-track packet targeting only for surviving orbit/site pairs.
+7. Solve hub stationkeeping and capture momentum recovery.
+8. Evaluate terrain at higher resolution and run launch/capture dispersion
    Monte Carlo only on the Pareto set.
-8. Apply the scalar score only to prioritize the surviving Pareto candidates
+9. Apply the scalar score only to prioritize the surviving Pareto candidates
    for flexible-tether, structural, and detailed surface engineering.
 
 ## Falsification and stopping rules
@@ -321,6 +367,8 @@ the scoring implementation or accounting boundary is wrong.
 - Do not rotate the fixed track between events unless steering hardware is in
   the candidate mass and reliability model.
 - Do not use a geometric passage as a packet rendezvous or tether capture.
+- Do not use successful packet-to-hub docking as evidence that the surface
+  hopper can capture the tip at load.
 - Do not use terminal Δv as a proxy for propellant without the vehicle state
   and specific impulse.
 - Do not omit mass-driver/reel energy because it is not propellant.

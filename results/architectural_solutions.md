@@ -7,10 +7,10 @@ differential correction before their repeat behavior or stationkeeping can be cl
 ## Run accounting
 
 - Evaluated candidates: 2049
-- Feasible under coarse gates: 1677
-- Nondominated feasible candidates: 1050
+- Feasible under coarse gates: 1726
+- Nondominated feasible candidates: 1056
 - Source counts: {'published': 3, 'control': 7, 'generated_seed': 2039}
-- Feasible source counts: {'published': 3, 'control': 4, 'generated_seed': 1670}
+- Feasible source counts: {'published': 3, 'control': 4, 'generated_seed': 1719}
 
 ## Representative solutions
 

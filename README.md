@@ -7,7 +7,7 @@ LEO** (EMLEO).
 > **Status: exploratory v0.1 trade study—not a trajectory, structural, or
 > flight-safety proof.** The model closes mass provenance, idealized chemical
 > stages, cadence, lunar-oxygen delivery, and selected lunar-orbit propagation.
-> Fixed-rail packet-to-hub targeting, six-degree-of-freedom tether dynamics,
+> Fixed-rail packet-to-hub targeting, six-degree-of-freedom tip capture,
 > aerocapture, and several bottom-up hardware designs remain open gates.
 
 ## Reference result
@@ -19,29 +19,52 @@ reference assumptions produce:
 |---|---:|---:|---:|
 | All-Earth expendable lander | 2,188 t/y | — | — |
 | Reusable lander + lunar LOX in lunar orbit | 1,581 t/y | 607 t/y | 1.53 y |
-| Lunar tether + lunar LOX in lunar orbit | 1,197 t/y | 991 t/y | 0.99 y |
-| Earth + lunar tethers + lunar-orbit LOX | 688 t/y | 1,500 t/y | 1.47 y |
-| Both tethers + shuttle-delivered lunar LOX at LEO | 644 t/y | 1,544 t/y | 1.78 y |
+| Lunar tether + lunar LOX in lunar orbit | 1,355 t/y | 833 t/y | 1.26 y |
+| Earth + lunar tethers + lunar-orbit LOX | 776 t/y | 1,412 t/y | 1.60 y |
+| Both tethers + shuttle-delivered lunar LOX at LEO | 674 t/y | 1,514 t/y | 1.85 y |
 
 These are **conditional architecture-screen results**. Tether, depot, oxygen
 plant, shuttle, replacement, and efficiency assumptions remain exposed in the
 [lifecycle report](results/lifecycle_architecture_trade.md) and its CSVs.
-Hydrogen remains Earth-derived in every LOX-only row.
+Hydrogen remains Earth-derived in every LOX-only row. Lunar-tether rows now
+pay the ordinary lunar-insertion burn unless a candidate orbit supplies an
+explicit solved capture requirement; tether presence alone receives no
+capture credit.
 
 ## Architecture interfaces
 
-The model keeps three operations distinct:
+The model keeps five operations distinct:
 
 1. **Mass-driver packet delivery:** a surface packet enters a bound phasing
    trajectory, performs two modeled cleanup burns, and rendezvouses with the
-   lunar orbital hub/staging node. It does not catch or match the rotating
-   tether tip.
-2. **Lunar tether surface logistics:** the rotating tip lowers reusable or
-   fragile hardware from the hub to the surface and lifts return hardware,
-   oxygen, products, or raw lunar ballast back toward the hub.
-3. **Earth-tether recharge:** lunar-launched donor mass is caught by the Earth
+   lunar orbital hub/depot at modest terminal acceleration. It does not catch
+   or match the rotating tether tip.
+2. **Lunar tether downflow:** reusable packet modules, equipment, or other
+   hardware move from the hub toward the rotating endpoint for delivery toward
+   the surface.
+3. **Lunar tether upflow:** a reusable surface hopper brings LOX, products, or
+   raw lunar ballast to the endpoint and must match the moving tip state before
+   taking approximately 6 g of endpoint load in the current short-arm example.
+   Upward and downward **wet** exchange masses are nominally equal; the
+   high-acceleration capture and load-transfer sequence remains an open gate.
+4. **Cislunar shuttle capture and throw:** an upper transfer port catches an
+   Earth-arriving reusable shuttle and moves it inward for sedate hub/depot
+   processing; the reverse operation throws a serviced shuttle toward Earth or
+   another cislunar destination. This can displace the ideal approximately
+   0.8 km/s DARE insertion/departure burn, but transfer targeting, grapple
+   capture, cleanup, and missed-catch recovery remain open gates.
+5. **Earth-tether recharge:** lunar-launched donor mass is caught by the Earth
    tether to restore the momentum used to throw an Earth-orbit shuttle or
    cargo stack.
+
+The current lunar baseline branch uses one far-side approximately 11 km mass
+driver, a DARE-like far-side-periselene orbit anchor, a nominal 45 km surface
+arm, a shorter approximately 21 km cislunar-transfer arm balanced with lunar
+dumb mass, limited safety retraction, and no crew on the tether. The 45/21 km
+geometry is a two-body branch, not a structural selection. Earlier near-side
+and repeat-ground-track results remain comparison branches rather than the
+governing baseline.
+See the [lunar tether operating concept](results/lunar_tether_operating_concept.md).
 
 The 161 t lunar-tether reference is an Earth-supplied tether-plus-central-
 facility scaling from Hoyt's first-order Lunavator. Lunar ISRU supplies the
@@ -63,9 +86,9 @@ counterbalance/ballast and is tracked separately. See [SOURCES.md](SOURCES.md).
 - GRGM1200B lunar gravity, DE440 Earth/Sun perturbations, and DE440 lunar
   orientation for selected lunar-orbit families.
 - Event-triggered **perilune-altitude** maintenance for twelve lunar months.
-- State-based lunar-tether capture/release screening with full nadir-tip
+- State-based lunar-tether access screening with full nadir-tip
   position and velocity, two-direction Lambert terminal transfers, and a
-  four-lunar-month correctionless passive terrain-clearance gate. Deployed,
+  four-lunar-month correctionless retracted-safe-haven gate. Deployed,
   retrieval-abort, severed, and retracted-safe-haven evidence are typed as
   separate gates; absent abort/severance evidence cannot silently pass.
 - A six-state Moon-fixed periodic initial-condition corrector and two-impulse
@@ -74,8 +97,10 @@ counterbalance/ballast and is tracked separately. See [SOURCES.md](SOURCES.md).
   than stationkeeping budgets.
 - Published Russell-Lara Table 2 rotating Cartesian states, converted with a
   full SPICE state transform and tested separately from reconstructed scalar-
-  element seeds. The low-altitude 328-cycle Orbit C is the current continuation
-  baseline after a four-month GRGM1200B/DE440 safety and access run.
+  element seeds. The low-altitude 328-cycle Orbit C remains the continuation
+  baseline for the earlier repeat-ground-track comparison branch after a four-
+  month GRGM1200B/DE440 safety and access run; it is not the current far-side
+  architecture anchor.
 - Fixed-body-frame mass-driver rail phase scans with ballistic coast, one
   correction burn, and terminal velocity match to a numerical hub ephemeris.
   Best-shot, P50/P95, capped-window count, and maximum window gap are reported
@@ -83,22 +108,38 @@ counterbalance/ballast and is tracked separately. See [SOURCES.md](SOURCES.md).
 - Separate ideal lunar capture/departure burns at 0.6/0.8/1.0 km/s
   Moon-relative transfer excess speed, with combined trajectory proxies kept
   distinct from vehicle/mass optimization.
+- An asymmetric DARE-port screen matching a 5 km surface interface on a 45 km
+  arm and 0.0-1.2 km/s cislunar transfer excess speeds on a shorter arm, plus
+  signed four-port energy/angular-momentum accounting and bound-rescue-orbit
+  diagnostics.
+- A conditional lifecycle-EMLEO tether screen coupling 25–200 km arm length,
+  5–30 km tip altitude, eccentric hub orbit, terminal propellant, cable-mass
+  proxy, hardware replacement, and imported-xenon versus lunar-oxygen electric
+  stationkeeping sensitivities. Same-site access and solved control remain
+  explicit open gates.
 
 ## What is not yet closed
 
 - Full-force multiple-shooting packet rendezvous, finite burns, navigation
   dispersions, and missed-shot terrain footprints. Current packet arcs use
   point-mass lunar gravity against a high-fidelity hub ephemeris.
-- A converged full-state periodic orbit passing the KAT corridor. Ascending /
-  descending, true-anomaly, inclination, epoch-phase, and sparse multiple-
-  shooting screens falsify the tested 73/95-cycle KAT-perilune branches. The
-  published 328-cycle Orbit C survives the four-month safety/access screen but
-  still requires variational continuation into the GRGM1200B/DE440 model and
-  a solved stationkeeping budget.
+- Exact reproduction of the published DARE-like far-side frozen solution in
+  the repository force model, followed by four-month clearance, epoch, and
+  state-dispersion validation. The separate KAT/Orbit-C repeat-ground-track
+  branches remain useful falsification controls but are not the current orbit
+  baseline.
 - Six-degree-of-freedom tether deployment, tip capture/release, libration,
   flexible loads, spin recovery, taper, survivability, and failure disposal.
   The implemented tip-access screen is rigid, impulsive, and spherical-Moon
   for the short terminal arcs; it is not a capture-load or landing proof.
+- A surface-hopper-to-tip capture at the required load, including compliant
+  soft capture, approximately constant-load exchange, missed-capture divert,
+  and any short double-payload overlap. Sedate packet-to-hub docking does not
+  close this separate interface.
+- A full-ephemeris Earth-depot-to-upper-port transfer, reusable-shuttle
+  capture/throw, free-return or cycler retry, bound rescue, finite cleanup,
+  and Earth-arrival solution. The two-body asymmetric-port match is not a
+  trajectory or capture proof.
 - A 400 km, 28.5° Earth-tether trajectory and its precession/control budget.
 - Aerocapture trajectory, thermal protection, depot tankage, boiloff, and
   finite-burn/reserve design.
@@ -138,12 +179,27 @@ models on every push and pull request.
 - [Lifecycle architecture trade](results/lifecycle_architecture_trade.md):
   EMLEO comparison, equations, assumptions, reserves, sensitivities, and audit
   rules.
+- [Conditional tether EMLEO orbit/arm trade](results/emleo_tether_trade.md):
+  variable arm length, capture/terminal coupling, initial versus recurring
+  EMLEO, stationkeeping provenance, conditional Pareto rows, and falsification
+  gates.
+- [Integrated solved-access/EMLEO frontier](results/emleo_tether_access_frontier.md):
+  solved same-site terminal P95, solved cadence, capture mass, arm length,
+  tip-load sensitivity, and lifecycle EMLEO on one conditional frontier.
 - [High-fidelity orbit summary](results/high_fidelity_summary.md): force model,
   ground-track access, perilune maintenance, falsification record, and the next
   trajectory interface.
 - [Lunar tether access rework](results/tether_access_trade.md): literature
   basis, capture/release search, four-month passive-clearance results, Pareto
   candidates, and explicit stopping gates.
+- [Lunar tether operating concept](results/lunar_tether_operating_concept.md):
+  governing far-side cargo flows, the approximately 6 g tip interface,
+  make-before-break load transfer, clearance policy, and fault hierarchy.
+- [DARE asymmetric-port shuttle architecture](results/dare_shuttle_architecture.md):
+  45/21 km port geometry, lunar counterweight, reusable shuttle/depot flow,
+  tapered-fiber and root-load sensitivities, hybrid tether/propulsive departure,
+  fleet-utilization and port-capacity sensitivities, cleanup ledger, and
+  secondary rescue/failure gates.
 - [Coupled lunar-tether operations trade](results/coupled_operations_trade.md):
   retracted-safe-haven clearance, full-state closure, lunar interface burns,
   fixed-rail packet-window costs, and failed/unverified promotion gates.

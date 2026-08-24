@@ -343,6 +343,46 @@ class LifecycleEarthBurdenTests(unittest.TestCase):
             + conventional.earth_fuel_to_leo_t,
         )
 
+    def test_explicit_capture_delta_v_replaces_but_does_not_erase_capture(self) -> None:
+        conventional = screen_earth_launch_burden(
+            100.0, self.architecture, self.scenario
+        )
+        reduced = screen_earth_launch_burden(
+            100.0,
+            self.architecture,
+            self.scenario,
+            lunar_capture_dv_m_s=300.0,
+        )
+        direct_catch = screen_earth_launch_burden(
+            100.0,
+            self.architecture,
+            self.scenario,
+            lunar_capture_dv_m_s=0.0,
+        )
+        self.assertGreater(reduced.lunar_capture_propellant_t, 0.0)
+        self.assertLess(
+            reduced.lunar_capture_propellant_t,
+            conventional.lunar_capture_propellant_t,
+        )
+        self.assertEqual(direct_catch.lunar_capture_propellant_t, 0.0)
+
+    def test_lunar_tether_capture_credit_requires_explicit_interface(self) -> None:
+        ordinary = screen_end_to_end_architectures(
+            self.architecture, self.scenario, 500.0
+        )[4]
+        assisted = screen_end_to_end_architectures(
+            self.architecture,
+            self.scenario,
+            500.0,
+            LifecycleAssumptions(lunar_tether_capture_dv_m_s=300.0),
+        )[4]
+        self.assertGreater(ordinary.annual_lunar_capture_propellant_t, 0.0)
+        self.assertGreater(assisted.annual_lunar_capture_propellant_t, 0.0)
+        self.assertLess(
+            assisted.annual_lunar_capture_propellant_t,
+            ordinary.annual_lunar_capture_propellant_t,
+        )
+
     def test_lunar_lox_at_leo_displaces_oxidizer_but_not_earth_fuel(self) -> None:
         earth = screen_earth_launch_burden(100.0, self.architecture, self.scenario)
         lunar_lox = screen_earth_launch_burden(

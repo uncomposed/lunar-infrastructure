@@ -1,5 +1,10 @@
 # Coupled lunar-tether operations trade
 
+> **Branch status:** These KAT/RGT rows predate the current far-side DARE
+> operating baseline and remain comparison evidence. They do not model the
+> surface-hopper-to-tip capture or the revised layered clearance policy; see
+> [`lunar_tether_operating_concept.md`](lunar_tether_operating_concept.md).
+
 No candidate is promoted. The table separates resource advantages from the
 failed or unverified gates that prevent a plausible proxy from becoming an
 operational orbit recommendation.

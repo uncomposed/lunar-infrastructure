@@ -1,5 +1,10 @@
 # Near-side lunar mass-driver literature review and starting set
 
+> **Branch status:** The near-side requirement in this report has been
+> superseded for the current baseline by one far-side site near the DARE
+> periselene region. This review remains a comparison-site evidence set; see
+> [`lunar_tether_operating_concept.md`](lunar_tether_operating_concept.md).
+
 ## Decision in scope
 
 The architecture has **one fixed mass driver, one approximately 11 km track,

@@ -80,7 +80,9 @@ def _write(path: Path, rows: list[SearchRow]) -> None:
     if not rows:
         return
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(vars(rows[0])))
+        writer = csv.DictWriter(
+            handle, fieldnames=list(vars(rows[0])), lineterminator="\n"
+        )
         writer.writeheader()
         for row in rows:
             writer.writerow(vars(row))
@@ -88,8 +90,28 @@ def _write(path: Path, rows: list[SearchRow]) -> None:
 
 def _candidate_grid() -> list[tuple[int, float, float]]:
     cycles = sorted(
-        set(range(72, 281, 12))
-        | {73, 95, 120, 132, 144, 168, 180, 200, 220, 240, 260, 300, 328}
+        set(range(12, 281, 12))
+        | {
+            16,
+            20,
+            30,
+            42,
+            54,
+            66,
+            73,
+            95,
+            120,
+            132,
+            144,
+            168,
+            180,
+            200,
+            220,
+            240,
+            260,
+            300,
+            328,
+        }
     )
     inclinations = (
         config.KAT_LAT_DEG,
@@ -103,7 +125,7 @@ def _candidate_grid() -> list[tuple[int, float, float]]:
         circular_altitude = (
             resonant_semi_major_axis_km(cycles_per_month) - config.MOON_RADIUS_KM
         )
-        for perilune_altitude in np.arange(150.0, 651.0, 50.0):
+        for perilune_altitude in np.arange(50.0, 651.0, 50.0):
             if perilune_altitude > circular_altitude + 1e-9:
                 continue
             for inclination in inclinations:
@@ -116,7 +138,7 @@ def main() -> None:
     output_dir.mkdir(exist_ok=True)
     all_rows: list[SearchRow] = []
     passage_cache: dict[tuple[int, float, float], list] = {}
-    release_altitudes = (30.0, 60.0, 90.0, 120.0, 160.0)
+    release_altitudes = (5.0, 10.0, 20.0, 30.0, 60.0, 90.0, 120.0, 160.0)
 
     for grid_index, (cycles, perilune_altitude, inclination) in enumerate(
         _candidate_grid(), start=1
@@ -139,7 +161,10 @@ def main() -> None:
         passage_cache[cache_key] = passages
         for release_altitude in release_altitudes:
             tether_length = perilune_altitude - release_altitude
-            if tether_length <= 0.0:
+            if (
+                tether_length <= 0.0
+                or tether_length > config.MAX_OPERATIONAL_TETHER_ARM_KM
+            ):
                 continue
             initial_hub = passages[0].hub_state_km_km_s
             radial = initial_hub[:3] / np.linalg.norm(initial_hub[:3])
@@ -325,6 +350,19 @@ def main() -> None:
         and row.nominal_tip_altitude_km in {90.0, 120.0}
         and 200.0 <= row.perilune_altitude_km <= 400.0
         and row.estimated_exchanges_under_750_m_s > 0
+    )
+    # Mandatory integrated frontier audit. The EMLEO objective favors the
+    # 12--66 cycle high-apolune region while throughput favors faster repeat
+    # families; solve the intermediate low-tip rows even when a coarse score
+    # would retain only the two extremes.
+    shortlist.extend(
+        row
+        for row in all_rows
+        if row.cycles_per_lunar_month
+        in {12, 16, 20, 24, 30, 36, 42, 48, 54, 60, 66, 72, 73}
+        and abs(row.inclination_deg - config.KAT_LAT_DEG) < 1e-9
+        and row.perilune_altitude_km in {100.0, 150.0, 200.0}
+        and row.nominal_tip_altitude_km in {5.0, 10.0, 20.0, 30.0}
     )
     unique_shortlist = {row.candidate_id: row for row in shortlist}
     shortlist = list(unique_shortlist.values())

@@ -6,6 +6,14 @@ reference design is flight-ready; it identifies the source or scaling anchor.
 
 ## Orbit dynamics and planetary data
 
+- Plice, L., Galal, K., and Burns, J. O., "DARE Mission Design: Low RFI
+  Observations from a Low-Altitude Frozen Lunar Orbit," 2017,
+  [NASA NTRS](https://ntrs.nasa.gov/citations/20170010155). Used as the current
+  far-side orbit anchor: approximately 50 x 125 km altitude, 1.5 degrees
+  inclination, and a naturally bounded periselene near far-side longitude 180
+  degrees in the authors' design model. It is not evidence that an approximate
+  element reconstruction, a longer tether, or a higher-apolune continuation is
+  safe.
 - Russell, R. P., and Lara, M., “Long-Lifetime Lunar Repeat Ground Track
   Orbits,” *Journal of Guidance, Control, and Dynamics*, 30(4), 982–993,
   2007. [doi:10.2514/1.27104](https://doi.org/10.2514/1.27104). Published
@@ -54,7 +62,8 @@ reference design is flight-ready; it identifies the source or scaling anchor.
 
 - Hoyt, R. P., *Cislunar Tether Transport System*, NIAC Phase I final report,
   1999. [NIAC PDF](https://www.niac.usra.edu/files/studies/final_report/7Hoyt.pdf).
-  The first-order Lunavator exchanges a 2.5 t payload using an 11.765 t tether,
+  The first-order Lunavator exchanges a 2.5 t payload using a 200 km,
+  11.765 t tether,
   15 t central facility, and 15 t counterbalance. Linear scaling to the 15 t
   reference event gives approximately 70.6 t cable-only, 160.6 t cable plus
   central facility, a 90 t counterbalance, and 250.6 t total. The lifecycle
@@ -62,6 +71,19 @@ reference design is flight-ready; it identifies the source or scaling anchor.
   and records the 90 t counterbalance as lunar ISRU stock. This linear scaling
   is a repository inference and architecture anchor, not a completed structural
   design.
+  The report also provides direct architecture precedent for a lunar tether
+  catching Earth-arriving payloads, delivering them to the surface, and
+  picking up lunar return mass. Its separate 200 km Lunavator simulations
+  reported roughly 25 m/s average targeting corrections and proposed paying
+  out several hundred metres of low-tension grapple tether to extend the
+  capture window. These values are reproduction anchors, not evidence for the
+  DARE 45/21 km geometry.
+  Appendix A supplies the optimally tapered rotating-tether mass equation used
+  by `lunar_trade/dare_shuttle.py`. The structural sensitivity uses the
+  report's high-quality Spectra 2000 anchor of 4.0 GPa ultimate strength and
+  970 kg/m3 density and its detailed-design safety factor of 3.5. The equation
+  is an ideal continuous taper; the report itself warns that stepwise taper
+  and a finite central facility produce higher, more realistic masses.
 - Sorensen, K. F., *Momentum eXchange Electrodynamic Reboost (MXER) Tether
   Technology Assessment Group Final Report*, NASA, 2005.
   [NASA NTRS PDF](https://ntrs.nasa.gov/api/citations/20060004772/downloads/20060004772.pdf).
@@ -73,6 +95,7 @@ reference design is flight-ready; it identifies the source or scaling anchor.
   Used to define capture as a position-and-velocity rendezvous problem and to
   keep capture error, post-capture dynamics, and failsafe design as explicit
   downstream gates rather than treating a ground-track passage as a capture.
+
 - NASA, *Space Tethers Programmatic Infusion Opportunities*, 2005,
   [NASA NTRS PDF](https://ntrs.nasa.gov/api/citations/20060004770/downloads/20060004770.pdf).
   Used as a cautionary precedent for lunar spinning-tether pickup/delivery:
@@ -89,6 +112,50 @@ reference design is flight-ready; it identifies the source or scaling anchor.
   [NASA NTRS](https://ntrs.nasa.gov/citations/20080002099). Used as precedent
   for treating capture-error space and elastic tether response as explicit
   verification evidence rather than assuming an exact rigid-tip encounter.
+  Its capture-mechanism criteria explicitly include attempts per payload,
+  reliability, positive grasp, release, payload hardware, and dynamic effects;
+  the DARE shuttle trade keeps those as separate gates.
+- Tomlin, D. D., et al., *Space Tethers: Design Criteria*, NASA-TM-108537,
+  1997, [NASA NTRS](https://ntrs.nasa.gov/citations/19970027081). Used to keep
+  strength, severing by micrometeoroid/debris impact, dynamics, safety,
+  quality, and reliability as separate structural verification requirements.
+- Finckenor, M. M., *Comparison of High-Performance Fiber Materials
+  Properties in Simulated and Actual Space Environments*, NASA/TM-2017-219634,
+  2017, [NASA NTRS](https://ntrs.nasa.gov/citations/20170006996). Used as
+  evidence that fiber selection must include vacuum, ultraviolet, radiation,
+  thermal, and coating/environment degradation rather than coupon tensile
+  strength alone.
+
+## Earth-Moon transfer and retry trajectories
+
+- Jesick, M., and Ocampo, C., "Optimal Lunar Orbit Insertion from a Variable
+  Symmetric Free-Return Trajectory," *Journal of Guidance, Control, and
+  Dynamics*, 2011, [doi:10.2514/1.53826](https://doi.org/10.2514/1.53826).
+  Used only as evidence that lunar insertion and free-return targeting can be
+  designed together; it does not solve a DARE tether retry.
+- Casoliva, J., Mondelo, J. M., Villac, B. F., Mease, K. D., Barrabes, E., and
+  Olle, M., "Two Classes of Cycler Trajectories in the Earth-Moon System,"
+  *Journal of Guidance, Control, and Dynamics*, 2010,
+  [doi:10.2514/1.46856](https://doi.org/10.2514/1.46856). Used as trajectory-
+  family precedent for a possible comparable-speed second lunar encounter;
+  no cycler has yet been targeted to the DARE port in this repository.
+
+## Lunar-tether electric propulsion
+
+- Marrese et al., *Oxygen-Propellant Plasma Thrusters for Cis-Lunar Electric
+  Propulsion Missions*, NASA Technical Reports Server,
+  [NTRS record](https://ntrs.nasa.gov/citations/20210004967). Used to justify
+  retaining lunar-oxygen electric propulsion as a research sensitivity, not
+  as a flight-qualified baseline.
+- Polzin et al., *Gateway Refueling Architecture and In-Space Propellant
+  Transfer Capabilities*, NASA Technical Reports Server,
+  [NTRS record](https://ntrs.nasa.gov/citations/20230009613). Used as the
+  flight-relevant xenon Hall-thruster comparison branch.
+- The EMLEO tether screen's 1,500/2,000 s specific impulses, 15/20 t installed
+  propulsion allocations, replacement fractions, and 25/100/300 m/s-year
+  stationkeeping cases are exposed repository sensitivity assumptions. They
+  are not values established by either source and must be replaced by a solved
+  finite-thrust design before promotion.
 
 ## Lunar mass-driver packet targeting
 

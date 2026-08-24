@@ -1,5 +1,20 @@
 # Lunar tether capture/release orbit-search rework
 
+> **Branch status:** This report preserves the conservative full-length passive
+> clearance screen for the earlier KAT/RGT orbit search. It is a comparison and
+> falsification artifact, not the governing far-side DARE operating baseline.
+> The current baseline separates a four-month retracted safe haven from locally
+> certified deployed operations; see
+> [`lunar_tether_operating_concept.md`](lunar_tether_operating_concept.md).
+>
+> The four-month finalist tables below preserve the earlier long-arm passive-
+> clearance validation. The current operational rescreen caps the arm at
+> 200 km, includes 5/10/20 km tips and 12--66-cycle high-apolune families, and
+> is coupled to lifecycle EMLEO in
+> [`emleo_tether_access_frontier.md`](emleo_tether_access_frontier.md). The
+> regenerated detailed CSV contains 366 rows; it must not be described by the
+> historical 206-row/finalist counts below.
+
 ## Outcome
 
 The old 144-cycle, 100 km-perilune / 73 km-tether concept is not safe as an
@@ -18,6 +33,34 @@ rows pass the same safety gate with bidirectional exchanges below 750 m/s.
 
 No validated finalist produces a bidirectional exchange below 300 m/s. The
 old 300 m/s terminal budget should therefore be rejected for this architecture.
+
+### Current short-arm operational rescreen
+
+At 500 t/y and 15 t/event, the lowest conditional solved-access/EMLEO row is
+the two-body `n30/hp100/tip5` seed: a 95 km arm, 100 × 14,748 km hub orbit,
+253 m/s ideal capture, 398 m/s solved terminal P95, and three paired sub-500
+m/s exchanges per lunar month. Its 47.8 m/s² endpoint acceleration and only
+602 t/y of ideal event capacity place it on two active constraints. Four-month
+GRGM1200B/DE440 propagation subsequently falsifies it: its hub intersects the
+Moon. The `n36/hp150/tip5` and `n48/hp100/tip10` alternatives also impact.
+
+The first surviving retracted-safe families are `n66`, `n72`, and `n73`.
+After filtering their four-month opportunities for at least 5 km local tip
+clearance, their 95/195/195 km arms retain 6/7/7 sub-500 m/s exchanges. At
+15 t/event that is approximately 301/351/351 t/y, below the 500 t/y target.
+The `n72/hp200/tip5` row is the present sub-500 carry-forward because its
+195 km arm has 115 km of retracted clearance margin and needs approximately
+21.4 t per successful exchange to close 500 t/y.
+
+The user-permitted shorter-arm check uses 140 km arms on the `n72/n73` family.
+The selected windows remain about 35 km above the reference sphere and each row
+retains four sub-500 and 25 sub-750 m/s exchanges over four months. Shortening
+the arm therefore improves the deployment geometry but reduces strict
+sub-500 throughput to about 200 t/y at 15 t/event; it would require roughly
+37.4 t/event, multiple tethers, or acceptance of the higher terminal-Δv class.
+All surviving cases assume retraction outside certified windows. Flexible
+dynamics, retrieval time, local terrain, and both severance trajectories remain
+hard gates.
 
 ## Model of the decision
 
@@ -138,9 +181,11 @@ must remain separate inputs in the lifecycle model.
   194–474 m/s (the uncorrected published-inclination control is 344 m/s).
   Their four-month event totals may benefit from non-repeat ground-track drift
   and must not yet be annualized.
-- **Comparison alternatives:** 30/60/90/120/160 km nominal tip altitudes,
-  multiple literature/diagnostic inclinations, and 300/500/750 m/s service caps
-  are preserved in the CSV outputs.
+- **Comparison alternatives:** the current CSV includes 5/10/20/30/60/90/120/
+  160 km nominal tip altitudes, 12--328 cycles/month, multiple literature and
+  diagnostic inclinations, a 200 km operational arm cap, and 300/500/750 m/s
+  service caps. The historical four-month validation files retain longer-arm
+  falsification controls.
 - **Omission check:** lowering the resonance from n240 to n228 increased
   clearance but reduced sub-500 m/s cadence; raising it to n264 shortened the
   tether but also reduced cadence.

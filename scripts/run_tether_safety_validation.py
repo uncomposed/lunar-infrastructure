@@ -94,7 +94,9 @@ def write_csv(path: Path, rows: list[dict[str, object]]) -> None:
     if not rows:
         return
     with path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(
+            handle, fieldnames=list(rows[0]), lineterminator="\n"
+        )
         writer.writeheader()
         writer.writerows(rows)
 
@@ -102,7 +104,13 @@ def write_csv(path: Path, rows: list[dict[str, object]]) -> None:
 def main() -> None:
     args = parse_args()
     results_dir = REPO_ROOT / "results"
-    designs = read_designs(results_dir / "tether_access_detailed_candidates.csv")
+    # Explicit validation may request a coarse-grid row that was not selected
+    # by the detailed shortlist. The design state is complete in the coarse
+    # CSV; detailed access is recomputed below in the perturbed propagation.
+    designs = read_designs(results_dir / "tether_access_all_candidates.csv")
+    designs.update(
+        read_designs(results_dir / "tether_access_detailed_candidates.csv")
+    )
     wanted = tuple(args.candidate or DEFAULT_IDS)
     missing = set(wanted) - set(designs)
     if missing:
@@ -231,6 +239,22 @@ def main() -> None:
         ]
         service = [value for value in paired if value <= 500.0]
         sub750 = [value for value in paired if value <= 750.0]
+        locally_clear_windows = [
+            window
+            for window in windows
+            if window.tip_altitude_km >= config.MIN_RELEASE_ALTITUDE_KM
+        ]
+        locally_clear_paired = [
+            window.bidirectional_delta_v_m_s
+            for window in locally_clear_windows
+            if window.release.feasible and window.capture.feasible
+        ]
+        locally_clear_service = [
+            value for value in locally_clear_paired if value <= 500.0
+        ]
+        locally_clear_sub750 = [
+            value for value in locally_clear_paired if value <= 750.0
+        ]
         legacy_deployed_safety_pass = (
             trajectory.integration_success
             and not trajectory.impacted
@@ -310,6 +334,11 @@ def main() -> None:
                 "bidirectional_exchanges_under_300_m_s": sum(value <= 300.0 for value in paired),
                 "bidirectional_exchanges_under_500_m_s": len(service),
                 "bidirectional_exchanges_under_750_m_s": sum(value <= 750.0 for value in paired),
+                "minimum_selected_tip_altitude_km": config.MIN_RELEASE_ALTITUDE_KM,
+                "locally_clear_bidirectional_exchanges_under_500_m_s": len(locally_clear_service),
+                "locally_clear_bidirectional_exchanges_under_750_m_s": len(locally_clear_sub750),
+                "locally_clear_service_delta_v_p50_m_s": percentile(locally_clear_service, 0.50),
+                "locally_clear_service_delta_v_p95_m_s": percentile(locally_clear_service, 0.95),
                 "service_delta_v_p50_m_s": percentile(service, 0.50),
                 "service_delta_v_p95_m_s": percentile(service, 0.95),
                 "sub750_terminal_delta_v_p50_m_s": percentile(sub750, 0.50),

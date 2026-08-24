@@ -28,8 +28,12 @@ SITE_CORRIDOR_RADIUS_KM = 250.0
 # Tether-return screening assumptions. The tip is modeled below the hub at
 # perilune and moving retrograde. Structural taper and libration are deferred.
 RETURN_TERMINAL_DV_LIMIT_M_S = 300.0
-MIN_RELEASE_ALTITUDE_KM = 10.0
+MIN_RELEASE_ALTITUDE_KM = 5.0
+# Legacy coarse catalog range, retained so old comparison branches reproduce.
 MAX_TETHER_LENGTH_KM = 1500.0
+# Governing arm-length cap for new operational architecture searches. Shorter
+# arms are preferred when they reduce lifecycle EMLEO and close loads/access.
+MAX_OPERATIONAL_TETHER_ARM_KM = 200.0
 MAX_TETHER_TIP_SPEED_KM_S = 3.0
 MAX_TETHER_TIP_ACCEL_M_S2 = 50.0
 TETHER_LENGTH_STEP_KM = 1.0

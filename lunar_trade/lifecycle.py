@@ -6,7 +6,9 @@ keeps three different mechanisms separate:
 
 * lunar oxygen displaces imported oxidizer and every upstream tonne required
   to move that oxidizer;
-* a lunar tether displaces propulsive capture/descent for inbound hardware;
+* a lunar tether displaces propulsive descent for inbound hardware and only
+  receives lunar-capture credit when a solved capture-assist interface is
+  supplied explicitly;
 * an Earth-orbit tether displaces the chemical TLI stage.
 
 The primary boundary is Earth-origin mass delivered to a 400 km reference LEO.
@@ -90,6 +92,10 @@ class LifecycleAssumptions:
     tli_stage_dry_mass_per_propellant_mass: float = 0.08
     lunar_capture_stage_dry_mass_per_propellant_mass: float = 0.10
     earth_handoff_stage_dry_mass_per_propellant_mass: float = 0.08
+    # None charges the network architecture's ordinary lunar-insertion burn.
+    # A candidate tether orbit may override that burn with its solved capture
+    # requirement; zero is reserved for an explicitly solved direct catch.
+    lunar_tether_capture_dv_m_s: float | None = None
     lunar_tether_tip_speed_km_s: float = 1.8926272233901218
     lunar_tether_spin_recovery_efficiency: float = 0.80
     target_payback_years: float = 3.0
@@ -177,6 +183,7 @@ class LifecycleAssumptions:
             self.lunar_oxygen_specific_output_t_per_t_system_year,
             self.available_lunar_tether_counterflow_t_per_year,
             self.available_earth_tether_recharge_launch_t_per_year,
+            self.lunar_tether_capture_dv_m_s,
         )
         if any(value is not None and value < 0.0 for value in optional_nonnegative):
             raise ValueError("Optional lifecycle capacities cannot be negative")
@@ -566,6 +573,7 @@ def screen_earth_launch_burden(
     *,
     avoids_tli_burn: bool = False,
     avoids_lunar_capture_burn: bool = False,
+    lunar_capture_dv_m_s: float | None = None,
     lunar_interface_earth_oxidizer_t: float = 0.0,
     lunar_interface_earth_fuel_t: float = 0.0,
     earth_orbit_oxidizer_source: str = "earth",
@@ -585,6 +593,12 @@ def screen_earth_launch_burden(
     burns = _burns(architecture)
     if lunar_interface_payload_t < 0.0:
         raise ValueError("Lunar-interface payload cannot be negative")
+    if lunar_capture_dv_m_s is not None and lunar_capture_dv_m_s < 0.0:
+        raise ValueError("Lunar capture delta-v cannot be negative")
+    if avoids_lunar_capture_burn and lunar_capture_dv_m_s is not None:
+        raise ValueError(
+            "Specify either an avoided capture burn or an explicit capture delta-v"
+        )
     if earth_orbit_oxidizer_source not in {"earth", "lunar"}:
         raise ValueError("Earth-orbit oxidizer source must be earth or lunar")
     if (
@@ -602,7 +616,11 @@ def screen_earth_launch_burden(
     else:
         capture_dry_t, capture_propellant_t, tli_delivered_t = _chemical_stage(
             lunar_interface_payload_t,
-            burns.lunar_insertion_dv_m_s,
+            (
+                burns.lunar_insertion_dv_m_s
+                if lunar_capture_dv_m_s is None
+                else lunar_capture_dv_m_s
+            ),
             scenario.shuttle_isp_s,
             assumptions.lunar_capture_stage_dry_mass_per_propellant_mass,
         )
@@ -1263,7 +1281,7 @@ def _initial_surface_plant_interface_mass(
     delivery_hardware_t = max(
         0.0, row.earth_dry_hardware_flow_t_per_year - annual_tether_replacement_t
     )
-    return plant_t + delivery_hardware_t + row.earth_propellant_t_per_year, True
+    return plant_t + delivery_hardware_t + row.earth_propellant_t_per_year, False
 
 
 def screen_lunar_oxygen_depot_delivery(
@@ -1535,12 +1553,18 @@ def screen_end_to_end_architectures(
             )
             carrier_ratio = assumptions.earth_tether_tli_stack_mass_per_useful_cargo
 
+        tether_capture_dv_m_s = (
+            assumptions.lunar_tether_capture_dv_m_s
+            if uses_lunar_tether
+            else None
+        )
+
         annual = screen_earth_launch_burden(
             lunar_interface_t * carrier_ratio,
             architecture,
             scenario,
             avoids_tli_burn=uses_earth_tether,
-            avoids_lunar_capture_burn=uses_lunar_tether,
+            lunar_capture_dv_m_s=tether_capture_dv_m_s,
             lunar_interface_earth_oxidizer_t=row.earth_oxidizer_t_per_year,
             lunar_interface_earth_fuel_t=row.earth_fuel_t_per_year,
             earth_orbit_oxidizer_source=(
@@ -1605,6 +1629,7 @@ def screen_end_to_end_architectures(
                 orbital_tether_t,
                 architecture,
                 scenario,
+                lunar_capture_dv_m_s=tether_capture_dv_m_s,
                 assumptions=assumptions,
             )
             initial_wet_t += initial_burden.earth_surface_wet_mass_t
@@ -1624,6 +1649,7 @@ def screen_end_to_end_architectures(
                 receiver_interface_t,
                 architecture,
                 scenario,
+                lunar_capture_dv_m_s=tether_capture_dv_m_s,
                 assumptions=assumptions,
             )
             initial_wet_t += receiver_burden.earth_surface_wet_mass_t
@@ -1638,6 +1664,11 @@ def screen_end_to_end_architectures(
                 architecture,
                 scenario,
                 avoids_lunar_capture_burn=plant_avoids_capture,
+                lunar_capture_dv_m_s=(
+                    tether_capture_dv_m_s
+                    if uses_lunar_tether and not plant_avoids_capture
+                    else None
+                ),
                 assumptions=assumptions,
             )
             initial_wet_t += plant_burden.earth_surface_wet_mass_t
@@ -1681,6 +1712,15 @@ def screen_end_to_end_architectures(
             f"{row.deliveries_per_year:.1f} lunar deliveries/y",
             f"{row.installed_vehicle_count} lunar transport unit(s)",
         ]
+        if uses_lunar_tether:
+            notes.append(
+                "lunar capture charged at "
+                + (
+                    f"{tether_capture_dv_m_s:.1f} m/s candidate interface"
+                    if tether_capture_dv_m_s is not None
+                    else "the network insertion burn"
+                )
+            )
         if earth_tether_row:
             notes.append(
                 f"{earth_tether_row.throw_events_per_year:.1f}/{earth_tether_row.maximum_throw_events_per_year:.1f} Earth-tether throws/y"
