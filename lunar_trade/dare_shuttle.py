@@ -1,9 +1,12 @@
-"""Two-body screen for asymmetric DARE tether ports and shuttle contingencies.
+"""Analytic screens for asymmetric DARE tether ports and shuttle operations.
 
-This module is deliberately a kinematic and signed-ledger model.  It does not
-claim that the published DARE orbit has been reproduced, that an Earth-Moon
-transfer asymptote can meet the port in three dimensions, or that a flexible
-tether can capture the shuttle.  Those remain promotion gates.
+The port geometry and signed traffic ledger are physics calculations.  The
+coupled ballast, reel, power, thermal, and schedule closure below is a declared
+parametric architecture screen: its component-specific masses are assumptions,
+not qualified hardware estimates.  This module does not claim that the
+published DARE orbit has been reproduced, that an Earth-Moon transfer asymptote
+can meet the port in three dimensions, or that a flexible tether can capture
+the shuttle.  Those remain promotion gates.
 """
 
 from __future__ import annotations
@@ -130,6 +133,143 @@ class PartialRetractionRequirement:
     deployed_upper_arm_km: float
     lower_retraction_stroke_km: float
     upper_retraction_stroke_km: float
+    interpretation: str
+
+
+@dataclass(frozen=True)
+class BalanceStrategy:
+    """Allocation of quasi-static first-moment correction between two actuators."""
+
+    strategy_id: str
+    reel_moment_share_fraction: float
+    ballast_travel_limit_km: float
+    description: str
+
+
+@dataclass(frozen=True)
+class CoupledTradeAssumptions:
+    """Explicit provisional coefficients used only by the architecture screen."""
+
+    ballast_carrier_fraction: float = 0.15
+    rail_linear_mass_t_per_km: float = 0.05
+    reel_fixed_mass_t: float = 4.0
+    reel_mass_per_root_load_t_per_mn: float = 1.25
+    reel_mass_per_line_capacity_t_per_km: float = 0.20
+    rotating_installation_allowance_fraction: float = 0.15
+    energy_conversion_efficiency: float = 0.90
+    useful_electric_fraction: float = 0.75
+    net_radiator_rejection_w_per_m2: float = 500.0
+    radiator_areal_density_kg_per_m2: float = 5.0
+    power_conversion_specific_mass_kg_per_kw: float = 5.0
+    event_energy_buffer_fraction: float = 0.05
+    event_buffer_specific_energy_kwh_per_kg: float = 0.10
+    fixed_power_system_mass_t: float = 5.0
+    events_per_usable_pass: int = 1
+    capture_peak_to_average_force: float = 2.0
+
+
+@dataclass(frozen=True)
+class BalanceMassClosure:
+    """Converged preliminary rotating-mass closure for one balance strategy."""
+
+    strategy_id: str
+    reel_moment_share_fraction: float
+    ballast_travel_limit_km: float
+    maximum_raw_first_moment_t_km: float
+    static_loaded_trim_ballast_t: float
+    incremental_mobile_ballast_t: float
+    ballast_carrier_mass_t: float
+    ballast_support_fiber_mass_t: float
+    carriage_rail_mass_t: float
+    reel_and_brake_mass_t: float
+    rotating_installation_allowance_t: float
+    added_rotating_capital_mass_t: float
+    equivalent_balance_node_shift_km: float
+    differential_line_travel_km: float
+    partial_safety_retraction_stroke_km: float
+    design_root_load_screen_mn: float
+    resident_rotating_capital_mass_t: float
+    loaded_reference_rotating_mass_t: float
+    convergence_iterations: int
+    interpretation: str
+
+
+@dataclass(frozen=True)
+class BalanceStateEnvelope:
+    """Quasi-static balance allocation for one operational or failure state."""
+
+    strategy_id: str
+    sequence: int
+    state_id: str
+    state_class: str
+    upper_exchange_mass_t: float
+    upper_exchange_position_km: float
+    lower_exchange_mass_t: float
+    lower_exchange_position_km: float
+    raw_first_moment_t_km: float
+    state_rotating_mass_t: float
+    uncorrected_com_offset_km: float
+    reel_correction_t_km: float
+    equivalent_balance_node_shift_km: float
+    ballast_correction_t_km: float
+    commanded_ballast_position_km: float
+    corrected_first_moment_residual_t_km: float
+    dynamic_boundary: str
+
+
+@dataclass(frozen=True)
+class CoupledArchitectureTrade:
+    """Balance, power, thermal, schedule, and mass result for one trade cell."""
+
+    balance_strategy: str
+    cadence_label: str
+    selected_reset_interval_days: float
+    scheduled_capture_interval_days: float
+    schedule_limiter: str
+    distinct_event_slots_per_cycle: int
+    event_slot_utilization_fraction: float
+    annual_capture_cycles: float
+    annual_upper_capture_mass_t: float
+    annual_surface_pickup_mass_t: float
+    installed_mechanical_reset_power_mw: float
+    actual_average_mechanical_throughput_mw: float
+    recovered_electrical_power_mw: float
+    useful_electrical_power_mw: float
+    rejected_heat_mw: float
+    radiator_area_m2: float
+    event_energy_buffer_mwh: float
+    power_conversion_mass_t: float
+    radiator_mass_t: float
+    energy_buffer_mass_t: float
+    central_power_system_mass_t: float
+    incremental_mobile_ballast_t: float
+    equivalent_balance_node_shift_km: float
+    differential_line_travel_km: float
+    resident_rotating_capital_mass_t: float
+    loaded_reference_rotating_mass_t: float
+    capital_mass_proxy_excluding_depot_t: float
+    design_root_load_screen_mn: float
+    convergence_iterations: int
+    interpretation: str
+
+
+@dataclass(frozen=True)
+class CaptureLoadEnvelope:
+    """Energy-work arrest-load screen, not a flexible capture simulation."""
+
+    relative_speed_error_m_s: float
+    compliant_payout_stroke_m: float
+    capture_object_mass_t: float
+    average_arrest_acceleration_m_s2: float
+    average_arrest_force_kn: float
+    assumed_peak_arrest_force_kn: float
+    steady_centripetal_payload_force_kn: float
+    nominal_upper_root_load_mn: float
+    screened_peak_upper_root_load_mn: float
+    equivalent_global_root_load_factor: float
+    conservative_global_design_factor: float
+    conservative_global_fiber_mass_t: float
+    conservative_loaded_rotor_mass_t: float
     interpretation: str
 
 
@@ -622,6 +762,627 @@ def partial_retraction_requirement(
             "floor; dynamics, balance, power, braking, and four-month propagation open"
         ),
     )
+
+
+def default_balance_strategies() -> tuple[BalanceStrategy, ...]:
+    """Return the declared reel/ballast allocation points for the 3x3 trade."""
+
+    return (
+        BalanceStrategy(
+            strategy_id="reel_dominant",
+            reel_moment_share_fraction=0.80,
+            ballast_travel_limit_km=10.0,
+            description=(
+                "allocate most quasi-static first-moment correction to differential "
+                "reeling and retain shorter-travel mobile ballast for trim"
+            ),
+        ),
+        BalanceStrategy(
+            strategy_id="hybrid_reel_ballast",
+            reel_moment_share_fraction=0.50,
+            ballast_travel_limit_km=15.0,
+            description=(
+                "split quasi-static first-moment correction evenly between the "
+                "balance node and a mobile ballast carriage"
+            ),
+        ),
+        BalanceStrategy(
+            strategy_id="ballast_dominant",
+            reel_moment_share_fraction=0.20,
+            ballast_travel_limit_km=20.0,
+            description=(
+                "minimize operational balance-node travel at the cost of a larger "
+                "long-travel mobile ballast and its supporting tether capacity"
+            ),
+        ),
+    )
+
+
+def _coupled_balance_state_definitions(
+    geometry: DarePortGeometry,
+    closure: ModularCycleClosure,
+) -> tuple[tuple[int, str, str, float, float, float, float, str], ...]:
+    """Return quasi-static exchange-object states relative to the loaded reference.
+
+    The structural reference contains a 40 t upper object and a 10 t lower
+    exchanged packet.  The permanent 10% tether-side interfaces and the 14.22 t
+    loaded-state trim remain in resident rotor mass.  This function removes or
+    moves only the exchange objects, preventing transient cargo from being
+    counted as capital mass.
+    """
+
+    upper_mass = closure.upper_capture_mass_t
+    upper_radius = geometry.upper_capture_arm_km
+    lower_mass = closure.surface_pickup_mass_per_event_t
+    lower_radius = -geometry.lower_arm_km
+    return (
+        (0, "ready_unloaded_catch_geometry", "nominal", 0.0, 0.0, 0.0, 0.0,
+         "both exchange objects absent; quasi-static balance solve"),
+        (1, "clean_miss", "accepted_loss", 0.0, 0.0, 0.0, 0.0,
+         "same balance state as ready; no reset events authorized"),
+        (2, "soft_capture_half_load_screen", "capture_screen", 0.5 * upper_mass,
+         upper_radius, 0.0, 0.0,
+         "half-load state is a control envelope, not a compliant-lanyard solution"),
+        (3, "partial_capture_full_load_screen", "failure", upper_mass,
+         upper_radius, 0.0, 0.0,
+         "quasi-static first moment only; flexible rebound and shock remain open"),
+        (4, "hard_capture_loaded_geometry", "nominal", upper_mass,
+         upper_radius, 0.0, 0.0,
+         "upper object hard-latched while the lower exchange packet is absent"),
+        (5, "carriage_midpoint_jam", "failure", upper_mass,
+         0.5 * upper_radius, 0.0, 0.0,
+         "full upper object stopped halfway to the hub"),
+        (6, "hub_unload_rotor_restored", "nominal", 0.0, 0.0, 0.0, 0.0,
+         "upper object transferred across the rotating-system boundary"),
+        (7, "lower_pickup_1_at_tip", "nominal", 0.0, 0.0, lower_mass,
+         lower_radius, "first lower packet at maximum radius"),
+        (8, "lower_pickup_2_at_tip", "nominal", 0.0, 0.0, lower_mass,
+         lower_radius, "second lower packet; first packet already at the hub"),
+        (9, "energy_reset_complete", "nominal", 0.0, 0.0, 0.0, 0.0,
+         "exchange objects absent and rotor restored for the next cycle"),
+    )
+
+
+def _exchange_first_moment_t_km(
+    geometry: DarePortGeometry,
+    closure: ModularCycleClosure,
+    upper_mass_t: float,
+    upper_position_km: float,
+    lower_mass_t: float,
+    lower_position_km: float,
+) -> float:
+    """Return first-moment change from the simultaneous loaded design reference."""
+
+    reference_moment = (
+        closure.upper_capture_mass_t * geometry.upper_capture_arm_km
+        - closure.lower_event_handled_mass_limit_t * geometry.lower_arm_km
+    )
+    state_moment = (
+        upper_mass_t * upper_position_km
+        + lower_mass_t * lower_position_km
+    )
+    return state_moment - reference_moment
+
+
+def _balance_mass_closure(
+    strategy: BalanceStrategy,
+    geometry: DarePortGeometry,
+    closure: ModularCycleClosure,
+    structure: TetherStructure,
+    retraction: PartialRetractionRequirement,
+    assumptions: CoupledTradeAssumptions,
+) -> BalanceMassClosure:
+    """Iterate reel mass and balance-node shift to a self-consistent mass proxy."""
+
+    if not 0.0 <= strategy.reel_moment_share_fraction <= 1.0:
+        raise ValueError("Reel moment share must lie between zero and one")
+    if not 0.0 < strategy.ballast_travel_limit_km <= min(
+        geometry.upper_capture_arm_km, geometry.lower_arm_km
+    ):
+        raise ValueError("Ballast travel must fit on both deployed arms")
+
+    states = _coupled_balance_state_definitions(geometry, closure)
+    raw_moments = [
+        _exchange_first_moment_t_km(
+            geometry, closure, upper_mass, upper_position,
+            lower_mass, lower_position,
+        )
+        for (
+            _, _, _, upper_mass, upper_position, lower_mass, lower_position, _
+        ) in states
+    ]
+    maximum_moment = max(abs(value) for value in raw_moments)
+    ballast_share = 1.0 - strategy.reel_moment_share_fraction
+    mobile_ballast = (
+        ballast_share * maximum_moment / strategy.ballast_travel_limit_km
+    )
+    carrier_mass = assumptions.ballast_carrier_fraction * mobile_ballast
+    spin_rate = 2.0 * math.pi / geometry.spin_period_seconds
+    characteristic_velocity_m_s = 1000.0 * structure.characteristic_velocity_km_s
+    _, ballast_fiber_ratio, _, ballast_root_force_n = _moravec_arm_properties(
+        strategy.ballast_travel_limit_km,
+        spin_rate,
+        mobile_ballast,
+        characteristic_velocity_m_s,
+    )
+    ballast_support_fiber = 2.0 * ballast_fiber_ratio * mobile_ballast
+    rail_mass = (
+        assumptions.rail_linear_mass_t_per_km * geometry.total_working_span_km
+    )
+    rail_density_kg_per_m = assumptions.rail_linear_mass_t_per_km
+    rail_root_force_n = (
+        rail_density_kg_per_m
+        * spin_rate**2
+        * (1000.0 * geometry.lower_arm_km) ** 2
+        / 2.0
+    )
+    design_root_load_mn = (
+        max(
+            structure.upper_nominal_root_tension_mn,
+            structure.lower_nominal_root_tension_mn,
+        )
+        + ballast_root_force_n / 1e6
+        + rail_root_force_n / 1e6
+    )
+    base_loaded_mass = structure.total_rotating_mass_excluding_hub_t
+    exchange_design_mass = (
+        closure.upper_capture_mass_t
+        + closure.lower_event_handled_mass_limit_t
+    )
+    base_resident_mass = base_loaded_mass - exchange_design_mass
+    reel_mass = assumptions.reel_fixed_mass_t
+    loaded_mass = base_loaded_mass
+    maximum_shift = 0.0
+    differential_line_travel = 0.0
+    installation_allowance = 0.0
+
+    for iteration in range(1, 101):
+        installation_allowance = assumptions.rotating_installation_allowance_fraction * (
+            mobile_ballast + carrier_mass + rail_mass + reel_mass
+        )
+        added_rotating_mass = (
+            mobile_ballast
+            + carrier_mass
+            + ballast_support_fiber
+            + rail_mass
+            + reel_mass
+            + installation_allowance
+        )
+        new_loaded_mass = base_loaded_mass + added_rotating_mass
+        resident_mass = base_resident_mass + added_rotating_mass
+        maximum_shift = 0.0
+        for (
+            _, _, _, upper_mass, upper_position, lower_mass, lower_position, _
+        ) in states:
+            raw_moment = _exchange_first_moment_t_km(
+                geometry,
+                closure,
+                upper_mass,
+                upper_position,
+                lower_mass,
+                lower_position,
+            )
+            state_mass = resident_mass + upper_mass + lower_mass
+            maximum_shift = max(
+                maximum_shift,
+                abs(strategy.reel_moment_share_fraction * raw_moment) / state_mass,
+            )
+        differential_line_travel = 2.0 * maximum_shift
+        line_capacity = (
+            differential_line_travel
+            + retraction.lower_retraction_stroke_km
+            + retraction.upper_retraction_stroke_km
+        )
+        new_reel_mass = (
+            assumptions.reel_fixed_mass_t
+            + assumptions.reel_mass_per_root_load_t_per_mn
+            * 2.0
+            * design_root_load_mn
+            + assumptions.reel_mass_per_line_capacity_t_per_km
+            * line_capacity
+        )
+        if (
+            abs(new_loaded_mass - loaded_mass) < 1e-6
+            and abs(new_reel_mass - reel_mass) < 1e-6
+        ):
+            reel_mass = new_reel_mass
+            loaded_mass = new_loaded_mass
+            break
+        reel_mass = new_reel_mass
+        loaded_mass = new_loaded_mass
+    else:
+        raise RuntimeError("Balance mass closure failed to converge")
+
+    installation_allowance = assumptions.rotating_installation_allowance_fraction * (
+        mobile_ballast + carrier_mass + rail_mass + reel_mass
+    )
+    added_rotating_mass = (
+        mobile_ballast
+        + carrier_mass
+        + ballast_support_fiber
+        + rail_mass
+        + reel_mass
+        + installation_allowance
+    )
+    loaded_mass = base_loaded_mass + added_rotating_mass
+    resident_mass = base_resident_mass + added_rotating_mass
+    return BalanceMassClosure(
+        strategy_id=strategy.strategy_id,
+        reel_moment_share_fraction=strategy.reel_moment_share_fraction,
+        ballast_travel_limit_km=strategy.ballast_travel_limit_km,
+        maximum_raw_first_moment_t_km=maximum_moment,
+        static_loaded_trim_ballast_t=(
+            structure.upper_lunar_balance_mass_t
+            + structure.lower_lunar_balance_mass_t
+        ),
+        incremental_mobile_ballast_t=mobile_ballast,
+        ballast_carrier_mass_t=carrier_mass,
+        ballast_support_fiber_mass_t=ballast_support_fiber,
+        carriage_rail_mass_t=rail_mass,
+        reel_and_brake_mass_t=reel_mass,
+        rotating_installation_allowance_t=installation_allowance,
+        added_rotating_capital_mass_t=added_rotating_mass,
+        equivalent_balance_node_shift_km=maximum_shift,
+        differential_line_travel_km=differential_line_travel,
+        partial_safety_retraction_stroke_km=(
+            retraction.lower_retraction_stroke_km
+            + retraction.upper_retraction_stroke_km
+        ),
+        design_root_load_screen_mn=design_root_load_mn,
+        resident_rotating_capital_mass_t=resident_mass,
+        loaded_reference_rotating_mass_t=loaded_mass,
+        convergence_iterations=iteration,
+        interpretation=(
+            "parametric mass closure; exchanged 40 t upper and 10 t lower design "
+            "objects are excluded from resident capital mass; reel and rail mass "
+            "coefficients are declared assumptions, not vendor estimates"
+        ),
+    )
+
+
+def balance_state_envelopes(
+    geometry: DarePortGeometry | None = None,
+    *,
+    closure: ModularCycleClosure | None = None,
+    structure: TetherStructure | None = None,
+    strategies: tuple[BalanceStrategy, ...] | None = None,
+    assumptions: CoupledTradeAssumptions | None = None,
+) -> tuple[BalanceStateEnvelope, ...]:
+    """Allocate quasi-static state corrections to reel motion and mobile ballast."""
+
+    geometry = geometry or evaluate_dare_ports()
+    closure = closure or modular_cycle_surface_reset(geometry)
+    structure = structure or evaluate_tether_structure(geometry)
+    strategies = strategies or default_balance_strategies()
+    assumptions = assumptions or CoupledTradeAssumptions()
+    retraction = partial_retraction_requirement(geometry)
+    states = _coupled_balance_state_definitions(geometry, closure)
+    rows: list[BalanceStateEnvelope] = []
+    for strategy in strategies:
+        mass_closure = _balance_mass_closure(
+            strategy, geometry, closure, structure, retraction, assumptions
+        )
+        for (
+            sequence,
+            state_id,
+            state_class,
+            upper_mass,
+            upper_position,
+            lower_mass,
+            lower_position,
+            dynamic_boundary,
+        ) in states:
+            raw_moment = _exchange_first_moment_t_km(
+                geometry,
+                closure,
+                upper_mass,
+                upper_position,
+                lower_mass,
+                lower_position,
+            )
+            state_mass = (
+                mass_closure.resident_rotating_capital_mass_t
+                + upper_mass
+                + lower_mass
+            )
+            needed_correction = -raw_moment
+            reel_correction = (
+                strategy.reel_moment_share_fraction * needed_correction
+            )
+            ballast_correction = needed_correction - reel_correction
+            ballast_position = (
+                ballast_correction / mass_closure.incremental_mobile_ballast_t
+                if mass_closure.incremental_mobile_ballast_t > 0.0
+                else 0.0
+            )
+            node_shift = reel_correction / state_mass
+            residual = raw_moment + reel_correction + ballast_correction
+            rows.append(
+                BalanceStateEnvelope(
+                    strategy_id=strategy.strategy_id,
+                    sequence=sequence,
+                    state_id=state_id,
+                    state_class=state_class,
+                    upper_exchange_mass_t=upper_mass,
+                    upper_exchange_position_km=upper_position,
+                    lower_exchange_mass_t=lower_mass,
+                    lower_exchange_position_km=lower_position,
+                    raw_first_moment_t_km=raw_moment,
+                    state_rotating_mass_t=state_mass,
+                    uncorrected_com_offset_km=raw_moment / state_mass,
+                    reel_correction_t_km=reel_correction,
+                    equivalent_balance_node_shift_km=node_shift,
+                    ballast_correction_t_km=ballast_correction,
+                    commanded_ballast_position_km=ballast_position,
+                    corrected_first_moment_residual_t_km=residual,
+                    dynamic_boundary=dynamic_boundary,
+                )
+            )
+    return tuple(rows)
+
+
+def coupled_architecture_trade(
+    geometry: DarePortGeometry | None = None,
+    *,
+    closure: ModularCycleClosure | None = None,
+    structure: TetherStructure | None = None,
+    strategies: tuple[BalanceStrategy, ...] | None = None,
+    cadence_cases: tuple[tuple[str, float], ...] | None = None,
+    assumptions: CoupledTradeAssumptions | None = None,
+) -> tuple[CoupledArchitectureTrade, ...]:
+    """Run the declared 3x3 balance/cadence architecture trade.
+
+    Event reset is allowed to overlap the conservative sequential event slots.
+    Actual ephemeris windows, inspection time, and flexible capture settling are
+    not solved; they can only reduce the reported throughput.
+    """
+
+    geometry = geometry or evaluate_dare_ports()
+    closure = closure or modular_cycle_surface_reset(geometry)
+    structure = structure or evaluate_tether_structure(geometry)
+    strategies = strategies or default_balance_strategies()
+    assumptions = assumptions or CoupledTradeAssumptions()
+    if cadence_cases is None:
+        cadence_cases = (
+            ("one_orbit", geometry.orbit_period_minutes / (24.0 * 60.0)),
+            ("daily", 1.0),
+            ("weekly", 7.0),
+        )
+    if (
+        assumptions.events_per_usable_pass < 1
+        or assumptions.energy_conversion_efficiency <= 0.0
+        or assumptions.energy_conversion_efficiency > 1.0
+        or assumptions.useful_electric_fraction < 0.0
+        or assumptions.useful_electric_fraction > 1.0
+        or assumptions.net_radiator_rejection_w_per_m2 <= 0.0
+        or assumptions.event_buffer_specific_energy_kwh_per_kg <= 0.0
+        or any(interval <= 0.0 for _, interval in cadence_cases)
+    ):
+        raise ValueError("Invalid coupled-trade assumption")
+
+    retraction = partial_retraction_requirement(geometry)
+    balance_closures = [
+        _balance_mass_closure(
+            strategy, geometry, closure, structure, retraction, assumptions
+        )
+        for strategy in strategies
+    ]
+    orbit_days = geometry.orbit_period_minutes / (24.0 * 60.0)
+    event_slots = 1 + closure.lower_pickup_events_per_upper_capture
+    event_passes = math.ceil(event_slots / assumptions.events_per_usable_pass)
+    minimum_event_interval_days = event_passes * orbit_days
+    available_event_slots_per_year = (
+        365.0 * assumptions.events_per_usable_pass / orbit_days
+    )
+    event_energy_mwh = closure.residual_energy_to_remove_gj / 3.6
+    buffer_energy_mwh = (
+        assumptions.event_energy_buffer_fraction * event_energy_mwh
+    )
+    buffer_mass_t = (
+        buffer_energy_mwh
+        / assumptions.event_buffer_specific_energy_kwh_per_kg
+    )
+    rows: list[CoupledArchitectureTrade] = []
+    for balance in balance_closures:
+        for cadence_label, selected_interval_days in cadence_cases:
+            scheduled_interval = max(
+                selected_interval_days, minimum_event_interval_days
+            )
+            schedule_limiter = (
+                "distinct_event_slots"
+                if minimum_event_interval_days > selected_interval_days
+                else "selected_reset_cadence"
+            )
+            installed_power_mw = (
+                1000.0
+                * closure.residual_energy_to_remove_gj
+                / (selected_interval_days * 86400.0)
+            )
+            actual_average_power_mw = (
+                1000.0
+                * closure.residual_energy_to_remove_gj
+                / (scheduled_interval * 86400.0)
+            )
+            recovered_electrical_mw = (
+                installed_power_mw * assumptions.energy_conversion_efficiency
+            )
+            useful_electrical_mw = (
+                recovered_electrical_mw * assumptions.useful_electric_fraction
+            )
+            rejected_heat_mw = installed_power_mw - useful_electrical_mw
+            radiator_area_m2 = (
+                rejected_heat_mw
+                * 1e6
+                / assumptions.net_radiator_rejection_w_per_m2
+            )
+            conversion_mass_t = (
+                installed_power_mw
+                * assumptions.power_conversion_specific_mass_kg_per_kw
+            )
+            radiator_mass_t = (
+                radiator_area_m2
+                * assumptions.radiator_areal_density_kg_per_m2
+                / 1000.0
+            )
+            central_power_mass = (
+                assumptions.fixed_power_system_mass_t
+                + conversion_mass_t
+                + radiator_mass_t
+                + buffer_mass_t
+            )
+            annual_cycles = 365.0 / scheduled_interval
+            event_utilization = (
+                annual_cycles * event_slots / available_event_slots_per_year
+            )
+            rows.append(
+                CoupledArchitectureTrade(
+                    balance_strategy=balance.strategy_id,
+                    cadence_label=cadence_label,
+                    selected_reset_interval_days=selected_interval_days,
+                    scheduled_capture_interval_days=scheduled_interval,
+                    schedule_limiter=schedule_limiter,
+                    distinct_event_slots_per_cycle=event_slots,
+                    event_slot_utilization_fraction=event_utilization,
+                    annual_capture_cycles=annual_cycles,
+                    annual_upper_capture_mass_t=(
+                        annual_cycles * closure.upper_capture_mass_t
+                    ),
+                    annual_surface_pickup_mass_t=(
+                        annual_cycles * closure.net_surface_pickup_mass_t
+                    ),
+                    installed_mechanical_reset_power_mw=installed_power_mw,
+                    actual_average_mechanical_throughput_mw=actual_average_power_mw,
+                    recovered_electrical_power_mw=recovered_electrical_mw,
+                    useful_electrical_power_mw=useful_electrical_mw,
+                    rejected_heat_mw=rejected_heat_mw,
+                    radiator_area_m2=radiator_area_m2,
+                    event_energy_buffer_mwh=buffer_energy_mwh,
+                    power_conversion_mass_t=conversion_mass_t,
+                    radiator_mass_t=radiator_mass_t,
+                    energy_buffer_mass_t=buffer_mass_t,
+                    central_power_system_mass_t=central_power_mass,
+                    incremental_mobile_ballast_t=(
+                        balance.incremental_mobile_ballast_t
+                    ),
+                    equivalent_balance_node_shift_km=(
+                        balance.equivalent_balance_node_shift_km
+                    ),
+                    differential_line_travel_km=(
+                        balance.differential_line_travel_km
+                    ),
+                    resident_rotating_capital_mass_t=(
+                        balance.resident_rotating_capital_mass_t
+                    ),
+                    loaded_reference_rotating_mass_t=(
+                        balance.loaded_reference_rotating_mass_t
+                    ),
+                    capital_mass_proxy_excluding_depot_t=(
+                        balance.resident_rotating_capital_mass_t
+                        + central_power_mass
+                    ),
+                    design_root_load_screen_mn=(
+                        balance.design_root_load_screen_mn
+                    ),
+                    convergence_iterations=balance.convergence_iterations,
+                    interpretation=(
+                        "requirement-driven parametric screen; power, radiator, rail, "
+                        "reel, and buffer specific masses are declared assumptions; "
+                        "depot, flexible capture, ephemeris windows, and qualification "
+                        "margins remain excluded"
+                    ),
+                )
+            )
+    return tuple(rows)
+
+
+def capture_load_envelope(
+    geometry: DarePortGeometry | None = None,
+    *,
+    structure: TetherStructure | None = None,
+    relative_speed_errors_m_s: tuple[float, ...] = (5.0, 25.0, 50.0),
+    compliant_payout_strokes_m: tuple[float, ...] = (100.0, 500.0),
+    capture_object_mass_t: float = 40.0,
+    assumptions: CoupledTradeAssumptions | None = None,
+) -> tuple[CaptureLoadEnvelope, ...]:
+    """Screen axial arrest force using work-energy over a compliant payout.
+
+    The assumed triangular force-displacement history sets peak force to the
+    declared multiple of average arrest force.  It excludes transverse modes,
+    grapple geometry, Coriolis coupling, latch rebound, and control delay.  The
+    globally scaled taper result is deliberately conservative and is used only
+    as a falsification bound.
+    """
+
+    geometry = geometry or evaluate_dare_ports()
+    structure = structure or evaluate_tether_structure(geometry)
+    assumptions = assumptions or CoupledTradeAssumptions()
+    if (
+        capture_object_mass_t <= 0.0
+        or assumptions.capture_peak_to_average_force < 1.0
+        or any(value <= 0.0 for value in relative_speed_errors_m_s)
+        or any(value <= 0.0 for value in compliant_payout_strokes_m)
+    ):
+        raise ValueError("Capture-load screen inputs must be positive")
+
+    steady_payload_force_kn = (
+        capture_object_mass_t * geometry.upper_capture_acceleration_m_s2
+    )
+    rows: list[CaptureLoadEnvelope] = []
+    for relative_speed in relative_speed_errors_m_s:
+        for payout in compliant_payout_strokes_m:
+            average_acceleration = relative_speed**2 / (2.0 * payout)
+            average_force_kn = capture_object_mass_t * average_acceleration
+            peak_force_kn = (
+                assumptions.capture_peak_to_average_force * average_force_kn
+            )
+            screened_root_load = (
+                structure.upper_nominal_root_tension_mn
+                + peak_force_kn / 1000.0
+            )
+            load_factor = (
+                screened_root_load / structure.upper_nominal_root_tension_mn
+            )
+            global_design_factor = structure.material_safety_factor * load_factor
+            conservative_structure = evaluate_tether_structure(
+                geometry,
+                shuttle_postburn_mass_t=capture_object_mass_t,
+                lower_terminal_handled_mass_t=10.0,
+                material_name=structure.material_name,
+                material_ultimate_strength_gpa=(
+                    structure.material_ultimate_strength_gpa
+                ),
+                material_density_kg_m3=structure.material_density_kg_m3,
+                material_safety_factor=global_design_factor,
+            )
+            rows.append(
+                CaptureLoadEnvelope(
+                    relative_speed_error_m_s=relative_speed,
+                    compliant_payout_stroke_m=payout,
+                    capture_object_mass_t=capture_object_mass_t,
+                    average_arrest_acceleration_m_s2=average_acceleration,
+                    average_arrest_force_kn=average_force_kn,
+                    assumed_peak_arrest_force_kn=peak_force_kn,
+                    steady_centripetal_payload_force_kn=steady_payload_force_kn,
+                    nominal_upper_root_load_mn=(
+                        structure.upper_nominal_root_tension_mn
+                    ),
+                    screened_peak_upper_root_load_mn=screened_root_load,
+                    equivalent_global_root_load_factor=load_factor,
+                    conservative_global_design_factor=global_design_factor,
+                    conservative_global_fiber_mass_t=(
+                        conservative_structure.total_tapered_fiber_mass_t
+                    ),
+                    conservative_loaded_rotor_mass_t=(
+                        conservative_structure.total_rotating_mass_excluding_hub_t
+                    ),
+                    interpretation=(
+                        "axis-aligned work-energy screen with triangular force "
+                        "history; global taper scaling is a conservative bound, "
+                        "not a flexible capture prediction"
+                    ),
+                )
+            )
+    return tuple(rows)
 
 
 def far_field_redirect_dv_m_s(

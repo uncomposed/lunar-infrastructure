@@ -15,6 +15,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from lunar_trade.dare_shuttle import (
+    CoupledTradeAssumptions,
+    balance_state_envelopes,
+    capture_load_envelope,
+    coupled_architecture_trade,
+    default_balance_strategies,
     evaluate_dare_ports,
     evaluate_tether_structure,
     far_field_redirect_dv_m_s,
@@ -46,6 +51,11 @@ BASE_ROUND_TRIP_DAYS = 19.0
 UPPER_PORT_EVENTS_PER_SHUTTLE_CYCLE = 1
 WINDOW_CONSTRAINED_ENDPOINTS = 1
 UNCREWED_CLEAN_MISS_POLICY = "accepted_loss_no_chemical_capture_contingency"
+COUPLED_TRADE_CADENCES = (
+    ("one_orbit", None),
+    ("daily", 1.0),
+    ("weekly", 7.0),
+)
 
 
 def _write_csv(path: Path, rows: list[dict[str, object]]) -> None:
@@ -134,6 +144,58 @@ def main() -> None:
         exchange_mass_t=MODULAR_UPPER_EVENT_MASS_T,
     )
     partial_retraction = partial_retraction_requirement(reference)
+    balance_strategies = default_balance_strategies()
+    coupled_assumptions = CoupledTradeAssumptions()
+    cadence_cases = tuple(
+        (
+            label,
+            reference.orbit_period_minutes / (24.0 * 60.0)
+            if interval is None
+            else interval,
+        )
+        for label, interval in COUPLED_TRADE_CADENCES
+    )
+    coupled_trade_rows = list(
+        coupled_architecture_trade(
+            reference,
+            closure=modular_closure,
+            structure=structural_reference,
+            strategies=balance_strategies,
+            cadence_cases=cadence_cases,
+            assumptions=coupled_assumptions,
+        )
+    )
+    balance_state_rows = list(
+        balance_state_envelopes(
+            reference,
+            closure=modular_closure,
+            structure=structural_reference,
+            strategies=balance_strategies,
+            assumptions=coupled_assumptions,
+        )
+    )
+    capture_load_rows = list(
+        capture_load_envelope(
+            reference,
+            structure=structural_reference,
+            capture_object_mass_t=MODULAR_UPPER_EVENT_MASS_T,
+            assumptions=coupled_assumptions,
+        )
+    )
+    balance_strategy_by_id = {
+        row.strategy_id: row for row in balance_strategies
+    }
+    daily_balance_rows = [
+        row for row in coupled_trade_rows if row.cadence_label == "daily"
+    ]
+    cadence_summary_rows = [
+        row
+        for row in coupled_trade_rows
+        if row.balance_strategy == "reel_dominant"
+    ]
+    maximum_balance_moment = max(
+        abs(row.raw_first_moment_t_km) for row in balance_state_rows
+    )
 
     _write_csv(
         RESULTS / "dare_shuttle_port_geometry.csv",
@@ -175,6 +237,18 @@ def main() -> None:
         RESULTS / "dare_tether_partial_retraction.csv",
         [asdict(partial_retraction)],
     )
+    _write_csv(
+        RESULTS / "dare_coupled_balance_power_trade.csv",
+        [asdict(row) for row in coupled_trade_rows],
+    )
+    _write_csv(
+        RESULTS / "dare_balance_state_envelope.csv",
+        [asdict(row) for row in balance_state_rows],
+    )
+    _write_csv(
+        RESULTS / "dare_capture_load_envelope.csv",
+        [asdict(row) for row in capture_load_rows],
+    )
 
     report = [
         "# DARE asymmetric-port reusable-shuttle architecture",
@@ -191,7 +265,7 @@ def main() -> None:
         "",
         "## First-order structural and mass requirement",
         "",
-        "The corrected structural reference assumes a 40 t all-up upper capture object, a 10 t lower terminal/hopper before its tether-side interface, grapple-and-carriage mass equal to 10% of handled mass at each end, and optimally tapered Spectra 2000. The former 100 t lower terminal was an unsupported conservative placeholder and is retained only as a sensitivity. The literature material anchor is 4.0 GPa ultimate strength, 970 kg/m3 density, and a 3.5 engineering safety factor. Lunar point ballast is added to the lighter arm until the full tapered-arm first moments balance.",
+        "The corrected structural reference assumes a 40 t all-up upper capture object, a 10 t lower exchanged packet/terminal before its tether-side interface, grapple-and-carriage mass equal to 10% of handled mass at each end, and optimally tapered Spectra 2000. The former 100 t lower terminal was an unsupported conservative placeholder and is retained only as a sensitivity. The literature material anchor is 4.0 GPa ultimate strength, 970 kg/m3 density, and a 3.5 engineering safety factor. Lunar point ballast is added to the lighter arm until the full tapered-arm first moments balance.",
         "",
         f"Under those assumptions, the two arms require {_f(structural_reference.total_tapered_fiber_mass_t, 0)} t of ideal tapered load-bearing fiber and the complete rotating assembly excluding the hub/depot is {_f(structural_reference.total_rotating_mass_excluding_hub_t, 0)} t. Each arm transmits {_f(structural_reference.upper_nominal_root_tension_mn, 1)} MN nominal steady root tension. At the derated fiber stress, that is equivalent to a {_f(structural_reference.upper_equivalent_solid_root_diameter_m, 3)} m solid circular fiber bundle at each root; a flight tether would instead be a much wider multiline, independently terminated damage-tolerant structure.",
         "",
@@ -211,7 +285,7 @@ def main() -> None:
             "",
             "The modular structural reference is the loaded 40 t state and needs about 14 t of lunar balance mass on the upper side. The pre-capture rotor is a distinct unloaded state. The leading transition follows Hoyt's moving-facility logic: a climbing hub and differential arm reel establish an unloaded catch geometry from the actual system center of mass, then contain the capture-induced COM/orbit step and reconfigure while the shuttle carriage moves inward. A movable ballast carriage is an alternate actuator. A same-mass dummy is not the baseline because it either creates a full double-load overlap or must be released on a separately certified trajectory.",
             "",
-            f"Applying the loaded geometry to an unloaded port without reconfiguration would shift the reported rotor-only center of mass about {_f(balance_transition.missing_exchange_mass_com_offset_km, 2)} km toward the lower side. Adding a second 40 t mass to a dummy-loaded station would shift it about {_f(balance_transition.double_supported_exchange_mass_com_offset_km, 2)} km toward the upper side. Those values exclude the unsized hub and expose the transition scale; they are not predicted climbing-hub strokes or flight excursions.",
+            f"Applying the loaded geometry while removing only the upper object and retaining the 10 t lower design object would shift the reported rotor-only center of mass about {_f(balance_transition.missing_exchange_mass_com_offset_km, 2)} km toward the lower side. Adding a second 40 t mass to a dummy-loaded station would shift it about {_f(balance_transition.double_supported_exchange_mass_com_offset_km, 2)} km toward the upper side. Those one-variable sensitivities exclude the unsized hub. The coupled sequential envelope below instead removes both exchange objects in the ready state, so its offsets are different; none of these values are predicted climbing-hub strokes or flight excursions.",
             "",
             "## Modular operational closure",
             "",
@@ -231,6 +305,49 @@ def main() -> None:
                 f"| {row.sequence} | `{row.state_id}` | {row.branch} | {_f(row.upper_object_retained_t, 1)} / {_f(row.upper_dummy_retained_t, 1)} t | {_f(row.maximum_upper_exchange_mass_supported_t, 1)} t | {_f(row.lower_event_mass_t, 2)} t | {_f(row.cumulative_surface_cargo_at_hub_t, 2)} t | {('dynamic solve' if row.cumulative_energy_in_tether_gj is None else f'{_f(row.cumulative_energy_in_tether_gj, 2)} GJ / {_f(row.cumulative_angular_momentum_t_km2_s or 0.0, 1)} t km2/s')} |"
                 for row in operational_states
             ],
+            "",
+            "## Coupled balance, power, and phasing closure",
+            "",
+            f"The new preliminary closure treats the 40 t upper object and 10 t lower design packet as exchanged mass rather than permanent capital. The 10% tether-side interfaces and {_f(structural_reference.upper_lunar_balance_mass_t + structural_reference.lower_lunar_balance_mass_t, 2)} t loaded-state static trim remain resident. Across ready, capture, carriage-jam, unload, and lower-pickup states, the largest uncorrected exchange-object first moment is {_f(maximum_balance_moment, 1)} t km. Each balance strategy cancels that moment algebraically; the result is a quasi-static actuator envelope, not a time-domain stability proof.",
+            "",
+            "The component-mass closure uses declared reference assumptions: 15% ballast-carrier mass, 0.05 t/km carriage-track mass, reel/brake mass proportional to two screened root loads and stored line, a 15% rotating installation allowance, 5 kg/kW power conversion, 500 W/m2 net radiator rejection, 5 kg/m2 radiators, and a 5% event-energy buffer at 0.10 kWh/kg. These coefficients are sensitivity inputs, not vendor performance claims.",
+            "",
+            "### Balance strategy result",
+            "",
+            "| Strategy | Reel moment share | Incremental mobile ballast | Maximum rotor-only equivalent balance-node shift | Differential line travel | Resident rotating capital | Loaded reference rotor | Root-load screen |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|",
+            *[
+                f"| `{row.balance_strategy}` | {_f(100.0 * balance_strategy_by_id[row.balance_strategy].reel_moment_share_fraction, 0)}% | {_f(row.incremental_mobile_ballast_t, 2)} t | {_f(row.equivalent_balance_node_shift_km, 2)} km | {_f(row.differential_line_travel_km, 2)} km | {_f(row.resident_rotating_capital_mass_t, 1)} t | {_f(row.loaded_reference_rotating_mass_t, 1)} t | {_f(row.design_root_load_screen_mn, 2)} MN |"
+                for row in daily_balance_rows
+            ],
+            "",
+            "`Resident rotating capital` excludes the transient 40 t upper object and 10 t lower design packet. `Loaded reference rotor` adds both objects back for comparison with the earlier 166 t loaded structural lower bound. Equivalent balance-node shifts use rotating mass only and exclude the unsized hub/depot. The mobile ballast is incremental to the static loaded-state trim; a later mechanism optimization may consolidate them, but this screen does not take that credit.",
+            "",
+            "### Power and conservative event phasing",
+            "",
+            f"Each capture cycle requires one upper event and {modular_closure.lower_pickup_events_per_upper_capture} lower events. The scheduler conservatively allows one certified event per usable DARE pass and permits energy conversion to overlap the event sequence. Consequently, the one-orbit reset plant cannot support one upper capture every orbit: three distinct event slots impose a minimum upper-capture spacing of {_f(3.0 * reference.orbit_period_minutes / 60.0, 2)} hours until multiple safe events per passage are demonstrated.",
+            "",
+            "| Selected reset cadence | Installed mechanical power | Scheduled capture interval | Limiter | Captures/year | Surface pickup/year | Rejected heat while active | Radiator area | Central power-system proxy |",
+            "|---|---:|---:|---|---:|---:|---:|---:|---:|",
+            *[
+                f"| `{row.cadence_label}` | {_f(row.installed_mechanical_reset_power_mw, 3)} MW | {_f(row.scheduled_capture_interval_days, 3)} d | `{row.schedule_limiter}` | {_f(row.annual_capture_cycles, 1)} | {_f(row.annual_surface_pickup_mass_t, 0)} t/y | {_f(row.rejected_heat_mw, 3)} MW | {_f(row.radiator_area_m2, 0)} m2 | {_f(row.central_power_system_mass_t, 1)} t |"
+                for row in cadence_summary_rows
+            ],
+            "",
+            f"Under the declared coefficients, the reel-dominant/daily cell has a {_f(next(row for row in daily_balance_rows if row.balance_strategy == 'reel_dominant').capital_mass_proxy_excluding_depot_t, 1)} t capital-mass proxy excluding the still-unsized depot, versus {_f(next(row for row in daily_balance_rows if row.balance_strategy == 'hybrid_reel_ballast').capital_mass_proxy_excluding_depot_t, 1)} t for the hybrid and {_f(next(row for row in daily_balance_rows if row.balance_strategy == 'ballast_dominant').capital_mass_proxy_excluding_depot_t, 1)} t for ballast-dominant. The daily power plant is {_f(next(row for row in cadence_summary_rows if row.cadence_label == 'daily').central_power_system_mass_t, 1)} t in this proxy; slowing to weekly saves only {_f(next(row for row in cadence_summary_rows if row.cadence_label == 'daily').central_power_system_mass_t - next(row for row in cadence_summary_rows if row.cadence_label == 'weekly').central_power_system_mass_t, 1)} t because fixed equipment and the event buffer remain. This makes reel-dominant/daily the provisional reference for the next dynamic solve, not a selected flight design.",
+            "",
+            "### Capture payout load screen",
+            "",
+            "The capture screen arrests a relative-speed error by work over a compliant payout and assumes a triangular force-displacement history. The peak arrest force is aligned with the root load as a conservative bound; transverse modes, Coriolis coupling, control delay, and latch rebound remain unsolved.",
+            "",
+            "| Relative-speed error | Payout | Average arrest acceleration | Assumed peak arrest force | Root-load factor | Conservative globally scaled fiber |",
+            "|---:|---:|---:|---:|---:|---:|",
+            *[
+                f"| {_f(row.relative_speed_error_m_s, 0)} m/s | {_f(row.compliant_payout_stroke_m, 0)} m | {_f(row.average_arrest_acceleration_m_s2, 3)} m/s2 | {_f(row.assumed_peak_arrest_force_kn, 0)} kN | {_f(row.equivalent_global_root_load_factor, 3)} | {_f(row.conservative_global_fiber_mass_t, 0)} t |"
+                for row in capture_load_rows
+            ],
+            "",
+            "The screen exposes payout as an architectural control: 50 m/s arrested over 100 m raises the root-load factor to about 1.45 and the deliberately global fiber bound to about 220 t, while 500 m reduces that factor to about 1.09 and the bound to about 116 t. This is a falsification envelope, not permission to use either case without a flexible capture solve.",
             "",
             "## Forty-tonne modular capture branch",
             "",
@@ -408,11 +525,11 @@ def main() -> None:
             "",
             "## Next numerical solves",
             "",
-            "1. Simulate the unloaded catch geometry, capture-induced COM/orbit step, climbing-hub/differential-reel transition, shuttle carriage, two net lower pickups, and every unilateral event sequence against COM, tension, spin, and hub-orbit limits.",
-            "2. Trade movable ballast, a climbing hub, and differential arm reeling; size the partial-retraction stroke, motor-generator, brakes, power, thermal rejection, and jam-safe load paths.",
-            "3. Produce bottom-up upper carriage, lower capture terminal, hub, and reel masses, then rerun the all-propulsive falsification control.",
-            "4. Run a calendar-aware transfer search between separate phased-LEO, MEO-transfer, and GTO interfaces and the DARE port. Report usable capture states, P50/P95 wait and correction, and collision-safe clean-miss corridors.",
-            "5. Run flexible-grapple capture Monte Carlo with a several-hundred-metre low-tension payout branch, using the Hoyt and NASA MXER work as reproduction anchors rather than proof.",
+            "1. Replace the quasi-static state allocation with a time-domain hub/reel/ballast model that propagates COM, moment of inertia, spin, tension, motor torque, and the hub orbit through nominal and unilateral-jam transitions.",
+            "2. Replace every provisional component-specific-mass coefficient with a sourced mechanism design or a bounded vendor/flight-heritage range, then repeat the iterative mass closure and the all-propulsive falsification control.",
+            "3. Run a calendar-aware discrete-event schedule using actual upper and lower port opportunities, inspection and carriage durations, energy-sink availability, and failure recovery. Test whether more than one independently safe event can occur in a DARE passage.",
+            "4. Run flexible-grapple capture Monte Carlo over relative state, payout, damping, and latch behavior. Use the work-energy rows only as regression and falsification checks.",
+            "5. Run a calendar-aware transfer search between separate phased-LEO, MEO-transfer, and GTO interfaces and the DARE port. Report usable capture states, P50/P95 wait and correction, and collision-safe clean-miss corridors.",
             "6. After the mechanism and event state machine close, propagate the distributed, partially retracted and periodically deployed tether from the reproduced DARE state. This remains a promotion gate but is not the immediate sizing task.",
             "",
             "## Literature anchors",
@@ -442,6 +559,9 @@ def main() -> None:
         RESULTS / "dare_operational_state_machine.csv",
         RESULTS / "dare_upper_balance_transition.csv",
         RESULTS / "dare_tether_partial_retraction.csv",
+        RESULTS / "dare_coupled_balance_power_trade.csv",
+        RESULTS / "dare_balance_state_envelope.csv",
+        RESULTS / "dare_capture_load_envelope.csv",
     )
 
     manifest = {
@@ -473,15 +593,21 @@ def main() -> None:
                 "climbing hub plus differential reel baseline; movable ballast "
                 "alternative; dummy requires certified release or double load"
             ),
+            "coupled_trade_provisional_reference": "reel_dominant_daily",
+            "coupled_trade_event_slot_rule": (
+                "one independently certified upper or lower event per usable DARE pass"
+            ),
         },
         "model_limits": [
             "two-body coplanar tangent port geometry",
-            "utilization rows parameterize usable windows rather than solving them",
+            "utilization and coupled-schedule rows parameterize usable windows rather than solving an ephemeris calendar",
             "no solved Earth-Moon free-return or cycler trajectory",
             "ideal continuous structural taper only; no stepwise manufacture, flexible tether, capture covariance, creep-fatigue, or MMOD sizing",
             "bound rescue periods are analytic targets, not high-fidelity repeats",
-            "surface-reset row closes signed angular momentum at the hub boundary but does not size its mechanism or energy-conversion losses",
-            "partial-retraction row is geometry only; no reel, balance, brake, power, or four-month dynamics proof",
+            "coupled balance rows are quasi-static first-moment allocations; no time-domain hub, reel, ballast, or jam dynamics",
+            "power, thermal, buffer, rail, reel, and installation masses use declared parametric coefficients rather than qualified component designs",
+            "capture load rows are axis-aligned work-energy screens rather than flexible grapple simulations",
+            "partial-retraction row is geometry only; no changing-inertia, brake, or four-month dynamics proof",
         ],
         "vinf_cases_km_s": VINF_CASES_KM_S,
         "rescue_period_multiples": RESCUE_PERIOD_MULTIPLES,
@@ -496,6 +622,13 @@ def main() -> None:
         "operational_state_machine": [asdict(row) for row in operational_states],
         "upper_balance_transition": asdict(balance_transition),
         "partial_retraction_requirement": asdict(partial_retraction),
+        "coupled_trade_assumptions": asdict(coupled_assumptions),
+        "balance_strategies": [asdict(row) for row in balance_strategies],
+        "coupled_balance_power_trade": [
+            asdict(row) for row in coupled_trade_rows
+        ],
+        "balance_state_envelope": [asdict(row) for row in balance_state_rows],
+        "capture_load_envelope": [asdict(row) for row in capture_load_rows],
         "shuttle_utilization": [asdict(row) for row in utilization_rows],
         "generated_artifact_sha256": {
             str(path.relative_to(REPO_ROOT)): sha256_file(path)

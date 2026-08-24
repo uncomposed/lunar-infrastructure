@@ -1,0 +1,4 @@
+handled_mass_t,lower_events_each_direction_for_40_t,lower_events_full_exchange_cycle,compliant_capture_design_factor,conservative_fiber_mass_t,conservative_loaded_rotor_mass_t,screened_steady_root_load_mn,interpretation
+10.0,4,8,3.815645219996284,115.79493497620547,190.03817327533054,2.4670048674010023,"500 m upper compliant-payout falsification bound; steady lower handled mass is included, flexible dynamics are not"
+20.0,2,4,3.6578226099981417,212.4356502218106,355.796994578669,4.678045164101011,"500 m upper compliant-payout falsification bound; steady lower handled mass is included, flexible dynamics are not"
+40.0,1,2,3.57891130499907,406.663071509302,688.4174458408571,9.110172706910339,"500 m upper compliant-payout falsification bound; steady lower handled mass is included, flexible dynamics are not"

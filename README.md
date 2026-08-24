@@ -59,7 +59,11 @@ The model keeps five operations distinct:
    loaded carriage geometries; movable ballast remains an alternate. A dummy is
    not credited unless its release or double-load transition is certified. The
    uncrewed baseline accepts object loss after a collision-safe clean miss and
-   carries no full chemical lunar-capture contingency.
+   carries no full chemical lunar-capture contingency. A new coupled
+   quasi-static screen trades reel-dominant, hybrid, and ballast-dominant
+   balance against one-orbit, daily, and weekly reset cadence. Under its
+   declared component-mass assumptions, reel-dominant/daily is the provisional
+   next-solve reference, not a selected flight design.
 5. **Earth-tether recharge:** lunar-launched donor mass is caught by the Earth
    tether to restore the momentum used to throw an Earth-orbit shuttle or
    cargo stack.
@@ -213,7 +217,13 @@ models on every push and pull request.
   45/21 km port geometry, lunar counterweight, reusable shuttle/depot flow,
   tapered-fiber and root-load sensitivities, hybrid tether/propulsive departure,
   net surface-pickup closure, partial safety retraction, balance transitions,
+  coupled ballast/power/cadence closure, compliant-payout load envelope,
   fleet-utilization sensitivities, and accepted-loss failure gates.
+- [Staged DARE/LOX buildout](results/dare_buildout_architecture.md): 20 t
+  prospecting, cumulative 100 t risk reduction, reusable-lander LOX bootstrap,
+  500 m compliant-capture tether capital, matched 40 t in/out shuttle ledger,
+  monthly-to-every-orbit oxygen/power/fleet scaling, and same-passage lower-event
+  phasing.
 - [Coupled lunar-tether operations trade](results/coupled_operations_trade.md):
   retracted-safe-haven clearance, full-state closure, lunar interface burns,
   fixed-rail packet-window costs, and failed/unverified promotion gates.

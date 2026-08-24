@@ -76,17 +76,22 @@ Large depots and processing facilities remain at the hub. The accelerated port
 carries only the capture/release hardware, local navigation, a compliant or
 low-tension payout mechanism, and the carriage needed to bring a captured
 object inward. The current structural reference is a 40 t all-up upper object,
-a 10 t lower handled terminal before its tether-side interface, and lunar dumb
-balance mass. The 10 t lower terminal is a target pending bottom-up design; the
-earlier 100 t hopper was an unsupported sensitivity, not a requirement.
+a 10 t lower exchanged packet/terminal before its tether-side interface, and
+lunar dumb balance mass. Exchange objects are excluded from resident capital
+after their supporting structure has been sized. The 10 t lower limit is a
+target pending bottom-up design; the earlier 100 t hopper was an unsupported
+sensitivity, not a requirement.
 
 The structural reference containing a 40 t upper object is a loaded state, not
 the pre-capture geometry. Before arrival, the climbing hub and differential
 reel place the unloaded rotor into a separately certified catch state computed
 from its actual center of mass. Capture then causes a real COM/orbit step; the
 hub/reel controller must contain that transient and reconfigure as the carriage
-moves the object inward. Applying the loaded geometry while the object is
-missing produces a roughly 6.7 km rotor-only COM offset in the analytic screen.
+moves the object inward. Applying the loaded geometry while the upper object is
+missing and the lower design object remains supported produces a roughly
+6.7 km rotor-only COM offset in the one-variable analytic screen. The coupled
+sequential ready state removes both exchange objects and therefore has a
+different offset.
 A same-mass dummy would avoid that unloaded state but creates a roughly 4.1 km
 opposite offset if both masses become supported, so it receives no baseline
 credit.
@@ -114,6 +119,29 @@ captures, inbound cargo modules, any outbound modules, inspection, and reset
 all consume opportunities. Parametric every-pass, daily, and weekly rows are
 sensitivities until calendar-aware transfers to separate phased-LEO,
 MEO-transfer, and GTO interfaces are solved.
+
+The preliminary coupled screen now separates exchanged objects from resident
+capital and conservatively permits one independently certified event per DARE
+pass. Because one upper capture requires two lower pickups, this rule limits
+upper captures to one per three passes even when a one-orbit energy-reset plant
+is installed. Multiple events in one passage receive no throughput credit
+until their guidance, balance, and failure independence are demonstrated.
+
+Three quasi-static balance allocations are carried forward. Under the declared
+reference mass coefficients, reel-dominant balance adds 16.85 t of mobile
+ballast and needs a maximum 3.90 km rotor-only equivalent balance-node shift;
+hybrid adds 28.08 t and needs 2.11 km; ballast-dominant adds 33.69 t and needs
+0.74 km.
+The corresponding resident rotating-capital proxies are 162.8, 190.1, and
+219.0 t. These are iterative architecture screens, not qualified mechanism
+masses or time-domain dynamic results.
+
+Daily reset requires 0.436 MW average mechanical conversion for the 37.69 GJ
+residual. With the explicit reference assumptions of 90% conversion, 75% use
+of recovered electricity, 500 W/m2 net radiator rejection, and provisional
+specific masses, the central power proxy is 13.8 t with 284 m2 of radiator.
+The coefficients are exposed in the DARE manifest and must be replaced by
+sourced hardware ranges before promotion.
 
 ## What "capture at 6 g" means
 
@@ -292,23 +320,25 @@ cannot be audited.
 
 ## Verification sequence
 
-1. Simulate the unloaded catch geometry, capture-induced COM/orbit step,
-   climbing-hub/differential-reel transition, shuttle carriage, two net lower
-   pickups, and every unilateral event order against COM, tension, spin, and
-   hub-orbit limits.
-2. Trade the movable-ballast, climbing-hub, and differential-reel mechanisms;
-   size the partial safety stroke, brakes, motor-generator, power, thermal
-   rejection, and one-sided jam cases.
-3. Replace the 10% carriage and 10 t lower-terminal assumptions with bottom-up
-   mass and load paths, then rerun the all-propulsive control.
-4. Simulate ballistic intercept, compliant capture, and load transfer with a
+1. Replace the quasi-static first-moment allocation with a time-domain
+   hub/reel/ballast model covering COM, inertia, spin, tension, torque, hub
+   orbit, and every unilateral jam state.
+2. Replace the provisional reel, rail, power, buffer, and thermal specific
+   masses with sourced designs or bounded hardware ranges, then rerun the
+   iterative mass closure and all-propulsive control.
+3. Replace the 10% carriage and 10 t exchanged lower-packet assumptions with
+   bottom-up mass and load paths.
+4. Replace the one-event-per-pass scheduler with actual upper/lower port
+   opportunities, inspection times, energy sinks, and failure recovery; test
+   whether multiple independently safe events fit in one passage.
+5. Simulate ballistic intercept, compliant capture, and load transfer with a
    rigid tether first, then a flexible tether and dispersed hopper guidance.
-5. Solve calendar-aware Earth-interface arrivals and collision-safe clean-miss
+6. Solve calendar-aware Earth-interface arrivals and collision-safe clean-miss
    corridors. Optional recovery trajectories are availability trades only.
-6. Reproduce the exact published DARE state and propagate the partially
+7. Reproduce the exact published DARE state and propagate the partially
    retracted geometry for four lunar months under gravity-degree, epoch, state,
    and maneuver-outage sensitivities.
-7. Once the mechanism and event sequence close, add the distributed,
+8. Once the mechanism and event sequence close, add the distributed,
    periodically deployed tether to the high-fidelity propagation and ray-trace
    the local operating corridor. This remains a promotion gate but is not the
    immediate sizing task.

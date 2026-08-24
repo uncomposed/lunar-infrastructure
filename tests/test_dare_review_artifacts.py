@@ -27,6 +27,9 @@ class DareReviewArtifactTests(unittest.TestCase):
             RESULTS / "dare_tether_partial_retraction.csv",
             RESULTS / "dare_tether_structural_safety.csv",
             RESULTS / "dare_upper_balance_transition.csv",
+            RESULTS / "dare_coupled_balance_power_trade.csv",
+            RESULTS / "dare_balance_state_envelope.csv",
+            RESULTS / "dare_capture_load_envelope.csv",
             RESULTS / "lunar_tether_operating_concept.md",
         )
         for path in expected:
@@ -75,7 +78,7 @@ class DareReviewArtifactTests(unittest.TestCase):
             )
         )
         hashes = manifest["generated_artifact_sha256"]
-        self.assertEqual(len(hashes), 11)
+        self.assertEqual(len(hashes), 14)
         for relative, expected_hash in hashes.items():
             with self.subTest(path=relative):
                 self.assertEqual(sha256_file(REPO_ROOT / relative), expected_hash)
@@ -144,6 +147,70 @@ class DareReviewArtifactTests(unittest.TestCase):
             0.0,
         )
 
+    def test_coupled_trade_closes_nine_cells_and_exposes_assumptions(self) -> None:
+        manifest = json.loads(
+            (RESULTS / "dare_shuttle_trade_manifest.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        assumptions = manifest["coupled_trade_assumptions"]
+        self.assertEqual(assumptions["events_per_usable_pass"], 1)
+        self.assertAlmostEqual(
+            assumptions["power_conversion_specific_mass_kg_per_kw"], 5.0
+        )
+        self.assertEqual(
+            manifest["architecture_boundary"]["coupled_trade_provisional_reference"],
+            "reel_dominant_daily",
+        )
+        with (RESULTS / "dare_coupled_balance_power_trade.csv").open(
+            newline="", encoding="utf-8"
+        ) as handle:
+            rows = list(csv.DictReader(handle))
+        self.assertEqual(len(rows), 9)
+        reel_daily = next(
+            row
+            for row in rows
+            if row["balance_strategy"] == "reel_dominant"
+            and row["cadence_label"] == "daily"
+        )
+        self.assertAlmostEqual(
+            float(reel_daily["incremental_mobile_ballast_t"]), 16.8471, delta=0.001
+        )
+        self.assertAlmostEqual(
+            float(reel_daily["capital_mass_proxy_excluding_depot_t"]),
+            176.6566,
+            delta=0.001,
+        )
+
+    def test_balance_and_capture_envelopes_preserve_falsification_boundaries(self) -> None:
+        with (RESULTS / "dare_balance_state_envelope.csv").open(
+            newline="", encoding="utf-8"
+        ) as handle:
+            balance_rows = list(csv.DictReader(handle))
+        self.assertEqual(len(balance_rows), 30)
+        self.assertLess(
+            max(
+                abs(float(row["corrected_first_moment_residual_t_km"]))
+                for row in balance_rows
+            ),
+            1e-9,
+        )
+        with (RESULTS / "dare_capture_load_envelope.csv").open(
+            newline="", encoding="utf-8"
+        ) as handle:
+            capture_rows = list(csv.DictReader(handle))
+        self.assertEqual(len(capture_rows), 6)
+        worst = next(
+            row
+            for row in capture_rows
+            if float(row["relative_speed_error_m_s"]) == 50.0
+            and float(row["compliant_payout_stroke_m"]) == 100.0
+        )
+        self.assertGreater(
+            float(worst["equivalent_global_root_load_factor"]), 1.4
+        )
+        self.assertIn("conservative bound", worst["interpretation"])
+
     def test_human_readable_outputs_state_the_corrected_boundary(self) -> None:
         report = (RESULTS / "dare_shuttle_architecture.md").read_text(
             encoding="utf-8"
@@ -154,6 +221,8 @@ class DareReviewArtifactTests(unittest.TestCase):
         self.assertIn("Counterfactual full-shuttle departure sensitivity", report)
         self.assertIn("Accepted-loss missed-capture policy", report)
         self.assertIn("Partial safety retraction", report)
+        self.assertIn("Coupled balance, power, and phasing closure", report)
+        self.assertIn("Capture payout load screen", report)
         self.assertNotIn("Full chemical backup", report)
         self.assertNotIn("500 t payload ceiling", report)
         self.assertIn("Modular cislunar capture", readme)

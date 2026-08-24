@@ -213,12 +213,30 @@ reference design is flight-ready; it identifies the source or scaling anchor.
   for first-pass 11 km alignment screening. Global grids do not replace local
   stereo products or a final site survey.
 
+## Lunar oxygen buildout anchor
+
+- Sanders, G. B. (2022), *NASA ISRU Plans*, COSPAR presentation,
+  [NASA NTRS 20220008799](https://ntrs.nasa.gov/api/citations/20220008799/downloads/NASA%20ISRU%20Plans_Sanders_COSPAR-Final.pdf).
+  The staged DARE buildout uses the published 10.5 t oxygen/year plant point:
+  4,142 kg total plant mass and 21,510 W operating power, including the table's
+  excavation, processing, liquefaction, and thermal-control allocation. Whole
+  train replication is a repository planning rule. The source does not
+  validate linear scaling to hundreds or thousands of trains, continuous site
+  power, lunar-night storage, plant availability, spares, or depot capacity.
+
+- The buildout's reusable LOX tanker retains the Robertson et al. 15 t payload,
+  9.8 t dry mass, 24.6 t propellant-capacity, 450 s, LOX/LH2 lander anchor
+  already listed above. Its surface-to-orbit oxygen and Earth-hydrogen fixed
+  point is a repository calculation, not a result quoted by Robertson et al.
+
 ## Planning proxies—not validated designs
 
 The following remain exposed assumptions or sensitivities rather than sourced
 vehicle designs:
 
-- oxygen-plant output and replacement rate;
+- oxygen-plant availability, replacement rate, and linear scaling beyond the
+  sourced 10.5 t/y train point;
+- surface-power generation/storage specific mass and site darkness closure;
 - oxygen shuttle and depot dry mass, turnaround, TPS loss, and aerocapture;
 - transfer-stage dry/propellant ratios and cryogenic losses;
 - lunar tether terminal kit, replacement rate, reset time, absolute taper and

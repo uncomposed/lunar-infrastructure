@@ -1,0 +1,11 @@
+element,destination,payload_t,purpose
+prospecting payloads retained,surface,20.0,site and resource evidence
+two 10.5 t/y oxygen trains,surface,8.284,21 t/y oxygen demonstration
+"surface power, thermal, and storage hardware",surface,16.0,support pilot plant and field operations
+reusable lander flight article,lunar vicinity,10.247,15 t-class descent/ascent risk reduction
+surface LOX depot and transfer prototype,surface,8.0,"liquefaction, storage, and loading tests"
+lunar-orbit LOX depot and transfer prototype,lunar orbit,10.0,orbital storage and propellant transfer
+excavation and material handling,surface,8.0,feedstock acquisition and beneficiation
+"landing, navigation, communications, and autonomy",surface,6.0,repeatable uncrewed operations
+cryogenic and interface test hardware,surface/orbit,6.0,cross-interface risk reduction
+spares and diagnostic instrumentation,surface/orbit,7.469,close the 100 t planning allocation

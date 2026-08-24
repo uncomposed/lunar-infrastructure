@@ -12,7 +12,7 @@ This is not a new transport principle. Hoyt's NIAC Cislunar Tether Transport Sys
 
 ## First-order structural and mass requirement
 
-The corrected structural reference assumes a 40 t all-up upper capture object, a 10 t lower terminal/hopper before its tether-side interface, grapple-and-carriage mass equal to 10% of handled mass at each end, and optimally tapered Spectra 2000. The former 100 t lower terminal was an unsupported conservative placeholder and is retained only as a sensitivity. The literature material anchor is 4.0 GPa ultimate strength, 970 kg/m3 density, and a 3.5 engineering safety factor. Lunar point ballast is added to the lighter arm until the full tapered-arm first moments balance.
+The corrected structural reference assumes a 40 t all-up upper capture object, a 10 t lower exchanged packet/terminal before its tether-side interface, grapple-and-carriage mass equal to 10% of handled mass at each end, and optimally tapered Spectra 2000. The former 100 t lower terminal was an unsupported conservative placeholder and is retained only as a sensitivity. The literature material anchor is 4.0 GPa ultimate strength, 970 kg/m3 density, and a 3.5 engineering safety factor. Lunar point ballast is added to the lighter arm until the full tapered-arm first moments balance.
 
 Under those assumptions, the two arms require 97 t of ideal tapered load-bearing fiber and the complete rotating assembly excluding the hub/depot is 166 t. Each arm transmits 2.2 MN nominal steady root tension. At the derated fiber stress, that is equivalent to a 0.050 m solid circular fiber bundle at each root; a flight tether would instead be a much wider multiline, independently terminated damage-tolerant structure.
 
@@ -28,7 +28,7 @@ The resulting rotor mass happens to be close to the lifecycle model's existing 1
 
 The modular structural reference is the loaded 40 t state and needs about 14 t of lunar balance mass on the upper side. The pre-capture rotor is a distinct unloaded state. The leading transition follows Hoyt's moving-facility logic: a climbing hub and differential arm reel establish an unloaded catch geometry from the actual system center of mass, then contain the capture-induced COM/orbit step and reconfigure while the shuttle carriage moves inward. A movable ballast carriage is an alternate actuator. A same-mass dummy is not the baseline because it either creates a full double-load overlap or must be released on a separately certified trajectory.
 
-Applying the loaded geometry to an unloaded port without reconfiguration would shift the reported rotor-only center of mass about 6.73 km toward the lower side. Adding a second 40 t mass to a dummy-loaded station would shift it about 4.12 km toward the upper side. Those values exclude the unsized hub and expose the transition scale; they are not predicted climbing-hub strokes or flight excursions.
+Applying the loaded geometry while removing only the upper object and retaining the 10 t lower design object would shift the reported rotor-only center of mass about 6.73 km toward the lower side. Adding a second 40 t mass to a dummy-loaded station would shift it about 4.12 km toward the upper side. Those one-variable sensitivities exclude the unsized hub. The coupled sequential envelope below instead removes both exchange objects in the ready state, so its offsets are different; none of these values are predicted climbing-hub strokes or flight excursions.
 
 ## Modular operational closure
 
@@ -54,6 +54,49 @@ The reference event state machine is: (1) establish the unloaded catch geometry 
 | 7 | `lower_pickup_1_at_hub` | nominal_reset | 0.0 / 0.0 t | 40.0 t | 9.81 t | 9.81 t | 52.11 GJ / 29,248.2 t km2/s |
 | 8 | `lower_pickup_2_at_hub` | nominal_reset | 0.0 / 0.0 t | 40.0 t | 9.81 t | 19.61 t | 37.69 GJ / 0.0 t km2/s |
 | 9 | `energy_reset_complete` | nominal_complete | 0.0 / 0.0 t | 40.0 t | 0.00 t | 19.61 t | 0.00 GJ / 0.0 t km2/s |
+
+## Coupled balance, power, and phasing closure
+
+The new preliminary closure treats the 40 t upper object and 10 t lower design packet as exchanged mass rather than permanent capital. The 10% tether-side interfaces and 14.22 t loaded-state static trim remain resident. Across ready, capture, carriage-jam, unload, and lower-pickup states, the largest uncorrected exchange-object first moment is 842.4 t km. Each balance strategy cancels that moment algebraically; the result is a quasi-static actuator envelope, not a time-domain stability proof.
+
+The component-mass closure uses declared reference assumptions: 15% ballast-carrier mass, 0.05 t/km carriage-track mass, reel/brake mass proportional to two screened root loads and stored line, a 15% rotating installation allowance, 5 kg/kW power conversion, 500 W/m2 net radiator rejection, 5 kg/m2 radiators, and a 5% event-energy buffer at 0.10 kWh/kg. These coefficients are sensitivity inputs, not vendor performance claims.
+
+### Balance strategy result
+
+| Strategy | Reel moment share | Incremental mobile ballast | Maximum rotor-only equivalent balance-node shift | Differential line travel | Resident rotating capital | Loaded reference rotor | Root-load screen |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `reel_dominant` | 80% | 16.85 t | 3.90 km | 7.81 km | 162.8 t | 212.8 t | 2.53 MN |
+| `hybrid_reel_ballast` | 50% | 28.08 t | 2.11 km | 4.21 km | 190.1 t | 240.1 t | 2.95 MN |
+| `ballast_dominant` | 20% | 33.69 t | 0.74 km | 1.47 km | 219.0 t | 269.0 t | 3.46 MN |
+
+`Resident rotating capital` excludes the transient 40 t upper object and 10 t lower design packet. `Loaded reference rotor` adds both objects back for comparison with the earlier 166 t loaded structural lower bound. Equivalent balance-node shifts use rotating mass only and exclude the unsized hub/depot. The mobile ballast is incremental to the static loaded-state trim; a later mechanism optimization may consolidate them, but this screen does not take that credit.
+
+### Power and conservative event phasing
+
+Each capture cycle requires one upper event and 2 lower events. The scheduler conservatively allows one certified event per usable DARE pass and permits energy conversion to overlap the event sequence. Consequently, the one-orbit reset plant cannot support one upper capture every orbit: three distinct event slots impose a minimum upper-capture spacing of 5.83 hours until multiple safe events per passage are demonstrated.
+
+| Selected reset cadence | Installed mechanical power | Scheduled capture interval | Limiter | Captures/year | Surface pickup/year | Rejected heat while active | Radiator area | Central power-system proxy |
+|---|---:|---:|---|---:|---:|---:|---:|---:|
+| `one_orbit` | 5.388 MW | 0.243 d | `distinct_event_slots` | 1,502.7 | 29,473 t/y | 1.751 MW | 3,502 m2 | 54.7 t |
+| `daily` | 0.436 MW | 1.000 d | `selected_reset_cadence` | 365.0 | 7,159 t/y | 0.142 MW | 284 m2 | 13.8 t |
+| `weekly` | 0.062 MW | 7.000 d | `selected_reset_cadence` | 52.1 | 1,023 t/y | 0.020 MW | 41 m2 | 10.7 t |
+
+Under the declared coefficients, the reel-dominant/daily cell has a 176.7 t capital-mass proxy excluding the still-unsized depot, versus 203.9 t for the hybrid and 232.9 t for ballast-dominant. The daily power plant is 13.8 t in this proxy; slowing to weekly saves only 3.1 t because fixed equipment and the event buffer remain. This makes reel-dominant/daily the provisional reference for the next dynamic solve, not a selected flight design.
+
+### Capture payout load screen
+
+The capture screen arrests a relative-speed error by work over a compliant payout and assumes a triangular force-displacement history. The peak arrest force is aligned with the root load as a conservative bound; transverse modes, Coriolis coupling, control delay, and latch rebound remain unsolved.
+
+| Relative-speed error | Payout | Average arrest acceleration | Assumed peak arrest force | Root-load factor | Conservative globally scaled fiber |
+|---:|---:|---:|---:|---:|---:|
+| 5 m/s | 100 m | 0.125 m/s2 | 10 kN | 1.005 | 98 t |
+| 5 m/s | 500 m | 0.025 m/s2 | 2 kN | 1.001 | 97 t |
+| 25 m/s | 100 m | 3.125 m/s2 | 250 kN | 1.113 | 121 t |
+| 25 m/s | 500 m | 0.625 m/s2 | 50 kN | 1.023 | 102 t |
+| 50 m/s | 100 m | 12.500 m/s2 | 1,000 kN | 1.451 | 220 t |
+| 50 m/s | 500 m | 2.500 m/s2 | 200 kN | 1.090 | 116 t |
+
+The screen exposes payout as an architectural control: 50 m/s arrested over 100 m raises the root-load factor to about 1.45 and the deliberately global fiber bound to about 220 t, while 500 m reduces that factor to about 1.09 and the bound to about 116 t. This is a falsification envelope, not permission to use either case without a flexible capture solve.
 
 ## Forty-tonne modular capture branch
 
@@ -209,11 +252,11 @@ The historical 25 m/s targeting number may be used as a falsification comparator
 
 ## Next numerical solves
 
-1. Simulate the unloaded catch geometry, capture-induced COM/orbit step, climbing-hub/differential-reel transition, shuttle carriage, two net lower pickups, and every unilateral event sequence against COM, tension, spin, and hub-orbit limits.
-2. Trade movable ballast, a climbing hub, and differential arm reeling; size the partial-retraction stroke, motor-generator, brakes, power, thermal rejection, and jam-safe load paths.
-3. Produce bottom-up upper carriage, lower capture terminal, hub, and reel masses, then rerun the all-propulsive falsification control.
-4. Run a calendar-aware transfer search between separate phased-LEO, MEO-transfer, and GTO interfaces and the DARE port. Report usable capture states, P50/P95 wait and correction, and collision-safe clean-miss corridors.
-5. Run flexible-grapple capture Monte Carlo with a several-hundred-metre low-tension payout branch, using the Hoyt and NASA MXER work as reproduction anchors rather than proof.
+1. Replace the quasi-static state allocation with a time-domain hub/reel/ballast model that propagates COM, moment of inertia, spin, tension, motor torque, and the hub orbit through nominal and unilateral-jam transitions.
+2. Replace every provisional component-specific-mass coefficient with a sourced mechanism design or a bounded vendor/flight-heritage range, then repeat the iterative mass closure and the all-propulsive falsification control.
+3. Run a calendar-aware discrete-event schedule using actual upper and lower port opportunities, inspection and carriage durations, energy-sink availability, and failure recovery. Test whether more than one independently safe event can occur in a DARE passage.
+4. Run flexible-grapple capture Monte Carlo over relative state, payout, damping, and latch behavior. Use the work-energy rows only as regression and falsification checks.
+5. Run a calendar-aware transfer search between separate phased-LEO, MEO-transfer, and GTO interfaces and the DARE port. Report usable capture states, P50/P95 wait and correction, and collision-safe clean-miss corridors.
 6. After the mechanism and event state machine close, propagate the distributed, partially retracted and periodically deployed tether from the reproduced DARE state. This remains a promotion gate but is not the immediate sizing task.
 
 ## Literature anchors

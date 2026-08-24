@@ -1,6 +1,10 @@
 import unittest
 
 from lunar_trade.dare_shuttle import (
+    CoupledTradeAssumptions,
+    balance_state_envelopes,
+    capture_load_envelope,
+    coupled_architecture_trade,
     evaluate_dare_ports,
     evaluate_tether_structure,
     far_field_redirect_dv_m_s,
@@ -150,6 +154,105 @@ class DareShuttleTradeTests(unittest.TestCase):
         self.assertAlmostEqual(row.maximum_orientation_independent_extension_km, 34.22)
         self.assertAlmostEqual(row.lower_retraction_stroke_km, 10.78)
         self.assertAlmostEqual(row.upper_retraction_stroke_km, 0.0)
+
+    def test_coupled_trade_separates_balance_mass_and_cadence(self) -> None:
+        rows = coupled_architecture_trade(evaluate_dare_ports(0.8))
+        self.assertEqual(len(rows), 9)
+        by_key = {
+            (row.balance_strategy, row.cadence_label): row for row in rows
+        }
+        reel_daily = by_key[("reel_dominant", "daily")]
+        hybrid_daily = by_key[("hybrid_reel_ballast", "daily")]
+        ballast_daily = by_key[("ballast_dominant", "daily")]
+        self.assertAlmostEqual(
+            reel_daily.incremental_mobile_ballast_t, 16.8471, delta=0.001
+        )
+        self.assertAlmostEqual(
+            reel_daily.installed_mechanical_reset_power_mw, 0.43623, delta=1e-5
+        )
+        self.assertLess(
+            reel_daily.capital_mass_proxy_excluding_depot_t,
+            hybrid_daily.capital_mass_proxy_excluding_depot_t,
+        )
+        self.assertLess(
+            hybrid_daily.capital_mass_proxy_excluding_depot_t,
+            ballast_daily.capital_mass_proxy_excluding_depot_t,
+        )
+        self.assertAlmostEqual(
+            reel_daily.loaded_reference_rotating_mass_t
+            - reel_daily.resident_rotating_capital_mass_t,
+            50.0,
+        )
+
+    def test_one_event_per_pass_limits_one_orbit_capture_cadence(self) -> None:
+        geometry = evaluate_dare_ports(0.8)
+        rows = coupled_architecture_trade(geometry)
+        one_orbit = next(
+            row
+            for row in rows
+            if row.balance_strategy == "reel_dominant"
+            and row.cadence_label == "one_orbit"
+        )
+        orbit_days = geometry.orbit_period_minutes / (24.0 * 60.0)
+        self.assertEqual(one_orbit.distinct_event_slots_per_cycle, 3)
+        self.assertEqual(one_orbit.schedule_limiter, "distinct_event_slots")
+        self.assertAlmostEqual(
+            one_orbit.scheduled_capture_interval_days, 3.0 * orbit_days
+        )
+        self.assertAlmostEqual(one_orbit.event_slot_utilization_fraction, 1.0)
+
+        packed = coupled_architecture_trade(
+            geometry,
+            assumptions=CoupledTradeAssumptions(events_per_usable_pass=3),
+        )
+        packed_orbit = next(
+            row
+            for row in packed
+            if row.balance_strategy == "reel_dominant"
+            and row.cadence_label == "one_orbit"
+        )
+        self.assertAlmostEqual(
+            packed_orbit.scheduled_capture_interval_days, orbit_days
+        )
+
+    def test_balance_state_envelope_closes_first_moment_without_simultaneity(self) -> None:
+        rows = balance_state_envelopes(evaluate_dare_ports(0.8))
+        self.assertEqual(len(rows), 30)
+        self.assertLess(
+            max(abs(row.corrected_first_moment_residual_t_km) for row in rows),
+            1e-9,
+        )
+        by_strategy: dict[str, list] = {}
+        for row in rows:
+            by_strategy.setdefault(row.strategy_id, []).append(row)
+        expected_limits = {
+            "reel_dominant": 10.0,
+            "hybrid_reel_ballast": 15.0,
+            "ballast_dominant": 20.0,
+        }
+        for strategy, strategy_rows in by_strategy.items():
+            self.assertLessEqual(
+                max(abs(row.commanded_ballast_position_km) for row in strategy_rows),
+                expected_limits[strategy] + 1e-9,
+            )
+            maximum = max(strategy_rows, key=lambda row: abs(row.raw_first_moment_t_km))
+            self.assertEqual(maximum.state_id, "lower_pickup_1_at_tip")
+
+    def test_longer_capture_payout_reduces_the_load_falsification_bound(self) -> None:
+        rows = capture_load_envelope(evaluate_dare_ports(0.8))
+        self.assertEqual(len(rows), 6)
+        by_case = {
+            (row.relative_speed_error_m_s, row.compliant_payout_stroke_m): row
+            for row in rows
+        }
+        short = by_case[(50.0, 100.0)]
+        long = by_case[(50.0, 500.0)]
+        self.assertGreater(short.equivalent_global_root_load_factor, 1.4)
+        self.assertLess(long.equivalent_global_root_load_factor, 1.1)
+        self.assertGreater(
+            short.conservative_global_fiber_mass_t,
+            long.conservative_global_fiber_mass_t,
+        )
 
     def test_shorter_upper_arm_trades_fiber_for_propellant_and_ballast(self) -> None:
         geometry = evaluate_dare_ports(0.8)

@@ -24,8 +24,9 @@ The current branch is an **exploratory, modular cargo architecture**:
 - A loaded approximately 540 t shuttle does not use the rotating port in the
   baseline. It departs propulsively from the hub or with a separately traded
   tug or modest assist stage.
-- The current lower-terminal target is 10 t before the repository's 10%
-  grapple/carriage allocation. This is an architecture assumption, not a
+- The current lower exchanged packet/terminal limit is 10 t before the
+  repository's 10% tether-side grapple/carriage allocation. The exchanged
+  object is not resident capital. This is an architecture assumption, not a
   bottom-up hardware estimate. The earlier 100 t terminal is retained only as
   a pessimistic sensitivity.
 - One 40 t upper capture is paired with about 19.61 t of **net** lunar-surface
@@ -36,6 +37,22 @@ The current branch is an **exploratory, modular cargo architecture**:
   between unloaded-catch and loaded-transfer geometries. Movable ballast is an
   alternate. A dummy receives no credit without a certified release trajectory
   or full double-load transition.
+- A preliminary coupled screen now favors the reel-dominant/daily cell under
+  declared component-mass assumptions: 16.85 t of incremental mobile ballast,
+  a 3.90 km maximum rotor-only equivalent balance-node shift, 0.436 MW
+  mechanical reset, and a 176.7 t resident-rotor-plus-power proxy excluding the
+  depot. This is a down-selection for a dynamic solve, not a flight design.
+- A separate buildout branch now closes a 40 t upper inbound / 40 t upper
+  outbound shuttle through equal 40 t lower delivery and pickup. That ideal
+  four-port cycle cancels energy and angular momentum; a declared 5% loss on
+  the 250.70 GJ of absolute energy processed sets the planning makeup power.
+  The unilateral 37.69 GJ cycle remains the failure and non-reciprocal-traffic
+  sizing case and must not be blended with the matched ledger.
+- The initial buildout reference adopts the 500 m compliant-payout screen. Its
+  conservative global bound is 115.8 t of fiber and 190.0 t loaded rotor. The
+  resulting reel-dominant resident rotating-capital proxy is 187.3 t; adding
+  monthly matched-cycle power and a still-unsupported 100 t hub/depot gives
+  294.0 t installed in lunar orbit.
 - Safety retraction is partial, not full. At the nominal 50 km hub-altitude
   floor the geometry-only lower-arm stroke is 10.78 km; the certified stroke
   must use the propagated dispersed minimum altitude.
@@ -53,16 +70,22 @@ because this analytic branch exists. Promotion requires the gates below.
 | 45 km lower arm reaches 5 km reference altitude | Analytic geometry | `evaluate_dare_ports` | Spherical-reference result, not terrain clearance |
 | 21.276 km upper arm matches the tangent hyperbola | Analytic two-body result | Root solve in `evaluate_dare_ports` | Coplanar/impulsive only |
 | Approximately 802 m/s chemical insertion/departure comparator | Analytic two-body result | Vis-viva calculation | Finite burns and reserves excluded |
-| 40 t upper event and 10 t lower terminal | Architecture assumptions | User-directed upper modularity; lower target remains unsized | Must be independently reviewed |
+| 40 t upper event and 10 t lower exchanged packet/terminal | Architecture assumptions | User-directed upper modularity; lower target remains unsized | Must be independently reviewed |
 | 97 t ideal fiber and 166 t rotating mass excluding hub | Analytic structural screen | Moravec/Hoyt continuous taper at material factor 3.5 | Not a flight mass |
 | 2.2 MN nominal root tension per arm | Analytic steady load | Balanced tapered-arm calculation | Capture shock/flexibility excluded |
 | 19.61 t net surface pickup per 40 t upper capture | Analytic signed-ledger result | Angular-momentum ratio in `modular_cycle_surface_reset` | Mechanism and event ordering open |
-| 37.69 GJ residual energy after surface reset | Analytic signed-ledger result | Energy difference after angular closure | Conversion, use, storage, and rejection unsized |
-| Climbing hub / differential reel / movable ballast | Architecture mechanism trade | COM-offset screen only | No actuator design or dynamic proof |
+| 37.69 GJ residual energy after surface reset | Analytic signed-ledger result | Energy difference after angular closure | Parametric power/thermal sizing only |
+| Reel-dominant / hybrid / ballast-dominant balance | Parametric architecture trade | State first moments, declared strokes, and iterative mass coefficients | Quasi-static; no actuator or dynamic proof |
+| 16.85-33.69 t incremental mobile ballast | Parametric mass result | 842.36 t km maximum exchange-object first moment | Coefficient- and stroke-dependent |
+| 0.436 MW daily reset and 13.83 t central power proxy | Analytic power plus assumed specific masses | Coupled balance/power trade | Hardware and useful energy sink unsourced |
 | 10.78 km nominal lower partial-retraction stroke | Analytic clearance geometry | 50 km nominal hub floor and 15.78 km reference clearance | Four-month dispersed minimum not proved |
-| Every-pass/daily/weekly port opportunities | Parametric sensitivities | No calendar-aware transfer solution | Do not treat as availability evidence |
+| Three distinct event slots per capture cycle | Conservative discrete-event rule | One upper plus two lower events; one event/pass assumed | No calendar-aware port solution |
+| Two lower pickups in the upper-capture passage | Two-body endpoint screen | First pickup can pair at perilune; one spin later the tip is 282 km downtrack and 259 m/s relative to the local surface | Rejected as a same-site reference pickup; staged site or ballistic packet required |
+| 40 t in / 40 t out matched shuttle | Analytic mass and signed four-port ledger | 8 t dry, 0.128 t Earth hydrogen, 31.872 t useful cargo/LOX, and 8.128 t circulating lower ballast | Shuttle/TPS, depots, transfer, and event pipeline are assumptions |
+| 10.5 t/y oxygen train | NASA planning point | 4.142 t and 21.510 kW per train | Linear replication is a falsification comparator, not an industrial design |
+| Monthly matched export | Parametric buildout screen | 37 oxygen trains, 153.3 t plant, 0.796 MW plant load, and 365.8 t/y net LEO LOX | Surface power/storage, lower interface, and demand open |
 | Four-month correctionless partial-retraction safety | Architecture requirement | Other repository branches provide methods, not DARE proof | Open for exact DARE state |
-| Direct flexible capture of a 40 t object | Required capability | Literature precedent only | Open |
+| Direct flexible capture of a 40 t object | Required capability | Work-energy payout/load envelope plus literature precedent | Flexible dynamics remain open |
 | Full chemical missed-capture recovery | Explicitly not required | Accepted-loss uncrewed policy | No mass or reliability credit |
 
 ## Governing equations implemented
@@ -137,6 +160,59 @@ Using the nominal 50 km hub floor, 10.78 km terrain envelope, and 5 km margin
 gives \(L_{safe}=34.22\) km, a 10.78 km lower stroke, and no clearance-driven
 upper stroke. Dynamics and the four-month dispersed altitude remain unproved.
 
+The coupled screen measures each state's exchange-object first moment relative
+to the simultaneous 40 t upper / 10 t lower structural design point:
+
+\[
+\Delta M_1=m_u x_u+m_l x_l-(40L_u-10L_l).
+\]
+
+For a declared reel share \(f_r\), the equivalent balance-node shift and
+mobile-ballast position are:
+
+\[
+\delta_h={-f_r\Delta M_1\over M_{state}},\qquad
+x_b={-(1-f_r)\Delta M_1\over m_b}.
+\]
+
+These equations cancel quasi-static first moment only. They do not establish
+stability, motor torque, capture response, or the motion of the hub orbit.
+
+For selected reset interval \(T\), the installed mechanical power screen is
+\(P=E_{residual}/T\). The conservative schedule requires one upper and two
+lower event slots and currently permits one event per usable DARE pass. Power
+conversion and radiator masses use the explicit coefficients stored under
+`coupled_trade_assumptions` in the manifest; none are vendor claims.
+
+The matched buildout branch keeps all four signed port operations explicit:
+
+\[
+E_{cycle}=40(\Delta E_{uc}+\Delta E_{ld}+\Delta E_{lp}+\Delta E_{ut})=0,
+\]
+
+with the same identity for angular momentum. Its planning loss is not free
+energy closure: it assumes 5% of the 250.70 GJ absolute energy processed must
+be supplied per cycle. The 40 t shuttle carries 8 t dry mass and uses the
+rocket equation for a 100 m/s Earth-arrival cleanup. At mixture ratio 6:1 this
+leaves 0.128 t of Earth hydrogen and 31.872 t of lunar LOX at departure;
+30.482 t reaches the LEO product boundary after the burn and 2% loss.
+
+The oxygen buildout replicates a NASA 10.5 t/y, 4.142 t, 21.510 kW train in
+whole modules. This intentionally exposes the mass/power consequence but does
+not assert linear industrial scaling. The surface-power mass bracket is a
+separate 20/50/100 kg/kW assumption and excludes long-darkness storage.
+
+The capture load screen uses work-energy over compliant payout \(s\):
+
+\[
+a_{avg}={v_{rel}^2\over2s},\qquad F_{avg}=m a_{avg},
+\qquad F_{peak}=2F_{avg}.
+\]
+
+The factor of two is a declared triangular force-displacement assumption. The
+reported globally scaled taper is a conservative falsification bound, not a
+flexible-tether result.
+
 ## Reference results to reproduce
 
 At 0.8 km/s arrival excess speed and the modular 40 t / 10 t structural case:
@@ -158,10 +234,27 @@ At 0.8 km/s arrival excess speed and the modular 40 t / 10 t structural case:
 | One-orbit ideal reset power | 5.388 MW |
 | Rotor-only COM offset if upper exchange mass is missing / doubled | 6.728 / 4.122 km |
 | Nominal lower / upper partial-retraction stroke | 10.780 / 0.000 km |
+| Maximum sequential-state first-moment correction | 842.356 t km |
+| Reel-dominant incremental mobile ballast | 16.847 t |
+| Reel-dominant maximum rotor-only equivalent balance-node shift | 3.904 km |
+| Reel-dominant resident rotating capital proxy | 162.823 t |
+| Daily installed reset power / rejected heat | 0.436 / 0.142 MW |
+| Daily central power-system proxy | 13.834 t |
+| Daily coupled capital proxy excluding depot | 176.657 t |
+| Conservative minimum upper-capture spacing | 3 DARE passes / 5.829 h |
+| 500 m compliant-payout fiber / loaded rotor bound | 115.795 / 190.038 t |
+| Matched 40 t shuttle useful inbound / net LEO LOX | 31.872 / 30.482 t per cycle |
+| Monthly oxygen plant | 37 trains / 153.254 t / 0.79587 MW |
+| Initial monthly tether capital including 100 t hub proxy | 294.037 t in lunar orbit |
+| Cumulative destination payload through monthly bootstrap | 612.800 t |
+
+The 6.728 km sensitivity removes only the upper object while retaining the
+lower design object. The coupled ready-state envelope removes both exchange
+objects; its rotor-only offsets therefore answer a different state question.
 
 Tolerance-based regression checks live in `tests/test_dare_shuttle.py`.
 Cross-artifact consistency checks live in
-`tests/test_dare_review_artifacts.py`.
+`tests/test_dare_review_artifacts.py` and `tests/test_dare_buildout.py`.
 
 ## Artifact map and review order
 
@@ -182,17 +275,45 @@ Cross-artifact consistency checks live in
    the declared climbing-hub/reel/ballast actuator trade.
 9. `results/dare_tether_partial_retraction.csv` — nominal geometry-only safe
    extension and required arm strokes.
-10. `results/dare_shuttle_port_geometry.csv` — arrival-energy/arm-radius cases.
-11. `results/dare_tether_structural_safety.csv` — material-factor sensitivity.
-12. `results/dare_tether_packetized_structure.csv` — lower-terminal mass
-   sensitivity at a 40 t upper event.
-13. `results/dare_tether_arm_propellant_trade.csv` — deliberately
-   counterfactual full-shuttle/hybrid comparison.
-14. `results/dare_shuttle_utilization.csv` — unsolved opportunity-interval
+10. `results/dare_balance_state_envelope.csv` — quasi-static first-moment,
+    equivalent balance-node shift, and ballast command for every state and
+    balance strategy.
+11. `results/dare_coupled_balance_power_trade.csv` — the 3x3 balance/cadence
+    schedule, power, thermal, throughput, and iterative mass closure.
+12. `results/dare_capture_load_envelope.csv` — relative-speed/payout
+    work-energy load screen and conservative global taper bound.
+13. `results/dare_shuttle_port_geometry.csv` — arrival-energy/arm-radius cases.
+14. `results/dare_tether_structural_safety.csv` — material-factor sensitivity.
+15. `results/dare_tether_packetized_structure.csv` — lower-terminal mass
+    sensitivity at a 40 t upper event.
+16. `results/dare_tether_arm_propellant_trade.csv` — deliberately
+    counterfactual full-shuttle/hybrid comparison.
+17. `results/dare_shuttle_utilization.csv` — unsolved opportunity-interval
     sensitivities, not an ephemeris-derived schedule.
-15. `results/dare_shuttle_rescue_orbits.csv` — optional asset-recovery
-    diagnostics, not a baseline contingency.
-16. `SOURCES.md` — source and proxy provenance.
+18. `results/dare_shuttle_rescue_orbits.csv` — optional asset-recovery
+   diagnostics, not a baseline contingency.
+19. `results/dare_buildout_architecture.md` — staged 20 t / 100 t / monthly /
+   weekly / daily / every-orbit destination-mass, LOX, shuttle, power, and
+   event-phasing screen.
+20. `lunar_trade/dare_buildout.py` — typed shuttle, lander tanker, oxygen
+   train, cadence, capital, and same-passage calculations.
+21. `results/dare_buildout_phases.csv` — cumulative and incremental buildout
+   ladder.
+22. `results/dare_buildout_cadence.csv` — inbound/export throughput, oxygen
+   plant, surface power, tether power, fleet, and installed-mass proxies.
+23. `results/dare_shuttle_40t_exchange.csv` — complete shuttle composition and
+   equal-mass four-port closure.
+24. `results/dare_shuttle_return_sensitivity.csv` — 100/500/3,200 m/s Earth-
+   arrival propellant and delivered-oxygen boundary.
+25. `results/dare_lox_lander_tanker.csv` — pre-tether reusable-lander LOX
+   transport fixed point.
+26. `results/dare_same_pass_phasing.csv` — same-site rejection, combined 20 t
+   lower event, and full-exchange event-packing falsification.
+27. `results/dare_lower_terminal_trade.csv` — 10/20/40 t lower-event mass
+   versus 500 m capture-adjusted fiber, rotor, and root load.
+28. `results/dare_buildout_manifest.json` — buildout assumptions, limits,
+   checksums, and runtime identity.
+29. `SOURCES.md` — source and proxy provenance.
 
 ## Reproduction
 
@@ -226,6 +347,12 @@ unexplained numerical changes are not.
   tether port.
 - **Full-shuttle throw:** retained only as a counterfactual mass/energy
   sensitivity; it is not the requirement.
+- **Matched modular shuttle:** 40 t upper capture and throw with equal 40 t
+  lower delivery and pickup; only this complete ledger receives ideal
+  four-port closure.
+- **Pre-tether LOX logistics:** reusable lander carries net lunar LOX from the
+  surface to the orbit depot and charges its own lunar propellant and
+  Earth-hydrogen loop.
 - **No DARE tether:** ordinary lunar insertion/departure plus surface
   transportation is the falsification control.
 
@@ -240,10 +367,13 @@ The branch is not promoted until all of the following are satisfied:
 1. Close the explicit event state machine across unloaded catch geometry,
    upper capture or clean miss, capture-induced COM/orbit step, hub/reel
    transition, two net lower pickups, and every unilateral event order. No
-   state may borrow nominal simultaneity.
+   state may borrow nominal simultaneity. The quasi-static balance envelope is
+   the initial condition, not closure of this gate.
 2. Size the movable-balance actuator and the 37.69 GJ residual-energy path.
    Compare climbing hub, differential reeling, and movable ballast,
    including strokes, time, power, brakes, thermal rejection, and jam states.
+   Replace the current reference coefficients with sourced designs or bounded
+   hardware ranges.
 3. Produce bottom-up lower-terminal, upper-carriage, hub, reel, and balance-
    actuator masses. Stop or resize the modular branch
    if the terminal cannot close below the structural sensitivity selected by
@@ -258,13 +388,21 @@ The branch is not promoted until all of the following are satisfied:
    and collision-safe clean-miss corridors. Object recovery is optional.
 7. Close the shared rotor schedule across upper capture, two lower reset
    pickups, cargo modules, inspection, carriage motion, energy reset, and
-   partial safety retraction.
+   partial safety retraction. Replace the one-event-per-pass rule with actual
+   port opportunities or certify multiple independent events per passage.
 8. Reproduce the published DARE state in the declared high-fidelity force
    model and verify four correctionless months of the **partially retracted**
    safe configuration against terrain and state dispersions.
 9. After the mechanism closes, propagate the distributed, periodically
    deployed tether through actual operations and verify local terrain,
    center-of-mass, and hub-orbit excursions.
+10. Demonstrate integrated excavation-through-liquefaction output and surface
+    power at the selected site. Replace linear NASA-train replication and the
+    20/50/100 kg/kW power bracket before claiming monthly export readiness.
+11. Close the 40 t shuttle, depot, carrier, and lower-port pipeline. Monthly
+    service may use multiple passages; every-orbit service must demonstrate
+    how ten independent port events, or an explicitly redesigned equivalent,
+    fit without relying on nominal simultaneity for safety.
 
 Stop the architecture if the required imported fiber, hub/replacement burden,
 balance/reset hardware, accepted-loss replacement rate, recurring propellant,
@@ -275,6 +413,8 @@ boundary.
 
 - [ ] Every quoted mass says whether it includes fiber, end masses, lunar
       ballast, hub, depot, propellant, carrier, and grapple.
+- [ ] Resident capital mass excludes exchanged upper and lower objects;
+      loaded-reference mass adds those transient objects explicitly.
 - [ ] “40 t” is interpreted as all-up captured mass, not payload alone.
 - [ ] The 100 t lower terminal appears only as a sensitivity.
 - [ ] A 540 t loaded shuttle is not silently returned to the nominal tether
@@ -287,6 +427,26 @@ boundary.
 - [ ] The 19.61 t pickup is net surface-to-hub flow; equal downbound mass is
       subtracted from its reset credit.
 - [ ] The remaining 37.69 GJ and reset time are charged to sized hardware.
+- [ ] Reel, rail, radiator, storage, and power specific masses are labeled as
+      assumptions until they are replaced by sourced component designs.
+- [ ] One upper capture is not scheduled every DARE pass while three distinct
+      event slots are required under the one-event-per-pass rule.
+- [ ] A second pickup one spin after perilune is not credited as the same
+      surface interface; its 282 km ground-track shift and 259 m/s local
+      relative speed are carried into any staged-site or ballistic-packet row.
+- [ ] A 40 t matched shuttle receives zero ideal reset only when upper capture,
+      lower delivery, lower pickup, and upper throw all exchange equal mass.
+- [ ] Shuttle dry mass, Earth hydrogen, lunar LOX loaded, LOX consumed, and
+      delivered LEO product sum at the same boundary.
+- [ ] The 40 t captured object does not silently include a free Earth-
+      departure/TLI stage; its mass, targeting propellant, and disposition are
+      charged outside the lunar-port ledger.
+- [ ] Oxygen-plant power is separated from tether reset power and surface-power
+      generation/storage mass.
+- [ ] The 100 t risk set is not described as monthly export capacity; its two
+      reference oxygen trains provide only 21 t/y before lander transport.
+- [ ] The 500 m capture row is a work-energy falsification bound, not a
+      flexible-grapple validation.
 - [ ] The unloaded catch geometry and loaded transfer geometry are separate;
       the capture-induced COM/orbit step is not assumed away.
 - [ ] A dummy receives no balance credit unless simultaneous release or the
@@ -305,6 +465,7 @@ boundary.
       queue, and failure gates close.
 
 The prior modeling failure this checklist is designed to catch is the mixing
-of a 500 t full-shuttle event, an unsupported 100 t lower terminal, ideal taper,
-and parametric cadence into one apparently selected architecture. Those are
-now separate alternatives and evidence layers.
+of a 500 t full-shuttle event, an unsupported 100 t lower terminal, transient
+exchange cargo, ideal taper, and parametric cadence into one apparently
+selected architecture. Those are now separate alternatives and evidence
+layers.

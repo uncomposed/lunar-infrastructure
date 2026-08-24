@@ -1,0 +1,2 @@
+useful_lox_delivered_to_orbit_t,vehicle_dry_t,ascent_propellant_t,descent_propellant_t,lunar_lox_consumed_as_propellant_t,total_lunar_lox_production_t,earth_hydrogen_t,production_t_per_orbital_lox_t,maximum_propellant_load_t,reference_propellant_capacity_t,reference_tank_capacity_closed,interpretation
+15.0,9.8,15.089509027999414,6.021298372568369,18.094977771915243,33.09497777191524,3.0158296286525412,2.206331851461016,15.089509027999414,24.6,True,"ideal reusable LOX tanker fixed point; excludes reserve, boiloff, finite-burn gravity loss, maintenance, and depot dry mass"
