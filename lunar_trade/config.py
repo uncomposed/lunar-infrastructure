@@ -34,6 +34,33 @@ MAX_TETHER_TIP_SPEED_KM_S = 3.0
 MAX_TETHER_TIP_ACCEL_M_S2 = 50.0
 TETHER_LENGTH_STEP_KM = 1.0
 
+# Tether-access search assumptions.  The passive-clearance gate uses the
+# highest LOLA/USGS elevation (10.78 km above the 1737.4 km reference sphere)
+# plus engineering margin.  It is deliberately global and terrain-independent:
+# if the hub radius minus the full tether length clears this envelope, no
+# uncontrolled tether attitude can intersect mapped terrain.
+LOLA_GLOBAL_MAX_ELEVATION_KM = 10.78
+PASSIVE_TIP_TERRAIN_MARGIN_KM = 5.0
+PASSIVE_TIP_CLEARANCE_RADIUS_KM = (
+    MOON_RADIUS_KM + LOLA_GLOBAL_MAX_ELEVATION_KM + PASSIVE_TIP_TERRAIN_MARGIN_KM
+)
+# Screening value for the largest radial extent of the tether system after it
+# has entered the retracted safe-haven configuration.  This is deliberately
+# exposed: it is not a spool design or a claim that a 10 km stowed envelope is
+# required.  The correctionless safety gate must be rerun when packaging is
+# defined.
+DEFAULT_STOWED_RADIAL_EXTENT_KM = 10.0
+
+# Reduced-clearance operations require response and retrieval inputs from the
+# mechanism design.  No default reel rate or response time is assumed because
+# doing so would silently grant active safety credit.
+DEFAULT_ABORT_TIME_RESERVE_S = 60.0
+TERMINAL_TARGET_ALTITUDE_KM = 1.0
+TERMINAL_TRANSFER_MIN_TIME_S = 90.0
+TERMINAL_TRANSFER_MAX_TIME_S = 900.0
+TERMINAL_TRANSFER_TIME_SAMPLES = 25
+TERMINAL_TRANSFER_DV_CAP_M_S = 500.0
+
 # The 0.8 km/s case is used for ranking; the other values are sensitivity cases.
 TLI_VINF_CASES_KM_S = (0.6, 0.8, 1.0)
 TLI_RANKING_VINF_KM_S = 0.8

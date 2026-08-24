@@ -1,0 +1,27 @@
+{
+  "reproducibility": {
+    "command": "scripts/run_published_rgt_reproduction.py --orbit c --months 1 --gravity-degree 20 --sample-step-s 600 --tether-length-km 70 --tip-speed-km-s 1.5 --evaluate-packet --packet-launch-step-hours 6 --output-suffix packet_screen",
+    "python": "3.12.7",
+    "platform": "macOS-26.5.1-arm64-arm-64bit",
+    "git_commit": "28cc14462c5722690865456cf032eb2193319baa",
+    "git_worktree_dirty": true,
+    "source_tree_sha256": "79b930bf886469c1070fa83c92046695cef50cd6429a40ea138f4ca0c53a31d6",
+    "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8",
+    "external_data_sha256": {
+      "data/kernels/de440s.bsp": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2",
+      "data/kernels/gm_de440.tpc": "924ddf4fb9ead9fe8a1aa55780bcabde40b09d00065d58226e24b68d8092f140",
+      "data/kernels/moon_de440_250416.tf": "a47c71e9c9f33796bdafb2c9d69a7ee447b6016ecad80f71cd6f3e479f9cf768",
+      "data/kernels/moon_pa_de440_200625.bpc": "60cd55aa401ea2ea97360636f567554bfe4e37bb829f901b4460a455dfaf783f",
+      "data/kernels/naif0012.tls": "678e32bdb5a744117a467cd9601cd6b373f0e9bc9bbde1371d5eee39600a039b",
+      "data/kernels/pck00011.tpc": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1"
+    }
+  },
+  "source_model": "LP150Q 50x50 + circular Earth-Moon RTBP",
+  "validation_model": "GRGM1200B + DE440 Earth/Sun and lunar orientation",
+  "frame_mapping": "published idealized IAU Moon-fixed axes mapped to DE440 MOON_ME",
+  "limitations": [
+    "No differential correction is applied; this is a seed-reproduction and transfer test.",
+    "A KAT corridor passage is geometry, not a solved flexible-tip capture.",
+    "Retrieval and both severance trajectories remain unverified."
+  ]
+}

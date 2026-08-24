@@ -28,8 +28,13 @@ from scipy.interpolate import CubicSpline
 from scipy.optimize import least_squares, minimize_scalar
 
 from . import config
+from .catalog import (
+    RUSSELL_LARA_LU_KM,
+    RUSSELL_LARA_TU_S,
+    PublishedRotatingState,
+)
 from .models import OrbitCandidate
-from .physics import orbital_period_seconds, vis_viva_speed_km_s
+from .physics import orbital_period_seconds
 
 
 NAIF_ROOT = "https://naif.jpl.nasa.gov/pub/naif/generic_kernels"
@@ -112,6 +117,7 @@ class SitePassage:
     longitude_deg: float
     altitude_km: float
     surface_distance_km: float
+    hub_state_km_km_s: np.ndarray | None = None
 
 
 @dataclass(frozen=True)
@@ -139,6 +145,70 @@ class PeriluneMaintenanceResult:
     propellant_fraction_by_isp_s: dict[float, float]
     impacted: bool
     controllable: bool
+
+
+@dataclass(frozen=True)
+class FullStateBurn:
+    time_s: float
+    burn_type: str
+    delta_v_j2000_m_s: np.ndarray
+
+    @property
+    def magnitude_m_s(self) -> float:
+        return float(np.linalg.norm(self.delta_v_j2000_m_s))
+
+
+@dataclass(frozen=True)
+class FullStateMaintenanceResult:
+    """Controlled repeat-ground-track ephemeris and its real burn ledger."""
+
+    times_s: np.ndarray
+    states_km_km_s: np.ndarray
+    burns: tuple[FullStateBurn, ...]
+    interval_position_misses_km: tuple[float, ...]
+    interval_preburn_velocity_misses_m_s: tuple[float, ...]
+    interval_postburn_velocity_misses_m_s: tuple[float, ...]
+    minimum_altitude_km: float
+    maximum_altitude_km: float
+    impacted: bool
+    controllable: bool
+
+    @property
+    def total_delta_v_m_s(self) -> float:
+        return sum(burn.magnitude_m_s for burn in self.burns)
+
+    @property
+    def burn_count(self) -> int:
+        return sum(burn.magnitude_m_s > 1e-9 for burn in self.burns)
+
+
+@dataclass(frozen=True)
+class FullStatePeriodicCorrectionResult:
+    corrected_state_km_km_s: np.ndarray
+    initial_position_change_km: float
+    initial_velocity_change_m_s: float
+    initial_position_closure_km: float
+    initial_velocity_closure_m_s: float
+    final_position_closure_km: float
+    final_velocity_closure_m_s: float
+    function_evaluations: int
+    converged: bool
+
+
+@dataclass(frozen=True)
+class MultipleShootingCorrectionResult:
+    corrected_initial_state_km_km_s: np.ndarray
+    node_times_s: np.ndarray
+    node_states_km_km_s: np.ndarray
+    initial_site_displacement_km: float
+    maximum_node_position_discontinuity_km: float
+    maximum_node_velocity_discontinuity_m_s: float
+    continuous_position_closure_km: float
+    continuous_velocity_closure_m_s: float
+    minimum_continuous_altitude_km: float
+    impacted: bool
+    function_evaluations: int
+    converged: bool
 
 
 def default_kernel_directory() -> Path:
@@ -338,9 +408,51 @@ def kat_perilune_seed_j2000(
     trajectory.
     """
 
+    return kat_site_crossing_seed_j2000(
+        candidate,
+        geometry,
+        epoch_et,
+        true_anomaly_deg=0.0,
+        ascending=True,
+        latitude_deg=latitude_deg,
+        longitude_deg=longitude_deg,
+    )
+
+
+def kat_site_crossing_seed_j2000(
+    candidate: OrbitCandidate,
+    geometry: SpiceGeometry,
+    epoch_et: float,
+    *,
+    true_anomaly_deg: float = 0.0,
+    ascending: bool = True,
+    latitude_deg: float = config.KAT_LAT_DEG,
+    longitude_deg: float = config.KAT_LON_DEG,
+) -> np.ndarray:
+    """Construct a two-body seed crossing KAT at a chosen true anomaly.
+
+    Moving true anomaly away from zero moves periapsis away from KAT while
+    preserving the candidate's two-body semimajor axis, eccentricity, and
+    inclination.  Both northbound and southbound site crossings are exposed;
+    neither branch receives an implicit preference in the orientation search.
+    """
+
     radial, east, north = _site_basis_me(latitude_deg, longitude_deg)
-    radius_km = candidate.semi_major_axis_km * (1.0 - candidate.eccentricity)
-    speed_km_s = vis_viva_speed_km_s(radius_km, candidate.semi_major_axis_km)
+    eccentricity = candidate.eccentricity
+    true_anomaly = math.radians(true_anomaly_deg)
+    semilatus_rectum = candidate.semi_major_axis_km * (1.0 - eccentricity**2)
+    denominator = 1.0 + eccentricity * math.cos(true_anomaly)
+    if denominator <= 0.0:
+        raise ValueError("True anomaly does not define a finite elliptic radius")
+    radius_km = semilatus_rectum / denominator
+    angular_momentum = math.sqrt(config.MOON_MU_KM3_S2 * semilatus_rectum)
+    radial_speed_km_s = (
+        config.MOON_MU_KM3_S2
+        / angular_momentum
+        * eccentricity
+        * math.sin(true_anomaly)
+    )
+    transverse_speed_km_s = angular_momentum / radius_km
     cos_heading = math.cos(math.radians(candidate.inclination_deg)) / math.cos(
         math.radians(latitude_deg)
     )
@@ -348,12 +460,18 @@ def kat_perilune_seed_j2000(
         raise ValueError("Candidate inclination cannot pass through the KAT latitude")
     cos_heading = max(-1.0, min(1.0, cos_heading))
     north_fraction = math.sqrt(max(0.0, 1.0 - cos_heading**2))
+    if not ascending:
+        north_fraction *= -1.0
     velocity_direction = cos_heading * east + north_fraction * north
     me_to_j2000 = geometry.rotation("MOON_ME", "J2000", epoch_et)
     return np.concatenate(
         (
             me_to_j2000 @ (radius_km * radial),
-            me_to_j2000 @ (speed_km_s * velocity_direction),
+            me_to_j2000
+            @ (
+                radial_speed_km_s * radial
+                + transverse_speed_km_s * velocity_direction
+            ),
         )
     )
 
@@ -419,6 +537,42 @@ def state_in_frame(
 ) -> np.ndarray:
     transform = geometry.state_transform("J2000", frame, epoch_et + elapsed_s)
     return transform @ state_j2000
+
+
+def published_rotating_state_j2000(
+    published_state: PublishedRotatingState,
+    geometry: SpiceGeometry,
+    epoch_et: float,
+    *,
+    moon_fixed_frame: str = "MOON_ME",
+) -> np.ndarray:
+    """Convert a Russell-Lara Table 2 state to Moon-centered J2000.
+
+    The paper's lowercase coordinates are Moon-centered and Moon-fixed, with
+    x on the prime meridian toward Earth and z on the lunar pole.  ``u,v,w``
+    are rotating-frame coordinate velocities.  A SPICE six-state transform is
+    required: rotating the velocity as a standalone vector would omit the
+    frame-rate cross-position term.
+
+    ``MOON_ME`` is the closest DE440 realization of the paper's idealized IAU
+    body-fixed axes.  This conversion does not claim exact reproduction of the
+    paper's LP150Q/DE405 force model.
+    """
+
+    state_moon_fixed = np.array(
+        [
+            *(value * RUSSELL_LARA_LU_KM for value in published_state.position_lu),
+            *(
+                value * RUSSELL_LARA_LU_KM / RUSSELL_LARA_TU_S
+                for value in published_state.velocity_lu_tu
+            ),
+        ],
+        dtype=float,
+    )
+    return (
+        geometry.state_transform(moon_fixed_frame, "J2000", epoch_et)
+        @ state_moon_fixed
+    )
 
 
 def closure_metrics(
@@ -551,6 +705,555 @@ def correct_velocity_for_site_return(
     )
 
 
+def repeat_state_target_j2000(
+    geometry: SpiceGeometry,
+    reference_et: float,
+    reference_state_j2000: np.ndarray,
+    target_et: float,
+) -> np.ndarray:
+    """Return the inertial state representing the same MOON_ME full state.
+
+    Position-only site targeting allows node, apsidal orientation, velocity,
+    and along-track phase to drift.  Transforming the complete six-state makes
+    those quantities observable in the return-map error.
+    """
+
+    reference_me = (
+        geometry.state_transform("J2000", "MOON_ME", reference_et)
+        @ np.asarray(reference_state_j2000, dtype=float)
+    )
+    return (
+        geometry.state_transform("MOON_ME", "J2000", target_et)
+        @ reference_me
+    )
+
+
+def correct_full_state_periodic_initial_condition(
+    dynamics: LunarDynamics,
+    seed_state: np.ndarray,
+    return_time_s: float,
+    characteristic_period_s: float,
+    *,
+    maximum_function_evaluations: int = 10,
+    position_search_scale_km: float = 25.0,
+    velocity_search_scale_m_s: float = 25.0,
+    normalized_bound: float = 4.0,
+    position_convergence_km: float = 25.0,
+    velocity_convergence_m_s: float = 5.0,
+    regularization_weight: float = 1e-3,
+) -> FullStatePeriodicCorrectionResult:
+    """Differentially correct a seed toward a six-state MOON_ME fixed point.
+
+    The complete initial state is a design variable; changes from the two-body
+    seed are reported as initial-condition displacement, not maneuver cost.
+    Small Tikhonov regularization selects the nearby member when the periodic
+    family is locally underdetermined.
+    """
+
+    seed = np.asarray(seed_state, dtype=float).copy()
+    def closure(state: np.ndarray) -> np.ndarray:
+        final = _final_state(
+            dynamics, state, return_time_s, characteristic_period_s
+        )
+        initial_me = state_in_frame(
+            dynamics.geometry, dynamics.epoch_et, 0.0, state, "MOON_ME"
+        )
+        final_me = state_in_frame(
+            dynamics.geometry,
+            dynamics.epoch_et,
+            return_time_s,
+            final,
+            "MOON_ME",
+        )
+        return final_me - initial_me
+
+    initial_closure = closure(seed)
+    position_scale = float(position_search_scale_km)
+    velocity_scale = float(velocity_search_scale_m_s) / 1000.0
+    best_x = np.zeros(6)
+    best_metric = math.inf
+
+    def state_from_normalized(x: np.ndarray) -> np.ndarray:
+        state = seed.copy()
+        state[:3] += x[:3] * position_scale
+        state[3:] += x[3:] * velocity_scale
+        return state
+
+    def residual(x: np.ndarray) -> np.ndarray:
+        nonlocal best_x, best_metric
+        state = state_from_normalized(x)
+        error = closure(state)
+        scaled_closure = np.concatenate(
+            (error[:3] / position_convergence_km, error[3:] * 1000.0 / velocity_convergence_m_s)
+        )
+        metric = float(np.linalg.norm(scaled_closure))
+        if metric < best_metric:
+            best_metric = metric
+            best_x = np.asarray(x, dtype=float).copy()
+        return np.concatenate(
+            (scaled_closure, math.sqrt(regularization_weight) * np.asarray(x))
+        )
+
+    def jacobian(x: np.ndarray) -> np.ndarray:
+        # scipy's relative finite-difference step collapses near the all-zero
+        # normalized seed.  Use an explicit step so the return map is sampled
+        # at physically meaningful 0.5 km / 0.5 m/s perturbations by default.
+        baseline = residual(x)
+        step = 0.02
+        matrix = np.empty((len(baseline), 6))
+        for axis in range(6):
+            perturbed = np.asarray(x, dtype=float).copy()
+            perturbed[axis] += step
+            matrix[:, axis] = (residual(perturbed) - baseline) / step
+        return matrix
+
+    solution = least_squares(
+        residual,
+        np.zeros(6),
+        method="trf",
+        jac=jacobian,
+        bounds=(-normalized_bound, normalized_bound),
+        x_scale=1.0,
+        max_nfev=maximum_function_evaluations,
+        ftol=1e-9,
+        xtol=1e-9,
+        gtol=1e-9,
+    )
+    corrected = state_from_normalized(best_x)
+    final_closure = closure(corrected)
+    position_error = float(np.linalg.norm(final_closure[:3]))
+    velocity_error = 1000.0 * float(np.linalg.norm(final_closure[3:]))
+    return FullStatePeriodicCorrectionResult(
+        corrected_state_km_km_s=corrected,
+        initial_position_change_km=float(np.linalg.norm(corrected[:3] - seed[:3])),
+        initial_velocity_change_m_s=1000.0
+        * float(np.linalg.norm(corrected[3:] - seed[3:])),
+        initial_position_closure_km=float(np.linalg.norm(initial_closure[:3])),
+        initial_velocity_closure_m_s=1000.0
+        * float(np.linalg.norm(initial_closure[3:])),
+        final_position_closure_km=position_error,
+        final_velocity_closure_m_s=velocity_error,
+        function_evaluations=int(solution.nfev),
+        converged=(
+            position_error <= position_convergence_km
+            and velocity_error <= velocity_convergence_m_s
+        ),
+    )
+
+
+def correct_repeat_ground_track_multiple_shooting(
+    dynamics_factory: Callable[[float], LunarDynamics],
+    seed_state: np.ndarray,
+    start_et: float,
+    return_time_s: float,
+    characteristic_period_s: float,
+    *,
+    segment_count: int = 4,
+    maximum_function_evaluations: int = 6,
+    position_variable_scale_km: float = 25.0,
+    velocity_variable_scale_m_s: float = 25.0,
+    normalized_bound: float = 10.0,
+    continuity_position_scale_km: float = 25.0,
+    continuity_velocity_scale_m_s: float = 5.0,
+    finite_difference_step: float = 0.02,
+    regularization_weight: float = 1e-6,
+    position_convergence_km: float = 25.0,
+    velocity_convergence_m_s: float = 5.0,
+    site_corridor_km: float = config.SITE_CORRIDOR_RADIUS_KM,
+) -> MultipleShootingCorrectionResult:
+    """Correct a lunar-fixed periodic orbit with sparse multi-arc shooting.
+
+    Each arc owns an independent initial state.  Continuity is enforced at
+    interior nodes and the final arc targets the complete initial MOON_ME
+    state one lunar rotation later.  A block finite-difference Jacobian only
+    repropagates the affected arc, avoiding the ill-conditioned derivative of
+    a single 73--300 revolution integration.
+    """
+
+    if segment_count < 2:
+        raise ValueError("Multiple shooting requires at least two segments")
+    seed = np.asarray(seed_state, dtype=float).copy()
+    segment_duration = return_time_s / segment_count
+    node_times = np.arange(segment_count, dtype=float) * segment_duration
+    nominal_nodes = [seed]
+    for index in range(1, segment_count):
+        previous_time = node_times[index - 1]
+        previous_dynamics = dynamics_factory(start_et + previous_time)
+        nominal_nodes.append(
+            _final_state(
+                previous_dynamics,
+                nominal_nodes[-1],
+                segment_duration,
+                characteristic_period_s,
+            )
+        )
+    nominal = np.vstack(nominal_nodes)
+    variable_scale = np.array(
+        [position_variable_scale_km] * 3
+        + [velocity_variable_scale_m_s / 1000.0] * 3
+    )
+    continuity_scale = np.array(
+        [continuity_position_scale_km] * 3
+        + [continuity_velocity_scale_m_s / 1000.0] * 3
+    )
+    repeat_transform = (
+        dynamics_factory(start_et).geometry.state_transform(
+            "MOON_ME", "J2000", start_et + return_time_s
+        )
+        @ dynamics_factory(start_et).geometry.state_transform(
+            "J2000", "MOON_ME", start_et
+        )
+    )
+    cache_x: np.ndarray | None = None
+    cache_nodes: np.ndarray | None = None
+    cache_endpoints: np.ndarray | None = None
+
+    def nodes_from_normalized(x: np.ndarray) -> np.ndarray:
+        return nominal + np.asarray(x, dtype=float).reshape(segment_count, 6) * variable_scale
+
+    def evaluate_arcs(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        nonlocal cache_x, cache_nodes, cache_endpoints
+        proposed = np.asarray(x, dtype=float)
+        if cache_x is not None and np.array_equal(proposed, cache_x):
+            assert cache_nodes is not None and cache_endpoints is not None
+            return cache_nodes, cache_endpoints
+        nodes = nodes_from_normalized(proposed)
+        endpoints = []
+        for index, node in enumerate(nodes):
+            dynamics = dynamics_factory(start_et + node_times[index])
+            endpoints.append(
+                _final_state(
+                    dynamics,
+                    node,
+                    segment_duration,
+                    characteristic_period_s,
+                )
+            )
+        cache_x = proposed.copy()
+        cache_nodes = nodes
+        cache_endpoints = np.vstack(endpoints)
+        return nodes, cache_endpoints
+
+    def residual(x: np.ndarray) -> np.ndarray:
+        nodes, endpoints = evaluate_arcs(x)
+        continuity: list[np.ndarray] = []
+        for index in range(segment_count - 1):
+            continuity.append((endpoints[index] - nodes[index + 1]) / continuity_scale)
+        repeat_target = repeat_transform @ nodes[0]
+        continuity.append((endpoints[-1] - repeat_target) / continuity_scale)
+        return np.concatenate(
+            (
+                np.concatenate(continuity),
+                math.sqrt(regularization_weight) * np.asarray(x, dtype=float),
+            )
+        )
+
+    def jacobian(x: np.ndarray) -> np.ndarray:
+        nodes, endpoints = evaluate_arcs(x)
+        dimension = 6 * segment_count
+        matrix = np.zeros((2 * dimension, dimension))
+        physical_scale_matrix = np.diag(variable_scale)
+        for index, node in enumerate(nodes):
+            endpoint_derivative = np.empty((6, 6))
+            dynamics = dynamics_factory(start_et + node_times[index])
+            for axis in range(6):
+                perturbed = node.copy()
+                perturbed[axis] += finite_difference_step * variable_scale[axis]
+                perturbed_endpoint = _final_state(
+                    dynamics,
+                    perturbed,
+                    segment_duration,
+                    characteristic_period_s,
+                )
+                endpoint_derivative[:, axis] = (
+                    perturbed_endpoint - endpoints[index]
+                ) / finite_difference_step
+            row_slice = slice(6 * index, 6 * (index + 1))
+            column_slice = slice(6 * index, 6 * (index + 1))
+            matrix[row_slice, column_slice] += (
+                endpoint_derivative / continuity_scale[:, None]
+            )
+            if index < segment_count - 1:
+                next_columns = slice(6 * (index + 1), 6 * (index + 2))
+                matrix[row_slice, next_columns] -= (
+                    physical_scale_matrix / continuity_scale[:, None]
+                )
+            else:
+                first_columns = slice(0, 6)
+                matrix[row_slice, first_columns] -= (
+                    repeat_transform @ physical_scale_matrix
+                ) / continuity_scale[:, None]
+        matrix[dimension:, :] = math.sqrt(regularization_weight) * np.eye(dimension)
+        return matrix
+
+    dimension = 6 * segment_count
+    solution = least_squares(
+        residual,
+        np.zeros(dimension),
+        jac=jacobian,
+        method="trf",
+        bounds=(-normalized_bound, normalized_bound),
+        x_scale=1.0,
+        max_nfev=maximum_function_evaluations,
+        ftol=1e-9,
+        xtol=1e-9,
+        gtol=1e-9,
+    )
+    corrected_nodes, endpoints = evaluate_arcs(solution.x)
+    discontinuities = [
+        endpoints[index] - corrected_nodes[index + 1]
+        for index in range(segment_count - 1)
+    ]
+    discontinuities.append(endpoints[-1] - repeat_transform @ corrected_nodes[0])
+    maximum_node_position = max(
+        float(np.linalg.norm(error[:3])) for error in discontinuities
+    )
+    maximum_node_velocity = 1000.0 * max(
+        float(np.linalg.norm(error[3:])) for error in discontinuities
+    )
+    initial_dynamics = dynamics_factory(start_et)
+    continuous = propagate(
+        initial_dynamics,
+        corrected_nodes[0],
+        return_time_s,
+        characteristic_period_s,
+        sample_step_s=900.0,
+    )
+    continuous_final = continuous.states_km_km_s[-1]
+    continuous_target = repeat_transform @ corrected_nodes[0]
+    continuous_error = continuous_final - continuous_target
+    continuous_position = float(np.linalg.norm(continuous_error[:3]))
+    continuous_velocity = 1000.0 * float(np.linalg.norm(continuous_error[3:]))
+    seed_me = state_in_frame(
+        initial_dynamics.geometry, start_et, 0.0, seed, "MOON_ME"
+    )
+    corrected_me = state_in_frame(
+        initial_dynamics.geometry,
+        start_et,
+        0.0,
+        corrected_nodes[0],
+        "MOON_ME",
+    )
+    site_displacement = float(np.linalg.norm(corrected_me[:3] - seed_me[:3]))
+    converged = (
+        maximum_node_position <= position_convergence_km
+        and maximum_node_velocity <= velocity_convergence_m_s
+        and continuous_position <= position_convergence_km
+        and continuous_velocity <= velocity_convergence_m_s
+        and site_displacement <= site_corridor_km
+        and continuous.integration_success
+        and not continuous.impacted
+    )
+    return MultipleShootingCorrectionResult(
+        corrected_initial_state_km_km_s=corrected_nodes[0],
+        node_times_s=node_times,
+        node_states_km_km_s=corrected_nodes,
+        initial_site_displacement_km=site_displacement,
+        maximum_node_position_discontinuity_km=maximum_node_position,
+        maximum_node_velocity_discontinuity_m_s=maximum_node_velocity,
+        continuous_position_closure_km=continuous_position,
+        continuous_velocity_closure_m_s=continuous_velocity,
+        minimum_continuous_altitude_km=continuous.minimum_altitude_km,
+        impacted=continuous.impacted,
+        function_evaluations=int(solution.nfev),
+        converged=converged,
+    )
+
+
+def _velocity_correction_to_position_target(
+    dynamics: LunarDynamics,
+    initial_state: np.ndarray,
+    target_position_j2000_km: np.ndarray,
+    duration_s: float,
+    characteristic_period_s: float,
+    *,
+    maximum_function_evaluations: int,
+    maximum_component_correction_m_s: float,
+) -> tuple[np.ndarray, np.ndarray, float, int]:
+    """Single-shoot a physical start burn to a specified terminal position."""
+
+    original = np.asarray(initial_state, dtype=float).copy()
+    target = np.asarray(target_position_j2000_km, dtype=float)
+    nominal_final = _final_state(
+        dynamics, original, duration_s, characteristic_period_s
+    )
+    best_error = float(np.linalg.norm(nominal_final[:3] - target))
+    best_burn_m_s = np.zeros(3)
+
+    def residual(delta_v_m_s: np.ndarray) -> np.ndarray:
+        nonlocal best_error, best_burn_m_s
+        proposal = original.copy()
+        proposal[3:] += delta_v_m_s / 1000.0
+        final = _final_state(
+            dynamics, proposal, duration_s, characteristic_period_s
+        )
+        error = final[:3] - target
+        norm = float(np.linalg.norm(error))
+        if norm < best_error:
+            best_error = norm
+            best_burn_m_s = np.asarray(delta_v_m_s, dtype=float).copy()
+        return error / 1000.0
+
+    solution = least_squares(
+        residual,
+        np.zeros(3),
+        method="trf",
+        bounds=(
+            -maximum_component_correction_m_s,
+            maximum_component_correction_m_s,
+        ),
+        diff_step=0.1,
+        x_scale=2.0,
+        max_nfev=maximum_function_evaluations,
+        ftol=1e-10,
+        xtol=1e-10,
+        gtol=1e-10,
+    )
+    corrected = original.copy()
+    corrected[3:] += best_burn_m_s / 1000.0
+    return corrected, best_burn_m_s, best_error, int(solution.nfev)
+
+
+def run_full_state_repeat_controller(
+    dynamics_factory: Callable[[float], LunarDynamics],
+    initial_state: np.ndarray,
+    start_et: float,
+    interval_s: float,
+    interval_count: int,
+    characteristic_period_s: float,
+    *,
+    maximum_function_evaluations: int = 12,
+    maximum_start_burn_component_m_s: float = 50.0,
+    maximum_terminal_burn_m_s: float = 50.0,
+    position_tolerance_km: float = config.SITE_CORRIDOR_RADIUS_KM,
+    velocity_tolerance_m_s: float = 1.0,
+    sample_step_s: float = 900.0,
+) -> FullStateMaintenanceResult:
+    """Maintain a complete lunar-fixed return state with two real impulses.
+
+    For each interval a start burn targets the next repeat position.  A
+    terminal burn then matches the target velocity.  This is deliberately more
+    conservative than the legacy perilune controller and exposes the cost of
+    node, apsidal, and phase control.  It does not teleport position or reset a
+    state component numerically.
+    """
+
+    if interval_count < 1:
+        raise ValueError("At least one control interval is required")
+    reference_state = np.asarray(initial_state, dtype=float).copy()
+    state = reference_state.copy()
+    current_et = start_et
+    elapsed_s = 0.0
+    all_times: list[np.ndarray] = []
+    all_states: list[np.ndarray] = []
+    burns: list[FullStateBurn] = []
+    position_misses: list[float] = []
+    velocity_misses_pre: list[float] = []
+    velocity_misses_post: list[float] = []
+    minimum_altitude = math.inf
+    maximum_altitude = -math.inf
+    impacted = False
+    controllable = True
+
+    for interval_index in range(interval_count):
+        dynamics = dynamics_factory(current_et)
+        target = repeat_state_target_j2000(
+            dynamics.geometry,
+            start_et,
+            reference_state,
+            current_et + interval_s,
+        )
+        corrected, start_burn, _predicted_error, _evaluations = (
+            _velocity_correction_to_position_target(
+                dynamics,
+                state,
+                target[:3],
+                interval_s,
+                characteristic_period_s,
+                maximum_function_evaluations=maximum_function_evaluations,
+                maximum_component_correction_m_s=(
+                    maximum_start_burn_component_m_s
+                ),
+            )
+        )
+        burns.append(
+            FullStateBurn(
+                time_s=elapsed_s,
+                burn_type="return_position_injection",
+                delta_v_j2000_m_s=start_burn,
+            )
+        )
+        propagation = propagate(
+            dynamics,
+            corrected,
+            interval_s,
+            characteristic_period_s,
+            sample_step_s=sample_step_s,
+        )
+        segment_times = propagation.times_s + elapsed_s
+        segment_states = propagation.states_km_km_s.copy()
+        if interval_index:
+            segment_times = segment_times[1:]
+            segment_states = segment_states[1:]
+        all_times.append(segment_times)
+        all_states.append(segment_states)
+        minimum_altitude = min(minimum_altitude, propagation.minimum_altitude_km)
+        maximum_altitude = max(maximum_altitude, propagation.maximum_altitude_km)
+        impacted = impacted or propagation.impacted
+        if not propagation.integration_success:
+            controllable = False
+            break
+
+        final_state = propagation.states_km_km_s[-1].copy()
+        position_miss = float(np.linalg.norm(final_state[:3] - target[:3]))
+        terminal_burn_m_s = 1000.0 * (target[3:] - final_state[3:])
+        preburn_velocity_miss = float(np.linalg.norm(terminal_burn_m_s))
+        terminal_norm = preburn_velocity_miss
+        if terminal_norm > maximum_terminal_burn_m_s and terminal_norm > 0.0:
+            terminal_burn_m_s *= maximum_terminal_burn_m_s / terminal_norm
+            controllable = False
+        final_state[3:] += terminal_burn_m_s / 1000.0
+        postburn_velocity_miss = 1000.0 * float(
+            np.linalg.norm(final_state[3:] - target[3:])
+        )
+        burns.append(
+            FullStateBurn(
+                time_s=elapsed_s + interval_s,
+                burn_type="return_velocity_match",
+                delta_v_j2000_m_s=terminal_burn_m_s,
+            )
+        )
+        # The last saved state is post-burn so packet targeting sees the
+        # commanded controlled ephemeris at the interval boundary.
+        all_states[-1][-1, 3:] = final_state[3:]
+        position_misses.append(position_miss)
+        velocity_misses_pre.append(preburn_velocity_miss)
+        velocity_misses_post.append(postburn_velocity_miss)
+        if (
+            position_miss > position_tolerance_km
+            or postburn_velocity_miss > velocity_tolerance_m_s
+        ):
+            controllable = False
+        state = final_state
+        current_et += interval_s
+        elapsed_s += interval_s
+
+    return FullStateMaintenanceResult(
+        times_s=np.concatenate(all_times) if all_times else np.array([]),
+        states_km_km_s=(
+            np.vstack(all_states) if all_states else np.empty((0, 6))
+        ),
+        burns=tuple(burns),
+        interval_position_misses_km=tuple(position_misses),
+        interval_preburn_velocity_misses_m_s=tuple(velocity_misses_pre),
+        interval_postburn_velocity_misses_m_s=tuple(velocity_misses_post),
+        minimum_altitude_km=minimum_altitude,
+        maximum_altitude_km=maximum_altitude,
+        impacted=impacted,
+        controllable=controllable and not impacted,
+    )
+
+
 def site_passages_at_pericenters(
     dynamics: LunarDynamics,
     initial_state: np.ndarray,
@@ -587,6 +1290,7 @@ def site_passages_at_pericenters(
             longitude_deg=math.degrees(math.atan2(unit[1], unit[0])),
             altitude_km=radius - config.MOON_RADIUS_KM,
             surface_distance_km=config.MOON_RADIUS_KM * angular_distance,
+            hub_state_km_km_s=np.asarray(state, dtype=float).copy(),
         )
 
     coarse_passages = [passage_at(t, state) for t, state in zip(times, states)]

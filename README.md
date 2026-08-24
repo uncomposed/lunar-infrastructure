@@ -63,23 +63,51 @@ counterbalance/ballast and is tracked separately. See [SOURCES.md](SOURCES.md).
 - GRGM1200B lunar gravity, DE440 Earth/Sun perturbations, and DE440 lunar
   orientation for selected lunar-orbit families.
 - Event-triggered **perilune-altitude** maintenance for twelve lunar months.
+- State-based lunar-tether capture/release screening with full nadir-tip
+  position and velocity, two-direction Lambert terminal transfers, and a
+  four-lunar-month correctionless passive terrain-clearance gate. Deployed,
+  retrieval-abort, severed, and retracted-safe-haven evidence are typed as
+  separate gates; absent abort/severance evidence cannot silently pass.
+- A six-state Moon-fixed periodic initial-condition corrector and two-impulse
+  full-state return controller. Current KAT-perilune seeds fail the periodic
+  velocity-closure gate, so their controller costs remain diagnostics rather
+  than stationkeeping budgets.
+- Published Russell-Lara Table 2 rotating Cartesian states, converted with a
+  full SPICE state transform and tested separately from reconstructed scalar-
+  element seeds. The low-altitude 328-cycle Orbit C is the current continuation
+  baseline after a four-month GRGM1200B/DE440 safety and access run.
+- Fixed-body-frame mass-driver rail phase scans with ballistic coast, one
+  correction burn, and terminal velocity match to a numerical hub ephemeris.
+  Best-shot, P50/P95, capped-window count, and maximum window gap are reported
+  separately.
+- Separate ideal lunar capture/departure burns at 0.6/0.8/1.0 km/s
+  Moon-relative transfer excess speed, with combined trajectory proxies kept
+  distinct from vehicle/mass optimization.
 
 ## What is not yet closed
 
-- Fixed-rail packet launch and high-fidelity packet-to-hub rendezvous.
-- Full-state periodic-orbit correction and maintenance of node, apsidal
-  orientation, and repeat-ground-track phase.
+- Full-force multiple-shooting packet rendezvous, finite burns, navigation
+  dispersions, and missed-shot terrain footprints. Current packet arcs use
+  point-mass lunar gravity against a high-fidelity hub ephemeris.
+- A converged full-state periodic orbit passing the KAT corridor. Ascending /
+  descending, true-anomaly, inclination, epoch-phase, and sparse multiple-
+  shooting screens falsify the tested 73/95-cycle KAT-perilune branches. The
+  published 328-cycle Orbit C survives the four-month safety/access screen but
+  still requires variational continuation into the GRGM1200B/DE440 model and
+  a solved stationkeeping budget.
 - Six-degree-of-freedom tether deployment, tip capture/release, libration,
   flexible loads, spin recovery, taper, survivability, and failure disposal.
+  The implemented tip-access screen is rigid, impulsive, and spherical-Moon
+  for the short terminal arcs; it is not a capture-load or landing proof.
 - A 400 km, 28.5° Earth-tether trajectory and its precession/control budget.
 - Aerocapture trajectory, thermal protection, depot tankage, boiloff, and
   finite-burn/reserve design.
 - Cost, schedule, reliability, spares, and learning curves.
 
-The current lunar-orbit seed is initially oriented with the KAT site beneath
-perilune. The maintenance controller protects perilune **altitude only**; it
-does not keep perilune longitude over KAT. Ground-track passages are geometric
-access events, not solved packet rendezvous windows.
+The legacy maintenance controller protects perilune **altitude only**. The new
+full-state controller also targets node, apsidal orientation, and ground-track
+phase, but none of the tested seeds passes its prerequisite periodic-injection
+gate. Tether access events and packet launch windows remain distinct.
 
 ## Reproduce the reference results
 
@@ -113,6 +141,26 @@ models on every push and pull request.
 - [High-fidelity orbit summary](results/high_fidelity_summary.md): force model,
   ground-track access, perilune maintenance, falsification record, and the next
   trajectory interface.
+- [Lunar tether access rework](results/tether_access_trade.md): literature
+  basis, capture/release search, four-month passive-clearance results, Pareto
+  candidates, and explicit stopping gates.
+- [Coupled lunar-tether operations trade](results/coupled_operations_trade.md):
+  retracted-safe-haven clearance, full-state closure, lunar interface burns,
+  fixed-rail packet-window costs, and failed/unverified promotion gates.
+- [Literature-grounded RGT family search](results/rgt_family_search.md):
+  published Cartesian-state reproduction, Orbit B/C falsification comparison,
+  four-month Orbit C tether windows, direct lunar-interface Δv, packet screen,
+  and the next continuation solver.
+- [Single-site joint optimization specification](results/single_site_orbit_optimization_spec.md):
+  one fixed 11 km mass-driver site, complete design variables and hard gates,
+  propellant/energy accounting, Pareto axes, and a proposed 100-point
+  down-selection score.
+- [Near-side mass-driver literature review](results/nearside_mass_driver_literature_review.md):
+  literature-derived east-nearside and mare-site starting set, transferability
+  limits, terrain/communications gates, and the recommended first computation.
+- [Ground-track drift experiment](results/groundtrack_drift_experiment.md):
+  Orbit C near-repeat displacement, access-radius sensitivity, packet
+  plane-change rule of thumb, and provisional green/yellow/red drift gates.
 - [System architecture trade](results/system_architecture_trade.md): packets,
   shuttles, depots, bootstrap sequence, mass provenance, and network Pareto
   results.

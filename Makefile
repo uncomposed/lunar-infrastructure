@@ -1,4 +1,4 @@
-.PHONY: sync test reproduce-fast reproduce-orbits reproduce-all
+.PHONY: sync test reproduce-fast reproduce-orbits reproduce-tether-access reproduce-operations reproduce-literature-rgt reproduce-all
 
 sync:
 	uv sync --locked
@@ -14,5 +14,18 @@ reproduce-fast:
 reproduce-orbits:
 	PYTHONNOUSERSITE=1 uv run python scripts/run_high_fidelity.py
 	PYTHONNOUSERSITE=1 uv run python scripts/run_perilune_maintenance.py
+
+reproduce-tether-access:
+	PYTHONNOUSERSITE=1 uv run python scripts/run_tether_access_search.py
+	PYTHONNOUSERSITE=1 uv run python scripts/run_tether_safety_validation.py
+
+reproduce-operations:
+	PYTHONNOUSERSITE=1 uv run python scripts/run_coupled_operations_trade.py
+	PYTHONNOUSERSITE=1 uv run python scripts/run_packet_phase_scan.py
+	uv run python scripts/build_coupled_operations_frontier.py
+
+reproduce-literature-rgt:
+	PYTHONNOUSERSITE=1 uv run python scripts/run_published_rgt_reproduction.py --orbit b --months 4 --gravity-degree 50 --sample-step-s 900
+	PYTHONNOUSERSITE=1 uv run python scripts/run_published_rgt_reproduction.py --orbit c --months 4 --gravity-degree 50 --sample-step-s 600 --tether-length-km 70 --tip-speed-km-s 1.5 --optimize-tether-grid --grid-lengths-km 70 --grid-tip-speeds-km-s 1.5 --grid-flight-times-s 90,180,300,450,600,750,900
 
 reproduce-all: reproduce-fast reproduce-orbits test

@@ -9,9 +9,10 @@ reference design is flight-ready; it identifies the source or scaling anchor.
 - Russell, R. P., and Lara, M., “Long-Lifetime Lunar Repeat Ground Track
   Orbits,” *Journal of Guidance, Control, and Dynamics*, 30(4), 982–993,
   2007. [doi:10.2514/1.27104](https://doi.org/10.2514/1.27104). Published
-  73- and 328-cycle families are catalog anchors. States reconstructed from
-  scalar elements in this repository are controls, not reproductions of the
-  papers’ Cartesian initial states.
+  73- and 328-cycle families are catalog anchors. Table 1 normalization and
+  the complete rotating Cartesian initial states from Table 2 are transcribed
+  in `lunar_trade/catalog.py`; their GRGM1200B/DE440 propagation is kept
+  separate from KAT-oriented states because the force models and frames differ.
 - NASA GSFC, [GRGM1200B lunar gravity products](https://pgda.gsfc.nasa.gov/products/50).
   Production propagation truncates the model at degree and order 50; selected
   convergence runs compare higher truncations.
@@ -21,6 +22,19 @@ reference design is flight-ready; it identifies the source or scaling anchor.
   and SHA-256 checksums are pinned in `lunar_trade/high_fidelity.py`.
 - Meng et al., high-elliptical lunar frozen-orbit reference,
   [doi:10.7527/S1000-6893.2023.29926](https://hkxb.buaa.edu.cn/EN/10.7527/S1000-6893.2023.29926).
+- Beckman, M., “Mission Design for the Lunar Reconnaissance Orbiter,”
+  AAS-07-057, 2007, [NASA NTRS](https://ntrs.nasa.gov/citations/20070021535).
+  Used as operational evidence for a low, eccentric **polar** quasi-frozen
+  lunar orbit: approximately 30 by 216 km, eccentricity 0.043, with argument
+  of perilune 270 degrees and perilune over the south pole. It is not evidence
+  for a fixed low perilune over an arbitrary nearside site.
+- Mesarch, M. A., “An Observational Approach to Low Lunar Frozen Orbit
+  Design,” AAS-23-238, 2023,
+  [NASA NTRS](https://ntrs.nasa.gov/citations/20230010945). Used as precedent
+  for high-fidelity differential correction of eccentricity-vector and
+  argument-of-perilune growth, and for judging quasi-frozen behavior by the
+  bounded spread in perilune altitude rather than by assuming an analytical
+  frozen condition.
 
 ## Lunar landers and chemical stages
 
@@ -53,6 +67,84 @@ reference design is flight-ready; it identifies the source or scaling anchor.
   [NASA NTRS PDF](https://ntrs.nasa.gov/api/citations/20060004772/downloads/20060004772.pdf).
   Used to anchor Earth-tether mass/cadence sensitivities. The repository has
   not yet solved a 400 km, 28.5° Earth-tether trajectory.
+- Ziegler, S. W., and Cartmell, M. P., “In-plane payload capture using
+  tethers,” *Acta Astronautica*, 57(10), 772–787, 2005,
+  [doi:10.1016/j.actaastro.2005.03.069](https://doi.org/10.1016/j.actaastro.2005.03.069).
+  Used to define capture as a position-and-velocity rendezvous problem and to
+  keep capture error, post-capture dynamics, and failsafe design as explicit
+  downstream gates rather than treating a ground-track passage as a capture.
+- NASA, *Space Tethers Programmatic Infusion Opportunities*, 2005,
+  [NASA NTRS PDF](https://ntrs.nasa.gov/api/citations/20060004770/downloads/20060004770.pdf).
+  Used as a cautionary precedent for lunar spinning-tether pickup/delivery:
+  trajectory flexibility, timing, placement, and payload size constrain the
+  usable opportunities.
+- Levin, E. M., Pearson, J., and Oldson, J. C., *Dynamics Simulation Model for
+  Space Tethers*, NASA/CR-2006-214432, 2006,
+  [NASA NTRS](https://ntrs.nasa.gov/citations/20060051891). Used to justify
+  keeping reel commands, flexible tip prediction, and capture targeting out of
+  a rigid-clearance proof; the report develops a high-fidelity MXER model to
+  predict tip position at rendezvous.
+- Canfield, S. L., *Developing Capture Mechanisms and High-Fidelity Dynamic
+  Models for the MXER Tether System*, NASA/CR-2007-215076, 2007,
+  [NASA NTRS](https://ntrs.nasa.gov/citations/20080002099). Used as precedent
+  for treating capture-error space and elastic tether response as explicit
+  verification evidence rather than assuming an exact rigid-tip encounter.
+
+## Lunar mass-driver packet targeting
+
+- Heppenheimer, T. A., and Kaplan, D., “Guidance and Trajectory Considerations
+  in Lunar Mass Transportation,” *AIAA Journal*, 15, 1977,
+  [NASA NTRS](https://ntrs.nasa.gov/citations/19770047055). Used as precedent
+  for coupling launch-site geometry, ballistic targeting, launch dispersion,
+  arrival velocity, catcher orbit, and stationkeeping. The repository's new
+  fixed-rail phase scan is a screening implementation of that problem class,
+  not a reproduction of the paper's L2 catcher design.
+- Janhunen, P., “Launching Mass from the Moon Helped by Lunar Gravity
+  Anomalies,” preprint 2024; *Journal of the British Interplanetary Society*,
+  78, 2025, [arXiv:2410.09616](https://arxiv.org/abs/2410.09616),
+  [doi:10.59332/jbis-078-08-0290](https://doi.org/10.59332/jbis-078-08-0290).
+  Used for three explicit east-nearside equatorial site seeds, a full-GRAIL
+  passive-packet reproduction target, and the gravity-degree convergence
+  test. Its maximum-10-degree surface access criterion is not treated as proof
+  of an approximately 11 km precision mass-driver track.
+- Ehresmann, M., et al., “Lunar Based Massdriver Applications,” *Acta
+  Astronautica*, 134, 2017,
+  [doi:10.1016/j.actaastro.2017.02.007](https://doi.org/10.1016/j.actaastro.2017.02.007).
+  Used to define equatorial Oceanus Procellarum as an independent mare-based
+  constructability region, not as a prequalified site.
+- Nottke, T. E., and Bilby, C. C., *A Superconducting Quenchgun for Delivering
+  Lunar Derived Oxygen to Lunar Orbit*, NASA-CR-185161, 1990,
+  [NASA NTRS](https://ntrs.nasa.gov/citations/19900012490). Used as a later
+  launcher power, cadence, and support-system cross-check; its technology and
+  trajectory are not the current design.
+- McNab, I. R., and McGlasson, B. T., “Lunar Electromagnetic Mass Accelerator
+  (LEMMA): An Initial Concept Assessment,” *IEEE Transactions on Plasma
+  Science*, 2022,
+  [doi:10.1109/TPS.2022.3176218](https://doi.org/10.1109/TPS.2022.3176218).
+  Used for modern launcher-engineering parameter ranges after trajectory and
+  terrain screening.
+
+## Lunar topography and passive tip clearance
+
+- Neumann, G. (2024), *LOLA MOON_PA gridded dataset*, NASA Goddard Planetary
+  Geodesy Data Archive, [doi:10.60903/LOLA_PA](https://pgda.gsfc.nasa.gov/products/95).
+  The dataset defines elevations relative to the 1737.4 km lunar reference
+  radius. The tether-access safety screen uses the global 10.78 km high-point
+  envelope reported in the LOLA-derived USGS lunar topographic map, plus a
+  separate 5 km engineering reserve.
+- Hare, T. M., Hayward, R. K., Blue, J. S., Archinal, B. A., Robinson, M. S.,
+  Speyerer, E. J., Wagner, R. V., Smith, D. E., Zuber, M. T., Neumann, G. A.,
+  and Mazarico, E. (2015), *Image Mosaic and Topographic Map of the Moon*,
+  USGS Scientific Investigations Map 3316,
+  [doi:10.3133/sim3316](https://doi.org/10.3133/sim3316). Its LOLA-derived
+  elevation scale runs from about −9.13 to +10.78 km relative to the reference
+  sphere.
+- Barker, M. K., Mazarico, E., Neumann, G. A., Zuber, M. T., Haruyama, J., and
+  Smith, D. E., *SLDEM2015: A 60 m/pixel global lunar digital elevation model*,
+  [NASA PGDA](https://pgda.gsfc.nasa.gov/products/54), with derived
+  [slope and azimuth products](https://pgda.gsfc.nasa.gov/products/67). Used
+  for first-pass 11 km alignment screening. Global grids do not replace local
+  stereo products or a final site survey.
 
 ## Planning proxies—not validated designs
 

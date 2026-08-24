@@ -1,0 +1,72 @@
+{
+  "apolunes_km": [
+    125.0,
+    250.0,
+    500.0,
+    750.0,
+    1000.0,
+    1500.0,
+    2000.0
+  ],
+  "epoch": "2039 JAN 01 00:00:00 TDB",
+  "files": {
+    "results/periapsis_continuation_screen.csv": "b891e33ade493ef536a37d9289b6ed523546fd3a15c0437a6b1ef758d241d423",
+    "results/periapsis_continuation_validation.csv": "78b03a50c4fe47ec7dafe69e214ef47d8383b23dacfe442c6c1e14f2c5911498",
+    "scripts/run_periapsis_continuation.py": "43dca7d86d0cfa29473ca4061026019b787cd80eb551b5107a2fa731c286ee5a"
+  },
+  "limitations": [
+    "constructed element seeds, not published DARE Cartesian states",
+    "equatorial-periapsis branch only",
+    "coarse location and inclination grid",
+    "uncontrolled propagation; stationkeeping requires a separate burn-ledger campaign"
+  ],
+  "purpose": "bounded DARE-like high-apolune periapsis continuation falsification",
+  "screen": {
+    "degree": 10,
+    "inclinations_deg": [
+      0.1,
+      0.75,
+      1.5,
+      2.5,
+      4.0
+    ],
+    "longitudes_deg": [
+      -180.0,
+      -165.0,
+      -150.0,
+      -135.0,
+      -120.0,
+      -105.0,
+      -90.0,
+      -75.0,
+      -60.0,
+      -45.0,
+      -30.0,
+      -15.0,
+      0.0,
+      15.0,
+      30.0,
+      45.0,
+      60.0,
+      75.0,
+      90.0,
+      105.0,
+      120.0,
+      135.0,
+      150.0,
+      165.0
+    ],
+    "revolutions": 4,
+    "shortlist_size": 4
+  },
+  "shortlist": {
+    "degree": 20,
+    "revolutions": 30
+  },
+  "validation": {
+    "days": 30.0,
+    "degree": 50,
+    "include_earth": true,
+    "include_sun": true
+  }
+}

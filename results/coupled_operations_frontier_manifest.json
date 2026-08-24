@@ -1,0 +1,30 @@
+{
+  "reproducibility": {
+    "command": "scripts/build_coupled_operations_frontier.py",
+    "python": "3.12.7",
+    "platform": "macOS-26.5.1-arm64-arm-64bit",
+    "git_commit": "28cc14462c5722690865456cf032eb2193319baa",
+    "git_worktree_dirty": true,
+    "source_tree_sha256": "3f0ff2810ee0cc027c5678b5ba5c62b0c834c036c73539b80635362e95b01417",
+    "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8",
+    "external_data_sha256": {}
+  },
+  "input_sha256": {
+    "coupled_operations_n73.csv": "2cc47b2a70b664042ea5cbaf1325437182ddd9adfcca632c96e0df2c65b5f7c4",
+    "coupled_operations_n95.csv": "c1fe2ff5e91ffdaa18bb705c3f8b07b8be41bc83abf5ce902896eea4c7bb68f7",
+    "coupled_operations_n240.csv": "c562fcfbf6c19d067892025881fc2853f85afa7d852f9e8a807ecf3743a84512",
+    "coupled_operations_trade.csv": "1c1e9dddebdacd7f2490ffdf4d0d33f57b488406fc8e086be377106e48fe3fa6",
+    "tether_four_month_validation.csv": "52a4a45a453d557c5c77a948e88ddbd4934bf58ed55b45cf02ff1682c72a3a7f",
+    "tether_four_month_eccentric_validation.csv": "461f9311f0fb622284b9258c5bd0020d94cf20eb7b1e74fe1927eac4afded36a",
+    "tether_retracted_safety_validation.csv": "edd4954d529c1970cb8a545beaa3238079980b82ae479e95d9f89d3a7c57ec26",
+    "packet_phase_scan_summary.csv": "ff9015983e99447dc55612c86663882aafcd691ead9b81f4064db40385fd322e"
+  },
+  "promotion_rule": "retracted four-month safety AND retrieval abort AND both severance fragments AND periodic initial condition AND full-state control cap AND fixed-rail geometry AND missed-shot disposition",
+  "known_open_evidence": [
+    "multiple-shooting orbit-orientation family search",
+    "full-force packet propagation and finite burns",
+    "missed-packet terrain footprint",
+    "flexible reel dynamics and response timing",
+    "proximal and distal post-severance propagation"
+  ]
+}
