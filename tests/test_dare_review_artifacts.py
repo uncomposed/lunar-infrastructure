@@ -21,8 +21,12 @@ class DareReviewArtifactTests(unittest.TestCase):
             RESULTS / "dare_shuttle_trade_manifest.json",
             RESULTS / "dare_shuttle_utilization.csv",
             RESULTS / "dare_tether_arm_propellant_trade.csv",
+            RESULTS / "dare_modular_cycle_closure.csv",
+            RESULTS / "dare_operational_state_machine.csv",
             RESULTS / "dare_tether_packetized_structure.csv",
+            RESULTS / "dare_tether_partial_retraction.csv",
             RESULTS / "dare_tether_structural_safety.csv",
+            RESULTS / "dare_upper_balance_transition.csv",
             RESULTS / "lunar_tether_operating_concept.md",
         )
         for path in expected:
@@ -59,6 +63,9 @@ class DareReviewArtifactTests(unittest.TestCase):
         self.assertEqual(boundary["modular_lower_terminal_handled_mass_t"], 10.0)
         self.assertEqual(boundary["loaded_shuttle_departure_mode"], "propulsive_or_separate_hybrid")
         self.assertEqual(boundary["upper_port_events_per_shuttle_cycle"], 1)
+        self.assertEqual(boundary["lower_pickup_events_per_shuttle_cycle"], 2)
+        self.assertFalse(boundary["full_chemical_capture_contingency_required"])
+        self.assertEqual(boundary["safety_retraction_mode"], "partial_clearance_reel_only")
         self.assertEqual(boundary["window_constrained_endpoints"], 1)
 
     def test_manifest_hashes_every_generated_review_artifact(self) -> None:
@@ -68,7 +75,7 @@ class DareReviewArtifactTests(unittest.TestCase):
             )
         )
         hashes = manifest["generated_artifact_sha256"]
-        self.assertEqual(len(hashes), 7)
+        self.assertEqual(len(hashes), 11)
         for relative, expected_hash in hashes.items():
             with self.subTest(path=relative):
                 self.assertEqual(sha256_file(REPO_ROOT / relative), expected_hash)
@@ -96,6 +103,47 @@ class DareReviewArtifactTests(unittest.TestCase):
         self.assertAlmostEqual(events, cycles)
         self.assertAlmostEqual(handled, 40.0 * cycles)
 
+    def test_modular_closure_artifact_uses_net_surface_pickup(self) -> None:
+        with (RESULTS / "dare_modular_cycle_closure.csv").open(
+            newline="", encoding="utf-8"
+        ) as handle:
+            row = next(csv.DictReader(handle))
+        self.assertAlmostEqual(float(row["net_surface_pickup_mass_t"]), 19.6135, delta=0.001)
+        self.assertEqual(int(row["lower_pickup_events_per_upper_capture"]), 2)
+        self.assertAlmostEqual(float(row["angular_momentum_residual_t_km2_s"]), 0.0)
+        self.assertGreater(float(row["residual_energy_to_remove_gj"]), 0.0)
+
+    def test_partial_retraction_and_balance_artifacts_are_explicit(self) -> None:
+        with (RESULTS / "dare_tether_partial_retraction.csv").open(
+            newline="", encoding="utf-8"
+        ) as handle:
+            retraction = next(csv.DictReader(handle))
+        with (RESULTS / "dare_upper_balance_transition.csv").open(
+            newline="", encoding="utf-8"
+        ) as handle:
+            balance = next(csv.DictReader(handle))
+        self.assertAlmostEqual(float(retraction["lower_retraction_stroke_km"]), 10.78)
+        self.assertAlmostEqual(float(retraction["upper_retraction_stroke_km"]), 0.0)
+        self.assertIn("climbing hub", balance["preferred_transition"])
+        self.assertIn("same-mass dummy", balance["alternate_balance_actuators"])
+
+    def test_operational_state_machine_contains_nominal_and_failure_branches(self) -> None:
+        with (RESULTS / "dare_operational_state_machine.csv").open(
+            newline="", encoding="utf-8"
+        ) as handle:
+            rows = list(csv.DictReader(handle))
+        by_id = {row["state_id"]: row for row in rows}
+        self.assertIn("clean_miss", by_id)
+        self.assertIn("partial_capture_containment", by_id)
+        self.assertEqual(
+            by_id["soft_capture_load_acquisition"]["cumulative_energy_in_tether_gj"],
+            "",
+        )
+        self.assertAlmostEqual(
+            float(by_id["lower_pickup_2_at_hub"]["cumulative_angular_momentum_t_km2_s"]),
+            0.0,
+        )
+
     def test_human_readable_outputs_state_the_corrected_boundary(self) -> None:
         report = (RESULTS / "dare_shuttle_architecture.md").read_text(
             encoding="utf-8"
@@ -104,6 +152,9 @@ class DareReviewArtifactTests(unittest.TestCase):
         self.assertIn("40 t all-up upper capture object", report)
         self.assertIn("former 100 t lower terminal", report)
         self.assertIn("Counterfactual full-shuttle departure sensitivity", report)
+        self.assertIn("Accepted-loss missed-capture policy", report)
+        self.assertIn("Partial safety retraction", report)
+        self.assertNotIn("Full chemical backup", report)
         self.assertNotIn("500 t payload ceiling", report)
         self.assertIn("Modular cislunar capture", readme)
 

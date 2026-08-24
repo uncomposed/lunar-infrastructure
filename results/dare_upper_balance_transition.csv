@@ -1,0 +1,2 @@
+exchange_mass_t,nominal_rotating_mass_excluding_hub_t,missing_exchange_mass_com_offset_km,double_supported_exchange_mass_com_offset_km,maximum_certified_supported_exchange_mass_t,preferred_transition,alternate_balance_actuators
+40.0,166.48682406074104,6.728386492545261,4.121581327847291,40.0,climbing hub plus differential arm reeling between unloaded-catch and loaded-transfer geometries; propagate the capture-induced COM/orbit step,movable ballast carriage; a same-mass dummy is allowed only with a certified simultaneous release or full double-load transition

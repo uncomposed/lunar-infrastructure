@@ -70,6 +70,70 @@ class FourPortSpecificLedger:
 
 
 @dataclass(frozen=True)
+class ModularCycleClosure:
+    """One upper capture closed by net lunar-surface pickup at the hub boundary."""
+
+    upper_capture_mass_t: float
+    lower_event_handled_mass_limit_t: float
+    net_surface_pickup_mass_t: float
+    lower_pickup_events_per_upper_capture: int
+    surface_pickup_mass_per_event_t: float
+    upper_capture_energy_gj: float
+    surface_pickup_energy_change_gj: float
+    residual_energy_to_remove_gj: float
+    upper_capture_angular_momentum_t_km2_s: float
+    surface_pickup_angular_momentum_change_t_km2_s: float
+    angular_momentum_residual_t_km2_s: float
+    one_orbit_reset_power_mw: float
+    closure_boundary: str
+
+
+@dataclass(frozen=True)
+class ModularOperationalState:
+    sequence: int
+    state_id: str
+    branch: str
+    upper_object_retained_t: float
+    upper_dummy_retained_t: float
+    maximum_upper_exchange_mass_supported_t: float
+    lower_event_mass_t: float
+    cumulative_surface_cargo_at_hub_t: float
+    cumulative_energy_in_tether_gj: float | None
+    cumulative_angular_momentum_t_km2_s: float | None
+    balance_action: str
+    exit_condition: str
+
+
+@dataclass(frozen=True)
+class UpperBalanceTransition:
+    """First-moment consequences of unloaded, loaded, and optional-dummy states."""
+
+    exchange_mass_t: float
+    nominal_rotating_mass_excluding_hub_t: float
+    missing_exchange_mass_com_offset_km: float
+    double_supported_exchange_mass_com_offset_km: float
+    maximum_certified_supported_exchange_mass_t: float
+    preferred_transition: str
+    alternate_balance_actuators: str
+
+
+@dataclass(frozen=True)
+class PartialRetractionRequirement:
+    """Geometry-only reel stroke needed for the passive-clearance target."""
+
+    certified_minimum_hub_altitude_km: float
+    global_terrain_envelope_km: float
+    engineering_margin_km: float
+    required_reference_clearance_km: float
+    maximum_orientation_independent_extension_km: float
+    deployed_lower_arm_km: float
+    deployed_upper_arm_km: float
+    lower_retraction_stroke_km: float
+    upper_retraction_stroke_km: float
+    interpretation: str
+
+
+@dataclass(frozen=True)
 class ShuttleUtilization:
     opportunity_label: str
     usable_upper_port_interval_days: float
@@ -255,6 +319,308 @@ def four_port_specific_ledger(
         surface_pickup_km2_s=-delivery_angular,
         earth_departure_throw_km2_s=-capture_angular,
         angular_momentum_residual_km2_s=0.0,
+    )
+
+
+def modular_cycle_surface_reset(
+    geometry: DarePortGeometry | None = None,
+    *,
+    upper_capture_mass_t: float = 40.0,
+    lower_event_handled_mass_limit_t: float = 10.0,
+) -> ModularCycleClosure:
+    """Close upper-capture angular momentum with net surface-to-hub cargo.
+
+    Surface pickup has a different energy-to-angular-momentum ratio than upper
+    capture.  This function chooses the net pickup mass that cancels angular
+    momentum exactly.  The remaining positive mechanical energy must be
+    converted, stored, or rejected by a separately sized motor-generator and
+    thermal system.  The picked-up lunar mass remains at the hub boundary and
+    may subsequently leave in the propulsively departing loaded shuttle; an
+    equal downbound lower-port exchange would cancel this reset credit.
+    """
+
+    geometry = geometry or evaluate_dare_ports()
+    if upper_capture_mass_t <= 0.0 or lower_event_handled_mass_limit_t <= 0.0:
+        raise ValueError("Cycle-closure masses must be positive")
+    pickup_specific_angular = geometry.surface_delivery_angular_momentum_to_tether_km2_s
+    if pickup_specific_angular <= 0.0:
+        raise ValueError("Surface-pickup angular-momentum magnitude must be positive")
+
+    pickup_mass = (
+        upper_capture_mass_t
+        * geometry.capture_angular_momentum_to_tether_km2_s
+        / pickup_specific_angular
+    )
+    lower_events = math.ceil(pickup_mass / lower_event_handled_mass_limit_t)
+    pickup_per_event = pickup_mass / lower_events
+    capture_energy = (
+        upper_capture_mass_t * geometry.capture_energy_to_tether_mj_per_kg
+    )
+    pickup_energy = -(
+        pickup_mass * geometry.surface_delivery_energy_to_tether_mj_per_kg
+    )
+    capture_angular = (
+        upper_capture_mass_t
+        * geometry.capture_angular_momentum_to_tether_km2_s
+    )
+    pickup_angular = -(
+        pickup_mass
+        * geometry.surface_delivery_angular_momentum_to_tether_km2_s
+    )
+    residual_energy = capture_energy + pickup_energy
+    orbit_seconds = geometry.orbit_period_minutes * 60.0
+
+    return ModularCycleClosure(
+        upper_capture_mass_t=upper_capture_mass_t,
+        lower_event_handled_mass_limit_t=lower_event_handled_mass_limit_t,
+        net_surface_pickup_mass_t=pickup_mass,
+        lower_pickup_events_per_upper_capture=lower_events,
+        surface_pickup_mass_per_event_t=pickup_per_event,
+        upper_capture_energy_gj=capture_energy,
+        surface_pickup_energy_change_gj=pickup_energy,
+        residual_energy_to_remove_gj=residual_energy,
+        upper_capture_angular_momentum_t_km2_s=capture_angular,
+        surface_pickup_angular_momentum_change_t_km2_s=pickup_angular,
+        angular_momentum_residual_t_km2_s=capture_angular + pickup_angular,
+        one_orbit_reset_power_mw=1000.0 * residual_energy / orbit_seconds,
+        closure_boundary=(
+            "net lunar cargo delivered from surface to hub; no equal downbound "
+            "lower-port mass credited; loaded shuttle departure is propulsive"
+        ),
+    )
+
+
+def modular_operational_states(
+    closure: ModularCycleClosure | None = None,
+) -> tuple[ModularOperationalState, ...]:
+    """Return the auditable nominal and failure-branch event-state contract.
+
+    ``None`` ledger values identify flexible load-transfer states for which the
+    hub-boundary two-body ledger is not a valid dynamic description.  Those
+    states require the later coupled simulation; assigning them nominal
+    simultaneity or interpolated ledger closure would hide the main risk.
+    """
+
+    closure = closure or modular_cycle_surface_reset()
+    exchange_mass = closure.upper_capture_mass_t
+    lower_mass = closure.surface_pickup_mass_per_event_t
+    states: list[ModularOperationalState] = [
+        ModularOperationalState(
+            sequence=0,
+            state_id="ready_unloaded_catch_geometry",
+            branch="nominal_start",
+            upper_object_retained_t=0.0,
+            upper_dummy_retained_t=0.0,
+            maximum_upper_exchange_mass_supported_t=exchange_mass,
+            lower_event_mass_t=0.0,
+            cumulative_surface_cargo_at_hub_t=0.0,
+            cumulative_energy_in_tether_gj=0.0,
+            cumulative_angular_momentum_t_km2_s=0.0,
+            balance_action=(
+                "climb hub and differentially reel to the certified unloaded-catch "
+                "geometry computed from the actual system COM"
+            ),
+            exit_condition="arrival committed or clean-miss branch selected",
+        ),
+        ModularOperationalState(
+            sequence=1,
+            state_id="clean_miss",
+            branch="accepted_object_loss",
+            upper_object_retained_t=0.0,
+            upper_dummy_retained_t=0.0,
+            maximum_upper_exchange_mass_supported_t=exchange_mass,
+            lower_event_mass_t=0.0,
+            cumulative_surface_cargo_at_hub_t=0.0,
+            cumulative_energy_in_tether_gj=0.0,
+            cumulative_angular_momentum_t_km2_s=0.0,
+            balance_action=(
+                "hold unloaded catch geometry and inspect port; do not run reset pickups"
+            ),
+            exit_condition="dispersion clears protected assets and inspection resets port",
+        ),
+        ModularOperationalState(
+            sequence=2,
+            state_id="soft_capture_load_acquisition",
+            branch="nominal_capture",
+            upper_object_retained_t=exchange_mass,
+            upper_dummy_retained_t=0.0,
+            maximum_upper_exchange_mass_supported_t=exchange_mass,
+            lower_event_mass_t=0.0,
+            cumulative_surface_cargo_at_hub_t=0.0,
+            cumulative_energy_in_tether_gj=None,
+            cumulative_angular_momentum_t_km2_s=None,
+            balance_action=(
+                "acquire object load through the compliant capture path while the "
+                "climbing-hub/reel system follows the certified transient corridor"
+            ),
+            exit_condition="hard latch and bounded load fractions, or partial-capture branch",
+        ),
+        ModularOperationalState(
+            sequence=3,
+            state_id="partial_capture_containment",
+            branch="failure",
+            upper_object_retained_t=exchange_mass,
+            upper_dummy_retained_t=0.0,
+            maximum_upper_exchange_mass_supported_t=exchange_mass,
+            lower_event_mass_t=0.0,
+            cumulative_surface_cargo_at_hub_t=0.0,
+            cumulative_energy_in_tether_gj=None,
+            cumulative_angular_momentum_t_km2_s=None,
+            balance_action="isolate latch/lanyard loads; inhibit carriage and lower reset events",
+            exit_condition="flexible-dynamics containment outcome must be certified",
+        ),
+        ModularOperationalState(
+            sequence=4,
+            state_id="hard_capture_loaded_geometry",
+            branch="nominal_capture",
+            upper_object_retained_t=exchange_mass,
+            upper_dummy_retained_t=0.0,
+            maximum_upper_exchange_mass_supported_t=exchange_mass,
+            lower_event_mass_t=0.0,
+            cumulative_surface_cargo_at_hub_t=0.0,
+            cumulative_energy_in_tether_gj=None,
+            cumulative_angular_momentum_t_km2_s=None,
+            balance_action=(
+                "contain the capture-induced COM/orbit step and transition toward the "
+                "loaded carriage geometry"
+            ),
+            exit_condition="capture loads settle and the hub/reel transition is released",
+        ),
+        ModularOperationalState(
+            sequence=5,
+            state_id="carriage_to_hub_reconfiguration",
+            branch="nominal_capture",
+            upper_object_retained_t=exchange_mass,
+            upper_dummy_retained_t=0.0,
+            maximum_upper_exchange_mass_supported_t=exchange_mass,
+            lower_event_mass_t=0.0,
+            cumulative_surface_cargo_at_hub_t=0.0,
+            cumulative_energy_in_tether_gj=None,
+            cumulative_angular_momentum_t_km2_s=None,
+            balance_action=(
+                "move shuttle inward while hub climb, differential reel, or movable "
+                "ballast keeps the trajectory inside the certified state corridor"
+            ),
+            exit_condition="shuttle reaches hub and unloaded rotor geometry is restored",
+        ),
+        ModularOperationalState(
+            sequence=6,
+            state_id="hub_unload_rotor_restored",
+            branch="nominal_capture",
+            upper_object_retained_t=0.0,
+            upper_dummy_retained_t=0.0,
+            maximum_upper_exchange_mass_supported_t=exchange_mass,
+            lower_event_mass_t=0.0,
+            cumulative_surface_cargo_at_hub_t=0.0,
+            cumulative_energy_in_tether_gj=closure.upper_capture_energy_gj,
+            cumulative_angular_momentum_t_km2_s=(
+                closure.upper_capture_angular_momentum_t_km2_s
+            ),
+            balance_action=(
+                "verify unloaded rotor geometry and authorize the lower reset sequence"
+            ),
+            exit_condition="hub docking and ledger state independently confirmed",
+        ),
+    ]
+    for event_index in range(1, closure.lower_pickup_events_per_upper_capture + 1):
+        fraction = event_index / closure.lower_pickup_events_per_upper_capture
+        states.append(
+            ModularOperationalState(
+                sequence=6 + event_index,
+                state_id=f"lower_pickup_{event_index}_at_hub",
+                branch="nominal_reset",
+                upper_object_retained_t=0.0,
+                upper_dummy_retained_t=0.0,
+                maximum_upper_exchange_mass_supported_t=exchange_mass,
+                lower_event_mass_t=lower_mass,
+                cumulative_surface_cargo_at_hub_t=event_index * lower_mass,
+                cumulative_energy_in_tether_gj=(
+                    closure.upper_capture_energy_gj
+                    + fraction * closure.surface_pickup_energy_change_gj
+                ),
+                cumulative_angular_momentum_t_km2_s=(
+                    closure.upper_capture_angular_momentum_t_km2_s
+                    + fraction
+                    * closure.surface_pickup_angular_momentum_change_t_km2_s
+                ),
+                balance_action=(
+                    "contain lower-only first-moment state with certified mobile balance; "
+                    "no simultaneous upper event assumed"
+                ),
+                exit_condition="cargo latched at hub and signed ledger independently confirmed",
+            )
+        )
+    states.append(
+        ModularOperationalState(
+            sequence=7 + closure.lower_pickup_events_per_upper_capture,
+            state_id="energy_reset_complete",
+            branch="nominal_complete",
+            upper_object_retained_t=0.0,
+            upper_dummy_retained_t=0.0,
+            maximum_upper_exchange_mass_supported_t=exchange_mass,
+            lower_event_mass_t=0.0,
+            cumulative_surface_cargo_at_hub_t=closure.net_surface_pickup_mass_t,
+            cumulative_energy_in_tether_gj=0.0,
+            cumulative_angular_momentum_t_km2_s=(
+                closure.angular_momentum_residual_t_km2_s
+            ),
+            balance_action=(
+                "convert/use/store/reject residual mechanical energy and restore event box"
+            ),
+            exit_condition="energy, angular momentum, COM, spin, and hub orbit all inside limits",
+        )
+    )
+    return tuple(states)
+
+
+def partial_retraction_requirement(
+    geometry: DarePortGeometry | None = None,
+    *,
+    certified_minimum_hub_altitude_km: float | None = None,
+    global_terrain_envelope_km: float = 10.78,
+    engineering_margin_km: float = 5.0,
+) -> PartialRetractionRequirement:
+    """Return the minimum geometric reel stroke for passive lunar clearance.
+
+    This is not a reel-dynamics or four-month orbit proof.  The high-fidelity
+    propagation must replace ``certified_minimum_hub_altitude_km`` with its
+    dispersed minimum and must separately close the changing balance, spin,
+    brake energy, power, and unilateral-jam states during the partial reel.
+    """
+
+    geometry = geometry or evaluate_dare_ports()
+    minimum_hub_altitude = (
+        geometry.hub_perilune_altitude_km
+        if certified_minimum_hub_altitude_km is None
+        else certified_minimum_hub_altitude_km
+    )
+    if (
+        minimum_hub_altitude <= 0.0
+        or global_terrain_envelope_km < 0.0
+        or engineering_margin_km < 0.0
+    ):
+        raise ValueError("Partial-retraction inputs must be nonnegative")
+    required_clearance = global_terrain_envelope_km + engineering_margin_km
+    maximum_extension = minimum_hub_altitude - required_clearance
+    if maximum_extension <= 0.0:
+        raise ValueError("No positive orientation-independent extension remains")
+
+    return PartialRetractionRequirement(
+        certified_minimum_hub_altitude_km=minimum_hub_altitude,
+        global_terrain_envelope_km=global_terrain_envelope_km,
+        engineering_margin_km=engineering_margin_km,
+        required_reference_clearance_km=required_clearance,
+        maximum_orientation_independent_extension_km=maximum_extension,
+        deployed_lower_arm_km=geometry.lower_arm_km,
+        deployed_upper_arm_km=geometry.upper_capture_arm_km,
+        lower_retraction_stroke_km=max(0.0, geometry.lower_arm_km - maximum_extension),
+        upper_retraction_stroke_km=max(
+            0.0, geometry.upper_capture_arm_km - maximum_extension
+        ),
+        interpretation=(
+            "minimum geometry-only partial reel at the declared hub-altitude "
+            "floor; dynamics, balance, power, braking, and four-month propagation open"
+        ),
     )
 
 
@@ -520,6 +886,56 @@ def evaluate_tether_structure(
         ),
         upper_tether_energy_share_mj_per_kg=(
             release_specific_energy - hub_specific_energy
+        ),
+    )
+
+
+def upper_balance_transition(
+    structure: TetherStructure | None = None,
+    geometry: DarePortGeometry | None = None,
+    *,
+    exchange_mass_t: float = 40.0,
+) -> UpperBalanceTransition:
+    """Screen the uncorrected COM excursion during an upper mass exchange.
+
+    The nominal structural row is the loaded 40 t state.  The empty catch state
+    is intentionally different: a climbing hub and differential reel retarget
+    the port from the actual system COM, then contain the capture-induced
+    translation/rotation step and return the object to the hub.  The offsets
+    below expose the size of the uncorrected transition using the reported
+    rotating mass and excluding the still-unsized hub/depot.  A same-mass dummy
+    is only an alternative if its release or full double-load state is closed.
+    """
+
+    geometry = geometry or evaluate_dare_ports()
+    structure = structure or evaluate_tether_structure(geometry)
+    if exchange_mass_t <= 0.0:
+        raise ValueError("Upper exchange mass must be positive")
+    if exchange_mass_t >= structure.total_rotating_mass_excluding_hub_t:
+        raise ValueError("Exchange mass must be smaller than the rotating system")
+
+    exchange_moment = exchange_mass_t * geometry.upper_capture_arm_km
+    missing_offset = exchange_moment / (
+        structure.total_rotating_mass_excluding_hub_t - exchange_mass_t
+    )
+    double_offset = exchange_moment / (
+        structure.total_rotating_mass_excluding_hub_t + exchange_mass_t
+    )
+    return UpperBalanceTransition(
+        exchange_mass_t=exchange_mass_t,
+        nominal_rotating_mass_excluding_hub_t=(
+            structure.total_rotating_mass_excluding_hub_t
+        ),
+        missing_exchange_mass_com_offset_km=missing_offset,
+        double_supported_exchange_mass_com_offset_km=double_offset,
+        maximum_certified_supported_exchange_mass_t=exchange_mass_t,
+        preferred_transition=(
+            "climbing hub plus differential arm reeling between unloaded-catch and "
+            "loaded-transfer geometries; propagate the capture-induced COM/orbit step"
+        ),
+        alternate_balance_actuators=(
+            "movable ballast carriage; a same-mass dummy is allowed only with a "
+            "certified simultaneous release or full double-load transition"
         ),
     )
 

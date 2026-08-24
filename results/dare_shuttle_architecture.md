@@ -26,7 +26,34 @@ The factor-2 row is a sensitivity, not a recommendation for a repeatedly capture
 
 The resulting rotor mass happens to be close to the lifecycle model's existing 161 t lunar-tether proxy, but the agreement is coincidental: that proxy came from a different event architecture and excludes this branch's hub, ballast handling, terminations, and replacement requirements. It receives no structural validation credit. The 100 t hub proxy also remains unsupported until its 2-4 MN root interfaces and rotating/nonrotating machinery are designed.
 
-The modular reference needs about 14 t of lunar balance mass on the upper side in addition to the 40 t object and its tether-side interface. When no packet or empty shuttle is present, a replaceable lunar dummy mass should occupy that load station so the rotor does not undergo a large center-of-mass step. The lower terminal should remain attached and use make-before-break packet transfer.
+The modular structural reference is the loaded 40 t state and needs about 14 t of lunar balance mass on the upper side. The pre-capture rotor is a distinct unloaded state. The leading transition follows Hoyt's moving-facility logic: a climbing hub and differential arm reel establish an unloaded catch geometry from the actual system center of mass, then contain the capture-induced COM/orbit step and reconfigure while the shuttle carriage moves inward. A movable ballast carriage is an alternate actuator. A same-mass dummy is not the baseline because it either creates a full double-load overlap or must be released on a separately certified trajectory.
+
+Applying the loaded geometry to an unloaded port without reconfiguration would shift the reported rotor-only center of mass about 6.73 km toward the lower side. Adding a second 40 t mass to a dummy-loaded station would shift it about 4.12 km toward the upper side. Those values exclude the unsized hub and expose the transition scale; they are not predicted climbing-hub strokes or flight excursions.
+
+## Modular operational closure
+
+One 40 t upper capture adds 66.53 GJ and 58,496.5 t km2/s to the tether system. The baseline now closes that angular momentum with 19.61 t of net lunar cargo lifted from the surface to the hub. With a 10 t lower handled-mass limit, that requires 2 lower pickups of 9.81 t per upper capture.
+
+The pickup removes 28.84 GJ while cancelling angular momentum exactly in the analytic ledger. It leaves 37.69 GJ to convert, store, use, or reject. Resetting that energy within one 116.6 minute hub orbit is an ideal 5.39 MW average mechanical-power requirement before conversion loss and thermal sizing.
+
+This credit exists only for net surface-to-hub flow. An equal downbound lower-port exchange cancels the pickup contribution. The picked-up mass remains at the hub boundary and may become cargo or propellant in the independently propulsive loaded shuttle departure.
+
+The reference event state machine is: (1) establish the unloaded catch geometry with the climbing hub/differential reel; (2) keep the clean-miss corridor open until contact; (3) acquire the shuttle through the compliant capture path; (4) contain the capture-induced COM/orbit step and reconfigure as the carriage moves the shuttle to the hub; (5) perform two net lower pickups while the mobile-balance system contains each lower-only state; and (6) close the residual energy before the next upper event. Clean miss, partial latch, lower pickup without upper capture, and carriage jam are separate branches and may not assume nominal simultaneity.
+
+### Event-state contract
+
+| Seq. | State | Branch | Upper object / dummy retained | Maximum upper exchange mass supported | Lower event | Surface cargo accumulated at hub | Tether ledger energy / angular momentum |
+|---:|---|---|---:|---:|---:|---:|---|
+| 0 | `ready_unloaded_catch_geometry` | nominal_start | 0.0 / 0.0 t | 40.0 t | 0.00 t | 0.00 t | 0.00 GJ / 0.0 t km2/s |
+| 1 | `clean_miss` | accepted_object_loss | 0.0 / 0.0 t | 40.0 t | 0.00 t | 0.00 t | 0.00 GJ / 0.0 t km2/s |
+| 2 | `soft_capture_load_acquisition` | nominal_capture | 40.0 / 0.0 t | 40.0 t | 0.00 t | 0.00 t | dynamic solve |
+| 3 | `partial_capture_containment` | failure | 40.0 / 0.0 t | 40.0 t | 0.00 t | 0.00 t | dynamic solve |
+| 4 | `hard_capture_loaded_geometry` | nominal_capture | 40.0 / 0.0 t | 40.0 t | 0.00 t | 0.00 t | dynamic solve |
+| 5 | `carriage_to_hub_reconfiguration` | nominal_capture | 40.0 / 0.0 t | 40.0 t | 0.00 t | 0.00 t | dynamic solve |
+| 6 | `hub_unload_rotor_restored` | nominal_capture | 0.0 / 0.0 t | 40.0 t | 0.00 t | 0.00 t | 66.53 GJ / 58,496.5 t km2/s |
+| 7 | `lower_pickup_1_at_hub` | nominal_reset | 0.0 / 0.0 t | 40.0 t | 9.81 t | 9.81 t | 52.11 GJ / 29,248.2 t km2/s |
+| 8 | `lower_pickup_2_at_hub` | nominal_reset | 0.0 / 0.0 t | 40.0 t | 9.81 t | 19.61 t | 37.69 GJ / 0.0 t km2/s |
+| 9 | `energy_reset_complete` | nominal_complete | 0.0 / 0.0 t | 40.0 t | 0.00 t | 19.61 t | 0.00 GJ / 0.0 t km2/s |
 
 ## Forty-tonne modular capture branch
 
@@ -72,6 +99,12 @@ This directly supports a hybrid operating regime. Use phased LEO depots, a MEO-t
 - modal separation, transverse vibration, libration damping, Coriolis loads during carriage motion, and unbalanced-event survival; and
 - the hub/depot pressure vessels, cryogenic storage, radiators, power, avionics, shielding, docking ports, spares, and stationkeeping propulsion.
 
+## Partial safety retraction
+
+The safe configuration does not reel the complete tether to the hub. At the nominal 50 km hub-altitude floor, the 10.78 km global terrain envelope plus 5 km engineering margin permits an orientation-independent radial extension of 34.22 km. The 45 km lower arm therefore needs a minimum geometry-only partial stroke of 10.78 km; the 21.28 km upper arm already fits inside that envelope and needs no clearance-driven stroke at this nominal floor.
+
+The four-month proof must replace the nominal 50 km floor with the dispersed propagated minimum. Reel dynamics, changing first moments, spin/brake energy, power, thermal rejection, and unilateral jam states remain open; this row is a clearance requirement, not retraction-system validation.
+
 ## Port geometry versus transfer energy
 
 | Moon-relative arrival v-infinity | Upper working radius | Capture altitude | Port speed | Port acceleration | Chemical DARE capture/departure control |
@@ -87,8 +120,8 @@ The adjustable transfer radius is operationally valuable: slow transfers catch c
 
 ## Reusable shuttle and depot flow
 
-1. An integrated reusable shuttle, or a shuttle separated from an Earth-departure kick stage, leaves an Earth-orbit depot and performs TLI. The architecture must state which dry engines, tanks, capture adapter, and abort propellant arrive at the lunar tether; they cannot disappear at staging.
-2. Midcourse navigation targets a fail-open lunar flyby whose perilune state intersects the upper transfer port. The hub depot performs no fast docking: only the grapple/carriage participates in the several-second capture event.
+1. An integrated reusable shuttle, or a shuttle separated from an Earth-departure kick stage, leaves an Earth-orbit depot and performs TLI. The architecture must state which dry engines, tanks, capture adapter, and targeting propellant arrive at the lunar tether; they cannot disappear at staging. No full chemical lunar-capture contingency is required in the uncrewed baseline.
+2. Midcourse navigation targets a collision-safe clean-miss lunar flyby whose perilune state intersects the upper transfer port. The hub depot performs no fast docking: only the grapple/carriage participates in the several-second capture event. Failure to capture may be accepted as loss of the uncrewed object, but no-capture dispersions must still clear the Moon, tether, facility, and protected lunar assets.
 3. After hard capture, a carriage moves the shuttle inward and transfers it to the DARE hub/depot for unloading, inspection, propellant transfer, and schedule-independent processing.
 4. For Earth return or another cislunar destination, the loaded shuttle departs from the hub propulsively or through a separately modeled tug/assist. It is not moved onto the rotating arm in the modular baseline. A <=40 t outbound cargo module may use the port, but consumes a separately charged queue event.
 5. Earth arrival remains a separate interface: aerocapture, propulsive capture at an Earth depot, an eventual Earth tether, or disposal. Lunar tether performance may not silently claim an Earth-side capture solution.
@@ -99,7 +132,7 @@ Large processing facilities belong at the hub, not at the accelerated transfer p
 
 The operational question is not how many times one arriving shuttle can retry. It is how often a serviced shuttle can leave the hub for a useful destination without wasting fleet time. The DARE hub reaches perilune every 116.6 minutes, or about 12.35 times per day. Because the reference orbit is near-equatorial with far-side perilune, recurrent Earth-transfer geometry is plausible; the full ephemeris solve must determine how many passages meet the destination state and correction limit.
 
-The table below separates two effects. `Cycle utilization` is a conservative unscheduled-fleet sensitivity: Earth-departure readiness is random relative to the next usable lunar capture state, so the one window-constrained endpoint waits half an opportunity interval. Loaded lunar departure is propulsive and receives no second port wait. `Port limit` is a hard event-capacity ceiling. The modular reference charges one upper-port capture per shuttle cycle; cargo-module catches or throws consume additional events and must share the same queue. Scheduled depot work can absorb much of the random wait, but it cannot exceed the event ceiling.
+The table below separates two effects. `Cycle utilization` is a conservative unscheduled-fleet sensitivity: Earth-departure readiness is random relative to the next usable lunar capture state, so the one window-constrained endpoint waits half an opportunity interval. Loaded lunar departure is propulsive and receives no second upper-port wait. `Port limit` is only a kinematic upper-bound sensitivity. The modular reference charges one upper-port capture plus 2 lower reset pickups per shuttle cycle; inspection, carriage transfer, balance motion, and energy reset can reduce the realizable rate.
 
 | Usable upper-port state | Constrained endpoints | Mean wait at constrained endpoint | Window-adjusted cycle | Cycle utilization | Cycles/shuttle-year | Port-limited cycles/year | 40 t/event handled-mass ceiling | Fleet to saturate port |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -110,7 +143,7 @@ The table below separates two effects. `Cycle utilization` is a conservative uns
 | weekly | 1 | 84.00 h | 22.50 d | 84.4% | 16.2 | 52.1 | 2,086 t/y | 4 |
 | one synodic-month window | 1 | 354.00 h | 33.75 d | 56.3% | 10.8 | 12.4 | 495 t/y | 2 |
 
-The current lifecycle proxy already assigns 19 days to transit, aerobraking, distribution, refueling, and lunar turnaround. If every DARE passage is usable, random port phasing adds about one hour to the full round trip and leaves 99.8% of that cycle-time utilization. Even a daily usable state retains 97.4%. Weekly geometry would be material: 84.4% utilization and an upper-port handled-mass ceiling near 2,086 t/y at 40 t per event before any competing module throws are charged. The launch-window solve should therefore report opportunity interval and a common event queue, not merely minimum delta-v.
+The current lifecycle proxy already assigns 19 days to transit, aerobraking, distribution, refueling, and lunar turnaround. If every DARE passage is usable, random upper-port phasing adds about one hour to the full round trip and leaves 99.8% of that cycle-time utilization. Even a daily usable state retains 97.4%. These are not throughput claims: each cycle also needs 2 lower pickups, counter-mass motion, inspection, and 37.7 GJ of energy reset. The solved schedule must report all rotor events and reset occupancy, not merely upper-port opportunity interval.
 
 For an optional outbound cargo module or hybrid-assist event, a small correction after the tether has supplied lunar-escape energy can trade propellant for more frequent destination states. The loaded-shuttle baseline remains propulsive from the hub. The ideal far-field lower bound for rotating a 0.8 km/s excess-velocity vector is:
 
@@ -124,19 +157,15 @@ For an optional outbound cargo module or hybrid-assist event, a small correction
 
 Thus 50-100 m/s could ideally buy roughly 3.6-7.2 degrees of asymptote steering. This is not a transfer solution: finite burn timing, plane, lunar escape dynamics, Earth arrival, and navigation reserve will increase the cost. It does show the right operational branch—let the tether provide energy, then use modest propulsion primarily for vector and schedule cleanup.
 
-## Missed-capture recovery is a secondary reserve
+## Accepted-loss missed-capture policy
 
-An unbound shuttle reaches lunar perilune only once, so frequent DARE passes do not provide retries to that same arrival. This is a safety and fleet-recovery issue, not the nominal utilization driver. A reusable shuttle should still have a predeclared contingency ladder:
+An unbound object reaches lunar perilune only once, so frequent DARE passes do not provide another attempt to that arrival. The cargo-only baseline accepts loss of an object after a clean miss and does not carry the approximately 802 m/s full chemical lunar-capture contingency. This is an explicit availability and replacement-cost choice, not safety credit.
 
-1. **Nominal direct catch:** retain the approximately 25 m/s historical targeting result only as a literature anchor. Recompute DARE-specific TLI injection, B-plane correction, plane match, terminal maneuver, and reserves in a full ephemeris model.
-2. **Earth-Moon resonant/free-return retry:** target the failed catch onto a safe geocentric trajectory that returns for another lunar flyby with comparable excess speed. Earth-Moon cycler and variable free-return families establish the trajectory class, but no such trajectory has yet been solved against the DARE port, lunar terrain, or a useful retry interval.
-3. **Bound lunar rescue orbit:** before the final capture commit, burn into a high-apolune lunar orbit and rendezvous propulsively or wait for a reconfigured low-tension grapple. This creates safe staging, not a free identical retry, because the bound shuttle returns to perilune slower than the hyperbolic-matched port.
-4. **Full chemical backup:** retain approximately 802 m/s plus finite-burn, plane, navigation, and reserve allowance to enter a DARE-adjacent orbit if neither tether capture nor free return remains available.
-5. **Earth return:** a fail-open free-return or aerocapture path can recover the shuttle at Earth, but it counts as a failed lunar delivery and consumes fleet time even if the vehicle survives.
+The mandatory outcomes are therefore: (1) nominal hard capture; (2) clean miss with no contact and a certified collision-free trajectory; and (3) contained partial-capture failures such as rebound, lanyard contact, or single-point latch. Optional free-return, bound rescue, or Earth recovery can improve asset availability, but receives no baseline mass or reliability credit.
 
-## Bound rescue-orbit screen
+## Counterfactual bound rescue-orbit screen
 
-These two-body rows hold first-pass perilune at the nominal 71.28 km capture altitude and set the rescue period to an integer number of DARE periods. They quantify the burn needed to become safely bound. They do not prove repeated tether access: lunar rotation moves the Moon-fixed apsis, high-order gravity changes the orbit, and the returning bound speed misses the nominal transfer-port speed by the same amount as the rescue burn.
+These optional two-body rows are retained only to price future asset-recovery trades. They hold first-pass perilune at the nominal 71.28 km capture altitude and set the rescue period to an integer number of DARE periods. They are not required capabilities and do not prove repeated tether access: lunar rotation moves the Moon-fixed apsis, high-order gravity changes the orbit, and the returning bound speed misses the nominal transfer-port speed by the same amount as the rescue burn.
 
 | DARE periods | Rescue period | Apolune altitude | First-pass rescue burn | 450 s propellant fraction | Nominal-port speed deficit on return | Two-body Moon-fixed apsis drift |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -152,7 +181,7 @@ These two-body rows hold first-pass perilune at the nominal 71.28 km capture alt
 
 Capturing one kilogram from the 0.8 km/s Earth-arrival hyperbola adds 1.663 MJ/kg and 1,462.4 km2/s of specific angular momentum to the tether. Delivering one kilogram from DARE toward the surface adds another 1.471 MJ/kg and 2,982.5 km2/s. The two-operation inbound half-cycle therefore leaves 3.134 MJ/kg and 4,444.9 km2/s in the facility; equal mass alone does not reset it.
 
-The ideal reversible cycle closes only with all four signed flows: Earth-arrival capture, surface delivery, surface pickup, and Earth/cislunar departure throw. A motor-generator, movable lunar ballast, hub orbit, and spin inertia may buffer events, but they do not create a sink. Every schedule must publish the maximum accumulated energy, angular momentum, COM offset, and reset time before the reverse flow occurs.
+The ideal reversible four-port cycle remains a useful identity, but it is not the modular baseline. The selected modular closure uses 19.61 t of net surface pickup per 40 t upper capture to cancel angular momentum, then removes the remaining 37.69 GJ through a sized motor-generator/use/storage/rejection path. Movable ballast, a climbing hub, and differential reeling contain intermediate first moments; they do not receive energy-sink credit.
 
 ## Staging and cleanup ledger
 
@@ -162,7 +191,7 @@ Keep these burns and masses separate for each shuttle cycle:
 - deterministic midcourse correction and statistical injection cleanup;
 - lunar B-plane, plane, arrival-time, and transfer-port state targeting;
 - terminal capture maneuver, lanyard deployment, and miss divert;
-- bound-rescue, free-return targeting, or full chemical insertion reserve;
+- clean-miss B-plane targeting and protected-asset clearance, with no full lunar-capture contingency credited;
 - post-capture carriage-to-hub transfer and depot docking;
 - departure-port targeting and release dispersions; and
 - Earth-arrival targeting, capture, aerocapture, or disposal.
@@ -171,20 +200,21 @@ The historical 25 m/s targeting number may be used as a falsification comparator
 
 ## Failure containment and stopping rules
 
-- The upper approach is fail-open only while every no-capture dispersion clears the Moon, tether, and facility and reaches a declared rescue or Earth-return corridor.
+- The upper approach is clean-miss safe only while every no-capture dispersion clears the Moon, tether, facility, and protected lunar assets. Survival of the uncrewed arriving object is not required.
 - The system must survive upper capture with no lower release, lower release with no upper capture, and neither event. Nominal simultaneity cannot be a safety dependency.
 - A partial latch, lanyard/tether collision, captured-shuttle propulsion fault, and carriage jam are distinct from a clean miss.
 - Dumb lunar counterweight receives no reliability credit until its attachment, inspection, redistribution, and severed trajectory are modeled.
-- Stop the direct-catch branch if no Earth-Moon transfer meets the port state with acceptable correction and a safe miss corridor, or if required chemical contingency reserve erases the delivered-mass advantage over ordinary DARE insertion.
-- Stop a retry branch if its second opportunity requires restoring essentially the full avoided insertion energy without a compensating tether reconfiguration or return-flow service.
+- Stop the direct-catch branch if no Earth-Moon transfer meets the port state with acceptable correction and a collision-safe clean-miss corridor, or if the accepted-loss rate and replacement burden erase the delivered-mass advantage over ordinary DARE insertion.
+- Optional retry or rescue branches receive no baseline credit and must carry their own mass, trajectory, and reliability boundary.
 
 ## Next numerical solves
 
-1. Run a calendar-aware transfer search between separate phased-LEO, MEO-transfer, and GTO interfaces and the DARE port. Report usable empty-shuttle/module capture states per day, P50/P95 wait, finite correction, fail-open corridor, and optional <=40 t outbound-module sensitivity at 0/25/50/100/200 m/s cleanup.
-2. Feed those opportunity intervals into the network fleet model, including hub service overlap, scheduled versus random readiness, shuttle count, queue length, and tonnes per shuttle-year.
-3. Couple tapered asymmetric-arm structure, lunar counterweight, movable carriages, and unilateral event dynamics to the signed ledger; publish the reset time that limits upper-port event cadence.
-4. Run flexible-grapple capture Monte Carlo with a several-hundred-metre low-tension payout branch, using the Hoyt and NASA MXER work as reproduction anchors rather than proof.
-5. Treat free-return, bound rescue, and Earth return as availability and loss-of-mission sensitivities after the nominal cadence model closes.
+1. Simulate the unloaded catch geometry, capture-induced COM/orbit step, climbing-hub/differential-reel transition, shuttle carriage, two net lower pickups, and every unilateral event sequence against COM, tension, spin, and hub-orbit limits.
+2. Trade movable ballast, a climbing hub, and differential arm reeling; size the partial-retraction stroke, motor-generator, brakes, power, thermal rejection, and jam-safe load paths.
+3. Produce bottom-up upper carriage, lower capture terminal, hub, and reel masses, then rerun the all-propulsive falsification control.
+4. Run a calendar-aware transfer search between separate phased-LEO, MEO-transfer, and GTO interfaces and the DARE port. Report usable capture states, P50/P95 wait and correction, and collision-safe clean-miss corridors.
+5. Run flexible-grapple capture Monte Carlo with a several-hundred-metre low-tension payout branch, using the Hoyt and NASA MXER work as reproduction anchors rather than proof.
+6. After the mechanism and event state machine close, propagate the distributed, partially retracted and periodically deployed tether from the reproduced DARE state. This remains a promotion gate but is not the immediate sizing task.
 
 ## Literature anchors
 

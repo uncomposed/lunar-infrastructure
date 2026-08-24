@@ -1,0 +1,2 @@
+certified_minimum_hub_altitude_km,global_terrain_envelope_km,engineering_margin_km,required_reference_clearance_km,maximum_orientation_independent_extension_km,deployed_lower_arm_km,deployed_upper_arm_km,lower_retraction_stroke_km,upper_retraction_stroke_km,interpretation
+50.0,10.78,5.0,15.78,34.22,45.0,21.276305962380974,10.780000000000001,0.0,"minimum geometry-only partial reel at the declared hub-altitude floor; dynamics, balance, power, braking, and four-month propagation open"

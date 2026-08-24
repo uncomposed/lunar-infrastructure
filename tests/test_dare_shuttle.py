@@ -5,8 +5,12 @@ from lunar_trade.dare_shuttle import (
     evaluate_tether_structure,
     far_field_redirect_dv_m_s,
     four_port_specific_ledger,
+    modular_cycle_surface_reset,
+    modular_operational_states,
+    partial_retraction_requirement,
     rescue_orbit_trade,
     shuttle_utilization_trade,
+    upper_balance_transition,
 )
 
 
@@ -83,6 +87,69 @@ class DareShuttleTradeTests(unittest.TestCase):
         )
         self.assertAlmostEqual(row.total_rotating_mass_excluding_hub_t, 166.5, delta=0.2)
         self.assertAlmostEqual(row.upper_lunar_balance_mass_t, 14.2, delta=0.2)
+
+    def test_surface_pickup_closes_modular_upper_capture_angular_momentum(self) -> None:
+        geometry = evaluate_dare_ports(0.8)
+        row = modular_cycle_surface_reset(geometry)
+        self.assertAlmostEqual(row.net_surface_pickup_mass_t, 19.6135, delta=0.001)
+        self.assertEqual(row.lower_pickup_events_per_upper_capture, 2)
+        self.assertLessEqual(row.surface_pickup_mass_per_event_t, 10.0)
+        self.assertAlmostEqual(row.angular_momentum_residual_t_km2_s, 0.0, places=9)
+        self.assertAlmostEqual(row.residual_energy_to_remove_gj, 37.6906, delta=0.001)
+        self.assertAlmostEqual(row.one_orbit_reset_power_mw, 5.3879, delta=0.001)
+
+    def test_surface_reset_scales_with_upper_capture_mass(self) -> None:
+        geometry = evaluate_dare_ports(0.8)
+        full = modular_cycle_surface_reset(geometry, upper_capture_mass_t=40.0)
+        half = modular_cycle_surface_reset(geometry, upper_capture_mass_t=20.0)
+        self.assertAlmostEqual(
+            half.net_surface_pickup_mass_t,
+            0.5 * full.net_surface_pickup_mass_t,
+            places=12,
+        )
+        self.assertAlmostEqual(
+            half.residual_energy_to_remove_gj,
+            0.5 * full.residual_energy_to_remove_gj,
+            places=12,
+        )
+
+    def test_operational_state_machine_keeps_failure_and_dynamic_states_explicit(self) -> None:
+        closure = modular_cycle_surface_reset(evaluate_dare_ports(0.8))
+        rows = modular_operational_states(closure)
+        by_id = {row.state_id: row for row in rows}
+        self.assertIn("clean_miss", by_id)
+        self.assertIn("partial_capture_containment", by_id)
+        self.assertIsNone(
+            by_id["soft_capture_load_acquisition"].cumulative_energy_in_tether_gj
+        )
+        self.assertLessEqual(
+            by_id["soft_capture_load_acquisition"].maximum_upper_exchange_mass_supported_t,
+            40.0,
+        )
+        self.assertAlmostEqual(
+            by_id["lower_pickup_2_at_hub"].cumulative_angular_momentum_t_km2_s,
+            0.0,
+            places=9,
+        )
+        self.assertAlmostEqual(
+            by_id["energy_reset_complete"].cumulative_energy_in_tether_gj,
+            0.0,
+        )
+
+    def test_unloaded_and_optional_dummy_states_expose_uncorrected_com_excursions(self) -> None:
+        geometry = evaluate_dare_ports(0.8)
+        structure = evaluate_tether_structure(geometry)
+        row = upper_balance_transition(structure, geometry)
+        self.assertAlmostEqual(row.missing_exchange_mass_com_offset_km, 6.728, delta=0.002)
+        self.assertAlmostEqual(row.double_supported_exchange_mass_com_offset_km, 4.122, delta=0.002)
+        self.assertIn("climbing hub", row.preferred_transition)
+        self.assertIn("same-mass dummy", row.alternate_balance_actuators)
+
+    def test_partial_retraction_uses_only_clearance_required_stroke(self) -> None:
+        row = partial_retraction_requirement(evaluate_dare_ports(0.8))
+        self.assertAlmostEqual(row.maximum_orientation_independent_extension_km, 34.22)
+        self.assertAlmostEqual(row.lower_retraction_stroke_km, 10.78)
+        self.assertAlmostEqual(row.upper_retraction_stroke_km, 0.0)
 
     def test_shorter_upper_arm_trades_fiber_for_propellant_and_ballast(self) -> None:
         geometry = evaluate_dare_ports(0.8)

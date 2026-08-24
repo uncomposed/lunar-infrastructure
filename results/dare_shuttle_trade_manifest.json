@@ -1,13 +1,18 @@
 {
   "architecture_boundary": {
+    "balance_actuator_trade": "climbing hub plus differential reel baseline; movable ballast alternative; dummy requires certified release or double load",
     "base_round_trip_days": 19.0,
     "counterfactual_heavy_lower_terminal_mass_t": 100.0,
+    "full_chemical_capture_contingency_required": false,
     "grapple_and_carriage_fraction": 0.1,
     "loaded_shuttle_departure_mode": "propulsive_or_separate_hybrid",
     "loaded_shuttle_postburn_mass_t": 540.0,
+    "lower_pickup_events_per_shuttle_cycle": 2,
     "modular_lower_terminal_handled_mass_t": 10.0,
     "modular_upper_event_all_up_mass_t": 40.0,
+    "safety_retraction_mode": "partial_clearance_reel_only",
     "shuttle_isp_s": 450.0,
+    "uncrewed_clean_miss_policy": "accepted_loss_no_chemical_capture_contingency",
     "upper_port_events_per_shuttle_cycle": 1,
     "window_constrained_endpoints": 1
   },
@@ -24,21 +29,184 @@
     "surface_pickup_mj_per_kg": -1.4705028012735581
   },
   "generated_artifact_sha256": {
-    "results/dare_shuttle_architecture.md": "9e4a1f27df6da1f8f73ebc33faa04f858614fd7df04678567cb0474ad831b014",
+    "results/dare_modular_cycle_closure.csv": "c447685f22773488dc99371fb887af20f13a7f4849af6f503eefc4f467160406",
+    "results/dare_operational_state_machine.csv": "850c3f8df53ad198e0923b6b3c709cd2953c9d03969aace5012eebd82a3fd346",
+    "results/dare_shuttle_architecture.md": "0d91b45f49ac61e4b81ed664cd4aeaa64ea8030fd93862f9e4c21be83a5aba12",
     "results/dare_shuttle_port_geometry.csv": "a7806a9c334aec17593c6a86b1061b379819f3019bc75af7aaaf61a9d6a34d01",
     "results/dare_shuttle_rescue_orbits.csv": "ecdb760b8054477a9279df46fb11df3f88b1cff9c82e610ec7dbe4814608e43d",
     "results/dare_shuttle_utilization.csv": "b2586e1b900446ff2411753f9d076a2094961a109e19b2626648183f9f72dfd8",
     "results/dare_tether_arm_propellant_trade.csv": "d63f0c76ae54670d524443140c908117ab48281f6faf474cc517544adbfd3ed4",
     "results/dare_tether_packetized_structure.csv": "1cc774f5d9c9a594d435bb3d2c925ff59b37b38bf5a620f731b997fa294718aa",
-    "results/dare_tether_structural_safety.csv": "9f5c168e206fd126e9e7bdb69cfe6081912b10eaf53d62f00386ea0dc87d9873"
+    "results/dare_tether_partial_retraction.csv": "366aee34621f7f10855c8b0e72817f581675cf3a73f2ed3f161e66009a66c5c9",
+    "results/dare_tether_structural_safety.csv": "9f5c168e206fd126e9e7bdb69cfe6081912b10eaf53d62f00386ea0dc87d9873",
+    "results/dare_upper_balance_transition.csv": "217dcc4143c1578b826bf9345112d7d5cd5e34e92b5d2bd6d826814c1bfd7eb6"
   },
-  "model": "modular DARE port geometry, structure, cadence, and contingency screen",
+  "model": "modular DARE port geometry, structure, operational closure, and accepted-loss screen",
   "model_limits": [
     "two-body coplanar tangent port geometry",
     "utilization rows parameterize usable windows rather than solving them",
     "no solved Earth-Moon free-return or cycler trajectory",
     "ideal continuous structural taper only; no stepwise manufacture, flexible tether, capture covariance, creep-fatigue, or MMOD sizing",
-    "bound rescue periods are analytic targets, not high-fidelity repeats"
+    "bound rescue periods are analytic targets, not high-fidelity repeats",
+    "surface-reset row closes signed angular momentum at the hub boundary but does not size its mechanism or energy-conversion losses",
+    "partial-retraction row is geometry only; no reel, balance, brake, power, or four-month dynamics proof"
+  ],
+  "modular_cycle_closure": {
+    "angular_momentum_residual_t_km2_s": 0.0,
+    "closure_boundary": "net lunar cargo delivered from surface to hub; no equal downbound lower-port mass credited; loaded shuttle departure is propulsive",
+    "lower_event_handled_mass_limit_t": 10.0,
+    "lower_pickup_events_per_upper_capture": 2,
+    "net_surface_pickup_mass_t": 19.61348479738112,
+    "one_orbit_reset_power_mw": 5.3878610557644055,
+    "residual_energy_to_remove_gj": 37.690575687921566,
+    "surface_pickup_angular_momentum_change_t_km2_s": -58496.45836671328,
+    "surface_pickup_energy_change_gj": -28.841684337285283,
+    "surface_pickup_mass_per_event_t": 9.80674239869056,
+    "upper_capture_angular_momentum_t_km2_s": 58496.45836671328,
+    "upper_capture_energy_gj": 66.53226002520685,
+    "upper_capture_mass_t": 40.0
+  },
+  "operational_state_machine": [
+    {
+      "balance_action": "climb hub and differentially reel to the certified unloaded-catch geometry computed from the actual system COM",
+      "branch": "nominal_start",
+      "cumulative_angular_momentum_t_km2_s": 0.0,
+      "cumulative_energy_in_tether_gj": 0.0,
+      "cumulative_surface_cargo_at_hub_t": 0.0,
+      "exit_condition": "arrival committed or clean-miss branch selected",
+      "lower_event_mass_t": 0.0,
+      "maximum_upper_exchange_mass_supported_t": 40.0,
+      "sequence": 0,
+      "state_id": "ready_unloaded_catch_geometry",
+      "upper_dummy_retained_t": 0.0,
+      "upper_object_retained_t": 0.0
+    },
+    {
+      "balance_action": "hold unloaded catch geometry and inspect port; do not run reset pickups",
+      "branch": "accepted_object_loss",
+      "cumulative_angular_momentum_t_km2_s": 0.0,
+      "cumulative_energy_in_tether_gj": 0.0,
+      "cumulative_surface_cargo_at_hub_t": 0.0,
+      "exit_condition": "dispersion clears protected assets and inspection resets port",
+      "lower_event_mass_t": 0.0,
+      "maximum_upper_exchange_mass_supported_t": 40.0,
+      "sequence": 1,
+      "state_id": "clean_miss",
+      "upper_dummy_retained_t": 0.0,
+      "upper_object_retained_t": 0.0
+    },
+    {
+      "balance_action": "acquire object load through the compliant capture path while the climbing-hub/reel system follows the certified transient corridor",
+      "branch": "nominal_capture",
+      "cumulative_angular_momentum_t_km2_s": null,
+      "cumulative_energy_in_tether_gj": null,
+      "cumulative_surface_cargo_at_hub_t": 0.0,
+      "exit_condition": "hard latch and bounded load fractions, or partial-capture branch",
+      "lower_event_mass_t": 0.0,
+      "maximum_upper_exchange_mass_supported_t": 40.0,
+      "sequence": 2,
+      "state_id": "soft_capture_load_acquisition",
+      "upper_dummy_retained_t": 0.0,
+      "upper_object_retained_t": 40.0
+    },
+    {
+      "balance_action": "isolate latch/lanyard loads; inhibit carriage and lower reset events",
+      "branch": "failure",
+      "cumulative_angular_momentum_t_km2_s": null,
+      "cumulative_energy_in_tether_gj": null,
+      "cumulative_surface_cargo_at_hub_t": 0.0,
+      "exit_condition": "flexible-dynamics containment outcome must be certified",
+      "lower_event_mass_t": 0.0,
+      "maximum_upper_exchange_mass_supported_t": 40.0,
+      "sequence": 3,
+      "state_id": "partial_capture_containment",
+      "upper_dummy_retained_t": 0.0,
+      "upper_object_retained_t": 40.0
+    },
+    {
+      "balance_action": "contain the capture-induced COM/orbit step and transition toward the loaded carriage geometry",
+      "branch": "nominal_capture",
+      "cumulative_angular_momentum_t_km2_s": null,
+      "cumulative_energy_in_tether_gj": null,
+      "cumulative_surface_cargo_at_hub_t": 0.0,
+      "exit_condition": "capture loads settle and the hub/reel transition is released",
+      "lower_event_mass_t": 0.0,
+      "maximum_upper_exchange_mass_supported_t": 40.0,
+      "sequence": 4,
+      "state_id": "hard_capture_loaded_geometry",
+      "upper_dummy_retained_t": 0.0,
+      "upper_object_retained_t": 40.0
+    },
+    {
+      "balance_action": "move shuttle inward while hub climb, differential reel, or movable ballast keeps the trajectory inside the certified state corridor",
+      "branch": "nominal_capture",
+      "cumulative_angular_momentum_t_km2_s": null,
+      "cumulative_energy_in_tether_gj": null,
+      "cumulative_surface_cargo_at_hub_t": 0.0,
+      "exit_condition": "shuttle reaches hub and unloaded rotor geometry is restored",
+      "lower_event_mass_t": 0.0,
+      "maximum_upper_exchange_mass_supported_t": 40.0,
+      "sequence": 5,
+      "state_id": "carriage_to_hub_reconfiguration",
+      "upper_dummy_retained_t": 0.0,
+      "upper_object_retained_t": 40.0
+    },
+    {
+      "balance_action": "verify unloaded rotor geometry and authorize the lower reset sequence",
+      "branch": "nominal_capture",
+      "cumulative_angular_momentum_t_km2_s": 58496.45836671328,
+      "cumulative_energy_in_tether_gj": 66.53226002520685,
+      "cumulative_surface_cargo_at_hub_t": 0.0,
+      "exit_condition": "hub docking and ledger state independently confirmed",
+      "lower_event_mass_t": 0.0,
+      "maximum_upper_exchange_mass_supported_t": 40.0,
+      "sequence": 6,
+      "state_id": "hub_unload_rotor_restored",
+      "upper_dummy_retained_t": 0.0,
+      "upper_object_retained_t": 0.0
+    },
+    {
+      "balance_action": "contain lower-only first-moment state with certified mobile balance; no simultaneous upper event assumed",
+      "branch": "nominal_reset",
+      "cumulative_angular_momentum_t_km2_s": 29248.22918335664,
+      "cumulative_energy_in_tether_gj": 52.11141785656421,
+      "cumulative_surface_cargo_at_hub_t": 9.80674239869056,
+      "exit_condition": "cargo latched at hub and signed ledger independently confirmed",
+      "lower_event_mass_t": 9.80674239869056,
+      "maximum_upper_exchange_mass_supported_t": 40.0,
+      "sequence": 7,
+      "state_id": "lower_pickup_1_at_hub",
+      "upper_dummy_retained_t": 0.0,
+      "upper_object_retained_t": 0.0
+    },
+    {
+      "balance_action": "contain lower-only first-moment state with certified mobile balance; no simultaneous upper event assumed",
+      "branch": "nominal_reset",
+      "cumulative_angular_momentum_t_km2_s": 0.0,
+      "cumulative_energy_in_tether_gj": 37.690575687921566,
+      "cumulative_surface_cargo_at_hub_t": 19.61348479738112,
+      "exit_condition": "cargo latched at hub and signed ledger independently confirmed",
+      "lower_event_mass_t": 9.80674239869056,
+      "maximum_upper_exchange_mass_supported_t": 40.0,
+      "sequence": 8,
+      "state_id": "lower_pickup_2_at_hub",
+      "upper_dummy_retained_t": 0.0,
+      "upper_object_retained_t": 0.0
+    },
+    {
+      "balance_action": "convert/use/store/reject residual mechanical energy and restore event box",
+      "branch": "nominal_complete",
+      "cumulative_angular_momentum_t_km2_s": 0.0,
+      "cumulative_energy_in_tether_gj": 0.0,
+      "cumulative_surface_cargo_at_hub_t": 19.61348479738112,
+      "exit_condition": "energy, angular momentum, COM, spin, and hub orbit all inside limits",
+      "lower_event_mass_t": 0.0,
+      "maximum_upper_exchange_mass_supported_t": 40.0,
+      "sequence": 9,
+      "state_id": "energy_reset_complete",
+      "upper_dummy_retained_t": 0.0,
+      "upper_object_retained_t": 0.0
+    }
   ],
   "packetized_lower_terminal_masses_t": [
     7.55,
@@ -47,6 +215,18 @@
     40.0,
     100.0
   ],
+  "partial_retraction_requirement": {
+    "certified_minimum_hub_altitude_km": 50.0,
+    "deployed_lower_arm_km": 45.0,
+    "deployed_upper_arm_km": 21.276305962380974,
+    "engineering_margin_km": 5.0,
+    "global_terrain_envelope_km": 10.78,
+    "interpretation": "minimum geometry-only partial reel at the declared hub-altitude floor; dynamics, balance, power, braking, and four-month propagation open",
+    "lower_retraction_stroke_km": 10.780000000000001,
+    "maximum_orientation_independent_extension_km": 34.22,
+    "required_reference_clearance_km": 15.78,
+    "upper_retraction_stroke_km": 0.0
+  },
   "redirect_angles_deg": [
     1.0,
     2.0,
@@ -107,11 +287,11 @@
   "reproducibility": {
     "command": "scripts/run_dare_shuttle_trade.py",
     "external_data_sha256": {},
-    "git_commit": "0932cfed8eed28b608b7b0e560ad3b1688bebdd4",
+    "git_commit": "61ed6175931b54e3cbd81457184af57e2de8853e",
     "git_worktree_dirty": true,
     "platform": "macOS-26.5.1-arm64-arm-64bit",
     "python": "3.12.7",
-    "source_tree_sha256": "bc52c8dc29703544092a19a0079ffe1be0da405404dc1db9ca8d5b57e66c2794",
+    "source_tree_sha256": "c50f6df142b9c04f7279169c56abee63e5fc6163718e40ee95b6bbe7a839500b",
     "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
   },
   "rescue_period_multiples": [
@@ -214,6 +394,15 @@
     15.0,
     18.0
   ],
+  "upper_balance_transition": {
+    "alternate_balance_actuators": "movable ballast carriage; a same-mass dummy is allowed only with a certified simultaneous release or full double-load transition",
+    "double_supported_exchange_mass_com_offset_km": 4.121581327847291,
+    "exchange_mass_t": 40.0,
+    "maximum_certified_supported_exchange_mass_t": 40.0,
+    "missing_exchange_mass_com_offset_km": 6.728386492545261,
+    "nominal_rotating_mass_excluding_hub_t": 166.48682406074104,
+    "preferred_transition": "climbing hub plus differential arm reeling between unloaded-catch and loaded-transfer geometries; propagate the capture-induced COM/orbit step"
+  },
   "vinf_cases_km_s": [
     0.0,
     0.4,

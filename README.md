@@ -45,7 +45,9 @@ The model keeps five operations distinct:
 3. **Lunar tether upflow:** a reusable surface hopper brings LOX, products, or
    raw lunar ballast to the endpoint and must match the moving tip state before
    taking approximately 6 g of endpoint load in the current short-arm example.
-   Upward and downward **wet** exchange masses are nominally equal; the
+   Ordinary exchange uses equal upward and downward **wet** mass. The modular
+   reset branch instead moves about 19.61 t of net lunar cargo to the hub per
+   40 t upper capture, in two lower events at the 10 t limit; its
    high-acceleration capture and load-transfer sequence remains an open gate.
 4. **Modular cislunar capture:** an upper transfer port catches an empty
    reusable shuttle or other all-up object of approximately 40 t or less and
@@ -53,8 +55,11 @@ The model keeps five operations distinct:
    540 t shuttle is not a baseline tether event: it departs from the hub under
    its own power or through a separately traded hybrid tug/assist. The port can
    also catch or throw modular cargo, but every module consumes a queue event.
-   Transfer targeting, grapple capture, cleanup, and missed-catch recovery
-   remain open gates.
+   A climbing hub and differential reel transition between unloaded catch and
+   loaded carriage geometries; movable ballast remains an alternate. A dummy is
+   not credited unless its release or double-load transition is certified. The
+   uncrewed baseline accepts object loss after a collision-safe clean miss and
+   carries no full chemical lunar-capture contingency.
 5. **Earth-tether recharge:** lunar-launched donor mass is caught by the Earth
    tether to restore the momentum used to throw an Earth-orbit shuttle or
    cargo stack.
@@ -62,7 +67,7 @@ The model keeps five operations distinct:
 The current lunar baseline branch uses one far-side approximately 11 km mass
 driver, a DARE-like far-side-periselene orbit anchor, a nominal 45 km surface
 arm, a shorter approximately 21 km cislunar-transfer arm balanced with lunar
-dumb mass, limited safety retraction, and no crew on the tether. The 45/21 km
+dumb mass, limited partial safety retraction, and no crew on the tether. The 45/21 km
 geometry is a two-body branch, not a structural selection. Earlier near-side
 and repeat-ground-track results remain comparison branches rather than the
 governing baseline.
@@ -90,9 +95,10 @@ counterbalance/ballast and is tracked separately. See [SOURCES.md](SOURCES.md).
 - Event-triggered **perilune-altitude** maintenance for twelve lunar months.
 - State-based lunar-tether access screening with full nadir-tip
   position and velocity, two-direction Lambert terminal transfers, and a
-  four-lunar-month correctionless retracted-safe-haven gate. Deployed,
-  retrieval-abort, severed, and retracted-safe-haven evidence are typed as
-  separate gates; absent abort/severance evidence cannot silently pass.
+  four-lunar-month correctionless safe-haven gate. The DARE branch uses only
+  the partial reel stroke required for that clearance. Deployed, retrieval-
+  abort, severed, and safe-haven evidence are typed as separate gates; absent
+  abort/severance evidence cannot silently pass.
 - A six-state Moon-fixed periodic initial-condition corrector and two-impulse
   full-state return controller. Current KAT-perilune seeds fail the periodic
   velocity-closure gate, so their controller costs remain diagnostics rather
@@ -141,9 +147,10 @@ counterbalance/ballast and is tracked separately. See [SOURCES.md](SOURCES.md).
   and any short double-payload overlap. Sedate packet-to-hub docking does not
   close this separate interface.
 - A full-ephemeris Earth-depot-to-upper-port transfer, reusable-shuttle
-  capture/throw, free-return or cycler retry, bound rescue, finite cleanup,
-  and Earth-arrival solution. The two-body asymmetric-port match is not a
-  trajectory or capture proof.
+  capture/throw, finite cleanup, and collision-safe clean-miss solution. The
+  two-body asymmetric-port match is not a trajectory or capture proof;
+  free-return, bound rescue, and Earth recovery are optional availability
+  trades rather than baseline contingencies.
 - A 400 km, 28.5° Earth-tether trajectory and its precession/control budget.
 - Aerocapture trajectory, thermal protection, depot tankage, boiloff, and
   finite-burn/reserve design.
@@ -205,8 +212,8 @@ models on every push and pull request.
 - [DARE asymmetric-port shuttle architecture](results/dare_shuttle_architecture.md):
   45/21 km port geometry, lunar counterweight, reusable shuttle/depot flow,
   tapered-fiber and root-load sensitivities, hybrid tether/propulsive departure,
-  fleet-utilization and port-capacity sensitivities, cleanup ledger, and
-  secondary rescue/failure gates.
+  net surface-pickup closure, partial safety retraction, balance transitions,
+  fleet-utilization sensitivities, and accepted-loss failure gates.
 - [Coupled lunar-tether operations trade](results/coupled_operations_trade.md):
   retracted-safe-haven clearance, full-state closure, lunar interface burns,
   fixed-rail packet-window costs, and failed/unverified promotion gates.
