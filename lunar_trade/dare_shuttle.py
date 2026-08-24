@@ -73,13 +73,14 @@ class FourPortSpecificLedger:
 class ShuttleUtilization:
     opportunity_label: str
     usable_upper_port_interval_days: float
+    window_constrained_endpoints: int
     mean_wait_per_endpoint_days: float
-    two_endpoint_cycle_days: float
+    window_adjusted_cycle_days: float
     cycle_time_utilization_fraction: float
     annual_cycles_per_shuttle: float
     annual_upper_port_events: float
-    annual_port_limited_round_trips: float
-    port_limited_payload_t_per_year: float
+    annual_port_limited_cycles: float
+    port_limited_handled_mass_t_per_year: float
     shuttles_to_saturate_port: int
 
 
@@ -282,17 +283,21 @@ def shuttle_utilization_trade(
     *,
     usable_pass_spacings: tuple[tuple[str, float], ...] | None = None,
     base_round_trip_days: float = 19.0,
-    shuttle_payload_t: float = 500.0,
-    upper_port_events_per_round_trip: int = 2,
+    maximum_upper_event_mass_t: float = 40.0,
+    upper_port_events_per_cycle: int = 1,
+    window_constrained_endpoints: int = 1,
 ) -> tuple[ShuttleUtilization, ...]:
     """Screen fleet dwell separately from hard upper-port event capacity.
 
     ``base_round_trip_days`` excludes waiting for a usable DARE upper-port
-    state.  The conservative utilization column assumes shuttle readiness at
-    both Earth departure and lunar departure is uncorrelated with the next
-    usable port state, adding half an opportunity interval at each endpoint.
-    A scheduled service can absorb some or all of that wait in planned depot
-    work, so the result is a sensitivity rather than a trajectory claim.
+    state.  The conservative utilization column assumes readiness at each
+    constrained endpoint is uncorrelated with the next usable port state and
+    adds half an opportunity interval there.  A scheduled service can absorb
+    some or all of that wait in planned depot work, so the result is a
+    sensitivity rather than a trajectory claim.  The modular default has one
+    constrained endpoint and charges one upper-port capture per shuttle cycle
+    because a loaded shuttle departs propulsively; cargo-module throws or
+    catches must be added as separate events in a later common port queue.
     """
 
     geometry = geometry or evaluate_dare_ports()
@@ -307,8 +312,9 @@ def shuttle_utilization_trade(
         )
     if (
         base_round_trip_days <= 0.0
-        or shuttle_payload_t <= 0.0
-        or upper_port_events_per_round_trip < 1
+        or maximum_upper_event_mass_t <= 0.0
+        or upper_port_events_per_cycle < 1
+        or window_constrained_endpoints < 0
         or any(spacing <= 0.0 for _, spacing in usable_pass_spacings)
     ):
         raise ValueError("Utilization inputs must be positive")
@@ -318,23 +324,29 @@ def shuttle_utilization_trade(
     for label, pass_spacing in usable_pass_spacings:
         interval_days = pass_spacing * port_period_days
         mean_wait = 0.5 * interval_days
-        cycle_days = base_round_trip_days + 2.0 * mean_wait
+        cycle_days = (
+            base_round_trip_days
+            + window_constrained_endpoints * mean_wait
+        )
         annual_cycles_per_shuttle = 365.0 / cycle_days
         annual_events = 365.0 / interval_days
-        port_round_trips = annual_events / upper_port_events_per_round_trip
+        port_cycles = annual_events / upper_port_events_per_cycle
         rows.append(
             ShuttleUtilization(
                 opportunity_label=label,
                 usable_upper_port_interval_days=interval_days,
+                window_constrained_endpoints=window_constrained_endpoints,
                 mean_wait_per_endpoint_days=mean_wait,
-                two_endpoint_cycle_days=cycle_days,
+                window_adjusted_cycle_days=cycle_days,
                 cycle_time_utilization_fraction=base_round_trip_days / cycle_days,
                 annual_cycles_per_shuttle=annual_cycles_per_shuttle,
                 annual_upper_port_events=annual_events,
-                annual_port_limited_round_trips=port_round_trips,
-                port_limited_payload_t_per_year=port_round_trips * shuttle_payload_t,
+                annual_port_limited_cycles=port_cycles,
+                port_limited_handled_mass_t_per_year=(
+                    port_cycles * maximum_upper_event_mass_t
+                ),
                 shuttles_to_saturate_port=max(
-                    1, math.ceil(port_round_trips / annual_cycles_per_shuttle)
+                    1, math.ceil(port_cycles / annual_cycles_per_shuttle)
                 ),
             )
         )
@@ -379,6 +391,11 @@ def evaluate_tether_structure(
     material_safety_factor: float = 3.5,
 ) -> TetherStructure:
     """First-order optimally tapered asymmetric-tether structural screen.
+
+    At the full matched upper-arm radius, ``shuttle_postburn_mass_t`` is simply
+    the all-up upper object mass because the residual departure burn is zero.
+    In a shortened-arm departure sensitivity it is the mass remaining after
+    the modeled burn, so the required propellant is added to the tip load.
 
     The Moravec/Hoyt taper includes steady centrifugal self-load.  It excludes
     stepwise manufacture, terminations, coatings, instrumentation, flexible
@@ -451,14 +468,17 @@ def evaluate_tether_structure(
         material_ultimate_strength_gpa * 1e9 / material_safety_factor
     )
 
-    hub_specific_energy = -config.MOON_MU_KM3_S2 / (
+    hub_semi_major_axis_km = (
         config.MOON_RADIUS_KM
         + 0.5
         * (
             geometry.hub_perilune_altitude_km
             + geometry.hub_apolune_altitude_km
         )
-    ) / 2.0
+    )
+    hub_specific_energy = -config.MOON_MU_KM3_S2 / (
+        2.0 * hub_semi_major_axis_km
+    )
     release_specific_energy = (
         0.5 * tether_release_speed**2
         - config.MOON_MU_KM3_S2 / (hub_radius + upper_arm)

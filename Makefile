@@ -1,10 +1,15 @@
-.PHONY: sync test reproduce-fast reproduce-emleo reproduce-dare-shuttle reproduce-orbits reproduce-tether-access reproduce-operations reproduce-literature-rgt reproduce-all
+.PHONY: sync test review-dare reproduce-fast reproduce-emleo reproduce-dare-shuttle reproduce-orbits reproduce-tether-access reproduce-operations reproduce-literature-rgt reproduce-all
 
 sync:
 	uv sync --locked
 
 test:
 	uv run python -m unittest discover -s tests -v
+
+review-dare:
+	uv run python scripts/run_dare_shuttle_trade.py
+	uv run python -m unittest tests.test_dare_shuttle tests.test_dare_review_artifacts -v
+	git diff --check
 
 reproduce-fast:
 	uv run python scripts/run_trade.py

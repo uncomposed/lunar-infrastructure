@@ -47,12 +47,14 @@ The model keeps five operations distinct:
    taking approximately 6 g of endpoint load in the current short-arm example.
    Upward and downward **wet** exchange masses are nominally equal; the
    high-acceleration capture and load-transfer sequence remains an open gate.
-4. **Cislunar shuttle capture and throw:** an upper transfer port catches an
-   Earth-arriving reusable shuttle and moves it inward for sedate hub/depot
-   processing; the reverse operation throws a serviced shuttle toward Earth or
-   another cislunar destination. This can displace the ideal approximately
-   0.8 km/s DARE insertion/departure burn, but transfer targeting, grapple
-   capture, cleanup, and missed-catch recovery remain open gates.
+4. **Modular cislunar capture:** an upper transfer port catches an empty
+   reusable shuttle or other all-up object of approximately 40 t or less and
+   moves it inward for sedate hub/depot processing. A loaded approximately
+   540 t shuttle is not a baseline tether event: it departs from the hub under
+   its own power or through a separately traded hybrid tug/assist. The port can
+   also catch or throw modular cargo, but every module consumes a queue event.
+   Transfer targeting, grapple capture, cleanup, and missed-catch recovery
+   remain open gates.
 5. **Earth-tether recharge:** lunar-launched donor mass is caught by the Earth
    tether to restore the momentum used to throw an Earth-orbit shuttle or
    cargo stack.
@@ -129,9 +131,11 @@ counterbalance/ballast and is tracked separately. See [SOURCES.md](SOURCES.md).
   branches remain useful falsification controls but are not the current orbit
   baseline.
 - Six-degree-of-freedom tether deployment, tip capture/release, libration,
-  flexible loads, spin recovery, taper, survivability, and failure disposal.
-  The implemented tip-access screen is rigid, impulsive, and spherical-Moon
-  for the short terminal arcs; it is not a capture-load or landing proof.
+  flexible loads, spin recovery, practical stepwise taper, creep/fatigue,
+  survivability, and failure disposal. The implemented structural screen is
+  an ideal continuous Moravec/Hoyt taper under steady centrifugal load; the
+  tip-access screen is rigid, impulsive, and spherical-Moon for the short
+  terminal arcs. Neither is a capture-load or landing proof.
 - A surface-hopper-to-tip capture at the required load, including compliant
   soft capture, approximately constant-load exchange, missed-capture divert,
   and any short double-payload overlap. Sedate packet-to-hub docking does not
@@ -176,6 +180,9 @@ models on every push and pull request.
 
 ## Start with these artifacts
 
+- [DARE architecture review guide](DARE_REVIEW_GUIDE.md): reviewer decision
+  boundary, evidence-maturity matrix, equations, artifact map, reproduction
+  procedure, alternatives, promotion gates, and omission checklist.
 - [Lifecycle architecture trade](results/lifecycle_architecture_trade.md):
   EMLEO comparison, equations, assumptions, reserves, sensitivities, and audit
   rules.

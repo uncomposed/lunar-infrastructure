@@ -47,24 +47,31 @@ The architecture therefore has three intentionally separate rendezvous problems:
 2. surface hopper or exchange mass to rotating tip, with near-zero desired
    relative velocity but high endpoint acceleration and a short capture window;
    and
-3. Earth-arriving or departing reusable shuttle to an upper transfer port,
-   with hyperbolic state matching, a several-second grapple window, and a
-   fail-open or actively rescued missed-capture trajectory.
+3. an Earth-arriving empty shuttle or other all-up object of approximately
+   40 t or less to an upper transfer port, with hyperbolic state matching, a
+   several-second grapple window, and a fail-open or actively rescued
+   missed-capture trajectory. A loaded approximately 540 t shuttle is not a
+   baseline rotating-port event.
 
 ## Upper cislunar shuttle port
 
 At the 0.8 km/s Moon-relative arrival reference, a port approximately 21.3 km
 above the hub is about 71.3 km above the lunar reference surface, moves at
 approximately 2.462 km/s, and has about 3.0 g of rotational acceleration. It
-can ideally replace the approximately 802 m/s chemical DARE insertion or
-departure burn. Slower and faster transfer energies require different working
-radii, so an adjustable grapple carriage competes with a permanently short arm.
+can ideally replace the approximately 802 m/s chemical DARE insertion burn for
+a matched empty shuttle or modular object. The baseline does not use it to
+throw a loaded shuttle; loaded departure is propulsive or uses a separately
+traded tug/assist. Slower and faster transfer energies require different
+working radii, so an adjustable grapple carriage competes with a permanently
+short arm.
 
 Large depots and processing facilities remain at the hub. The accelerated port
 carries only the capture/release hardware, local navigation, a compliant or
 low-tension payout mechanism, and the carriage needed to bring a captured
-shuttle inward. Lunar dumb counterweight is preferable to placing unnecessary
-Earth-derived facility mass at the port.
+object inward. The current structural reference is a 40 t all-up upper object,
+a 10 t lower handled terminal before its tether-side interface, and lunar dumb
+balance mass. The 10 t lower terminal is a target pending bottom-up design; the
+earlier 100 t hopper was an unsupported sensitivity, not a requirement.
 
 A direct TLI gives one shuttle one nominal lunar-perilune catch even though the
 DARE hub revisits perilune roughly every 116.6 minutes. Multiple safe outcomes
@@ -81,6 +88,12 @@ A bound rescue orbit is not automatically another nominal tether attempt: it
 returns more slowly than the hyperbolic-matched port. The complete contingency
 trade and current two-body numbers are in
 [`dare_shuttle_architecture.md`](dare_shuttle_architecture.md).
+
+Upper-port utilization is governed by a common event queue. Empty-shuttle
+captures, inbound cargo modules, any outbound modules, inspection, and reset
+all consume opportunities. Parametric every-pass, daily, and weekly rows are
+sensitivities until calendar-aware transfers to separate phased-LEO,
+MEO-transfer, and GTO interfaces are solved.
 
 ## What "capture at 6 g" means
 
@@ -144,8 +157,10 @@ before release**:
    endpoint. The endpoint is phased for the certified local exchange corridor.
 2. A reusable surface hopper rises early, acquires the endpoint, and targets a
    ballistic state match at the planned contact instant. The hopper may
-   aggregate several small returned modules or surface cargo lots into one
-   tether-rated exchange load.
+   aggregate several small returned modules or surface cargo lots, but the
+   mass attached to the tether endpoint is limited by the certified lower-end
+   structural case. A large surface hopper does not imply a large permanent
+   tether terminal.
 3. A long-stroke capture line or end effector makes soft capture. A short
    high-thrust pulse may reduce the required stroke, but sustained endpoint
    tracking is not assumed. Capture confirmation and abort logic must operate

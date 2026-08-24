@@ -57,11 +57,15 @@ class DareShuttleTradeTests(unittest.TestCase):
         every_pass = by_label["every DARE pass"]
         daily = by_label["approximately daily"]
         self.assertGreater(every_pass.cycle_time_utilization_fraction, 0.99)
-        self.assertAlmostEqual(daily.cycle_time_utilization_fraction, 0.95, delta=0.001)
-        self.assertEqual(every_pass.shuttles_to_saturate_port, 118)
+        self.assertAlmostEqual(
+            daily.cycle_time_utilization_fraction,
+            19.0 / 19.5,
+            delta=0.001,
+        )
+        self.assertEqual(every_pass.shuttles_to_saturate_port, 236)
         self.assertGreater(
-            every_pass.port_limited_payload_t_per_year,
-            1_000_000.0,
+            every_pass.port_limited_handled_mass_t_per_year,
+            180_000.0,
         )
 
     def test_far_field_redirect_is_small_relative_to_insertion(self) -> None:

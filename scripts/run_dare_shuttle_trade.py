@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the asymmetric DARE tether-port and shuttle-contingency screen."""
+"""Generate the modular DARE tether architecture review artifacts."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from lunar_trade.dare_shuttle import (
     rescue_orbit_trade,
     shuttle_utilization_trade,
 )
-from lunar_trade.reproducibility import reproducibility_metadata
+from lunar_trade.reproducibility import reproducibility_metadata, sha256_file
 
 
 RESULTS = REPO_ROOT / "results"
@@ -32,6 +32,15 @@ REDIRECT_ANGLES_DEG = (1.0, 2.0, 5.0, 10.0, 15.0)
 STRUCTURAL_SAFETY_FACTORS = (2.0, 3.5, 5.25)
 STRUCTURAL_UPPER_ARMS_KM = (5.0, 10.0, 15.0, 18.0)
 PACKETIZED_LOWER_TERMINAL_MASSES_T = (7.55, 10.0, 20.0, 40.0, 100.0)
+MODULAR_UPPER_EVENT_MASS_T = 40.0
+MODULAR_LOWER_TERMINAL_MASS_T = 10.0
+LOADED_SHUTTLE_POSTBURN_MASS_T = 540.0
+COUNTERFACTUAL_HEAVY_LOWER_TERMINAL_MASS_T = 100.0
+GRAPPLE_AND_CARRIAGE_FRACTION = 0.10
+SHUTTLE_ISP_S = 450.0
+BASE_ROUND_TRIP_DAYS = 19.0
+UPPER_PORT_EVENTS_PER_SHUTTLE_CYCLE = 1
+WINDOW_CONSTRAINED_ENDPOINTS = 1
 
 
 def _write_csv(path: Path, rows: list[dict[str, object]]) -> None:
@@ -52,12 +61,22 @@ def main() -> None:
     rescue_rows = list(
         rescue_orbit_trade(reference, period_multiples=RESCUE_PERIOD_MULTIPLES)
     )
-    utilization_rows = list(shuttle_utilization_trade(reference))
+    utilization_rows = list(
+        shuttle_utilization_trade(
+            reference,
+            base_round_trip_days=BASE_ROUND_TRIP_DAYS,
+            maximum_upper_event_mass_t=MODULAR_UPPER_EVENT_MASS_T,
+            upper_port_events_per_cycle=UPPER_PORT_EVENTS_PER_SHUTTLE_CYCLE,
+            window_constrained_endpoints=WINDOW_CONSTRAINED_ENDPOINTS,
+        )
+    )
     structural_safety_rows = [
         evaluate_tether_structure(
             reference,
-            shuttle_postburn_mass_t=40.0,
-            lower_terminal_handled_mass_t=10.0,
+            shuttle_postburn_mass_t=MODULAR_UPPER_EVENT_MASS_T,
+            lower_terminal_handled_mass_t=MODULAR_LOWER_TERMINAL_MASS_T,
+            grapple_fraction=GRAPPLE_AND_CARRIAGE_FRACTION,
+            shuttle_isp_s=SHUTTLE_ISP_S,
             material_safety_factor=value,
         )
         for value in STRUCTURAL_SAFETY_FACTORS
@@ -67,23 +86,33 @@ def main() -> None:
     )
     heavy_structure_reference = evaluate_tether_structure(
         reference,
-        shuttle_postburn_mass_t=540.0,
-        lower_terminal_handled_mass_t=100.0,
+        shuttle_postburn_mass_t=LOADED_SHUTTLE_POSTBURN_MASS_T,
+        lower_terminal_handled_mass_t=(
+            COUNTERFACTUAL_HEAVY_LOWER_TERMINAL_MASS_T
+        ),
+        grapple_fraction=GRAPPLE_AND_CARRIAGE_FRACTION,
+        shuttle_isp_s=SHUTTLE_ISP_S,
     )
     structural_arm_rows = [
         evaluate_tether_structure(
             reference,
             upper_arm_km=value,
-            shuttle_postburn_mass_t=540.0,
-            lower_terminal_handled_mass_t=100.0,
+            shuttle_postburn_mass_t=LOADED_SHUTTLE_POSTBURN_MASS_T,
+            lower_terminal_handled_mass_t=(
+                COUNTERFACTUAL_HEAVY_LOWER_TERMINAL_MASS_T
+            ),
+            grapple_fraction=GRAPPLE_AND_CARRIAGE_FRACTION,
+            shuttle_isp_s=SHUTTLE_ISP_S,
         )
         for value in STRUCTURAL_UPPER_ARMS_KM
     ] + [heavy_structure_reference]
     packetized_structural_rows = [
         evaluate_tether_structure(
             reference,
-            shuttle_postburn_mass_t=40.0,
+            shuttle_postburn_mass_t=MODULAR_UPPER_EVENT_MASS_T,
             lower_terminal_handled_mass_t=value,
+            grapple_fraction=GRAPPLE_AND_CARRIAGE_FRACTION,
+            shuttle_isp_s=SHUTTLE_ISP_S,
         )
         for value in PACKETIZED_LOWER_TERMINAL_MASSES_T
     ]
@@ -116,6 +145,8 @@ def main() -> None:
 
     report = [
         "# DARE asymmetric-port reusable-shuttle architecture",
+        "",
+        "> **Review boundary:** This is a generated analytic artifact, not a trajectory, flexible-structure, capture, or safety proof. Begin with [`DARE_REVIEW_GUIDE.md`](../DARE_REVIEW_GUIDE.md).",
         "",
         "## Decision result",
         "",
@@ -166,7 +197,7 @@ def main() -> None:
             "",
             "Packetization changes peak loads and hardware scale, not total transport work. Twelve-and-a-half 40 t events replace one 500 t event; cumulative energy and angular momentum per 500 t remain approximately unchanged, while grapple cycles, fatigue, navigation operations, and port occupancy increase by the same factor. At the theoretical 12.35 DARE passages/day, 500 t can be accumulated in about one day if every passage is usable; a one-event-per-day reset stretches that to 12.5 days.",
             "",
-            f"A full 540 t shuttle departing directly from the DARE hub needs about {_f(540.0 * (math.exp(reference.chemical_capture_or_departure_dv_m_s / (9.80665 * 450.0)) - 1.0), 1)} t of ideal 450 s propellant for the {_f(reference.chemical_capture_or_departure_dv_m_s, 0)} m/s burn, before reserves, finite-burn losses, and destination cleanup. That is a substantial recurring propellant cost, but it removes the 540 t vehicle from the rotating tether load and eliminates the large empty-in/full-out tether-energy deficit. A small departure-assist arm or dedicated tug should remain in the trade between the two extremes.",
+            f"A full 540 t shuttle departing directly from the DARE hub needs about {_f(LOADED_SHUTTLE_POSTBURN_MASS_T * (math.exp(reference.chemical_capture_or_departure_dv_m_s / (9.80665 * SHUTTLE_ISP_S)) - 1.0), 1)} t of ideal 450 s propellant for the {_f(reference.chemical_capture_or_departure_dv_m_s, 0)} m/s burn, before reserves, finite-burn losses, and destination cleanup. That is a substantial recurring propellant cost, but it removes the 540 t vehicle from the rotating tether load and eliminates the large empty-in/full-out tether-energy deficit. A small departure-assist arm or dedicated tug should remain in the trade between the two extremes.",
             "",
             "## Counterfactual full-shuttle departure sensitivity",
             "",
@@ -218,7 +249,7 @@ def main() -> None:
             "1. An integrated reusable shuttle, or a shuttle separated from an Earth-departure kick stage, leaves an Earth-orbit depot and performs TLI. The architecture must state which dry engines, tanks, capture adapter, and abort propellant arrive at the lunar tether; they cannot disappear at staging.",
             "2. Midcourse navigation targets a fail-open lunar flyby whose perilune state intersects the upper transfer port. The hub depot performs no fast docking: only the grapple/carriage participates in the several-second capture event.",
             "3. After hard capture, a carriage moves the shuttle inward and transfers it to the DARE hub/depot for unloading, inspection, propellant transfer, and schedule-independent processing.",
-            "4. For Earth return or another cislunar destination, the serviced shuttle moves outward on the transfer arm and is released at the radius and phase that match the desired departure excess-speed vector.",
+            "4. For Earth return or another cislunar destination, the loaded shuttle departs from the hub propulsively or through a separately modeled tug/assist. It is not moved onto the rotating arm in the modular baseline. A <=40 t outbound cargo module may use the port, but consumes a separately charged queue event.",
             "5. Earth arrival remains a separate interface: aerocapture, propulsive capture at an Earth depot, an eventual Earth tether, or disposal. Lunar tether performance may not silently claim an Earth-side capture solution.",
             "",
             "Large processing facilities belong at the hub, not at the accelerated transfer port. The short arm should carry lunar-derived dumb counterweight, a high-authority grapple, local navigation, and a carriage; putting a depot at the 3 g port increases cable tension, capture collision consequence, and Earth-origin replacement mass.",
@@ -227,22 +258,22 @@ def main() -> None:
             "",
             f"The operational question is not how many times one arriving shuttle can retry. It is how often a serviced shuttle can leave the hub for a useful destination without wasting fleet time. The DARE hub reaches perilune every {_f(reference.orbit_period_minutes, 1)} minutes, or about {_f(24.0 * 60.0 / reference.orbit_period_minutes, 2)} times per day. Because the reference orbit is near-equatorial with far-side perilune, recurrent Earth-transfer geometry is plausible; the full ephemeris solve must determine how many passages meet the destination state and correction limit.",
             "",
-            "The table below separates two effects. `Cycle utilization` is a conservative unscheduled-fleet sensitivity: readiness at Earth and at the lunar hub is random relative to the next usable port state, so each endpoint waits half an opportunity interval. `Port limit` is a hard event-capacity ceiling and charges one upper-port capture plus one upper-port departure per round trip. Scheduled depot work can absorb much of the random wait, but it cannot exceed the event ceiling.",
+            "The table below separates two effects. `Cycle utilization` is a conservative unscheduled-fleet sensitivity: Earth-departure readiness is random relative to the next usable lunar capture state, so the one window-constrained endpoint waits half an opportunity interval. Loaded lunar departure is propulsive and receives no second port wait. `Port limit` is a hard event-capacity ceiling. The modular reference charges one upper-port capture per shuttle cycle; cargo-module catches or throws consume additional events and must share the same queue. Scheduled depot work can absorb much of the random wait, but it cannot exceed the event ceiling.",
             "",
-            "| Usable upper-port state | Mean wait at each endpoint | Two-endpoint cycle | Cycle utilization | Cycles/shuttle-year | Port-limited round trips/year | 500 t payload ceiling | Fleet to saturate port |",
-            "|---|---:|---:|---:|---:|---:|---:|---:|",
+            "| Usable upper-port state | Constrained endpoints | Mean wait at constrained endpoint | Window-adjusted cycle | Cycle utilization | Cycles/shuttle-year | Port-limited cycles/year | 40 t/event handled-mass ceiling | Fleet to saturate port |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
     )
     for row in utilization_rows:
         report.append(
-            f"| {row.opportunity_label} | {_f(24.0 * row.mean_wait_per_endpoint_days, 2)} h | {_f(row.two_endpoint_cycle_days, 2)} d | {_f(100.0 * row.cycle_time_utilization_fraction, 1)}% | {_f(row.annual_cycles_per_shuttle, 1)} | {_f(row.annual_port_limited_round_trips, 1)} | {_f(row.port_limited_payload_t_per_year, 0)} t/y | {row.shuttles_to_saturate_port} |"
+            f"| {row.opportunity_label} | {row.window_constrained_endpoints} | {_f(24.0 * row.mean_wait_per_endpoint_days, 2)} h | {_f(row.window_adjusted_cycle_days, 2)} d | {_f(100.0 * row.cycle_time_utilization_fraction, 1)}% | {_f(row.annual_cycles_per_shuttle, 1)} | {_f(row.annual_port_limited_cycles, 1)} | {_f(row.port_limited_handled_mass_t_per_year, 0)} t/y | {row.shuttles_to_saturate_port} |"
         )
     report.extend(
         [
             "",
-            "The current lifecycle proxy already assigns 19 days to transit, aerobraking, distribution, refueling, and lunar turnaround. If every DARE passage is usable, random port phasing adds only about two hours to the full round trip and leaves 99.6% of that cycle-time utilization. Even a daily usable state retains 95.0%. Weekly geometry would be material: 73.1% utilization and a hard ceiling near 13,000 t/y for a 500 t shuttle. The launch-window solve should therefore report opportunity interval and queueing, not merely minimum delta-v.",
+            "The current lifecycle proxy already assigns 19 days to transit, aerobraking, distribution, refueling, and lunar turnaround. If every DARE passage is usable, random port phasing adds about one hour to the full round trip and leaves 99.8% of that cycle-time utilization. Even a daily usable state retains 97.4%. Weekly geometry would be material: 84.4% utilization and an upper-port handled-mass ceiling near 2,086 t/y at 40 t per event before any competing module throws are charged. The launch-window solve should therefore report opportunity interval and a common event queue, not merely minimum delta-v.",
             "",
-            "A small correction after the tether has supplied the lunar-escape energy can trade propellant for more frequent destination states. The ideal far-field lower bound for rotating a 0.8 km/s excess-velocity vector is:",
+            "For an optional outbound cargo module or hybrid-assist event, a small correction after the tether has supplied lunar-escape energy can trade propellant for more frequent destination states. The loaded-shuttle baseline remains propulsive from the hub. The ideal far-field lower bound for rotating a 0.8 km/s excess-velocity vector is:",
             "",
             "| Direction change | Ideal far-field correction |",
             "|---:|---:|",
@@ -321,7 +352,7 @@ def main() -> None:
             "",
             "## Next numerical solves",
             "",
-            "1. Run a calendar-aware Earth-depot-to-DARE-port opportunity search and report usable states per day, P50/P95 wait, finite correction, Earth-arrival interface, and sensitivity to a 0/25/50/100/200 m/s outbound cleanup budget.",
+            "1. Run a calendar-aware transfer search between separate phased-LEO, MEO-transfer, and GTO interfaces and the DARE port. Report usable empty-shuttle/module capture states per day, P50/P95 wait, finite correction, fail-open corridor, and optional <=40 t outbound-module sensitivity at 0/25/50/100/200 m/s cleanup.",
             "2. Feed those opportunity intervals into the network fleet model, including hub service overlap, scheduled versus random readiness, shuttle count, queue length, and tonnes per shuttle-year.",
             "3. Couple tapered asymmetric-arm structure, lunar counterweight, movable carriages, and unilateral event dynamics to the signed ledger; publish the reset time that limits upper-port event cadence.",
             "4. Run flexible-grapple capture Monte Carlo with a several-hundred-metre low-tension payout branch, using the Hoyt and NASA MXER work as reproduction anchors rather than proof.",
@@ -342,13 +373,41 @@ def main() -> None:
         "\n".join(report) + "\n", encoding="utf-8"
     )
 
+    generated_artifacts = (
+        RESULTS / "dare_shuttle_architecture.md",
+        RESULTS / "dare_shuttle_port_geometry.csv",
+        RESULTS / "dare_shuttle_rescue_orbits.csv",
+        RESULTS / "dare_shuttle_utilization.csv",
+        RESULTS / "dare_tether_arm_propellant_trade.csv",
+        RESULTS / "dare_tether_packetized_structure.csv",
+        RESULTS / "dare_tether_structural_safety.csv",
+    )
+
     manifest = {
-        "model": "asymmetric DARE port and reusable-shuttle contingency screen",
+        "model": "modular DARE port geometry, structure, cadence, and contingency screen",
+        "architecture_boundary": {
+            "modular_upper_event_all_up_mass_t": MODULAR_UPPER_EVENT_MASS_T,
+            "modular_lower_terminal_handled_mass_t": (
+                MODULAR_LOWER_TERMINAL_MASS_T
+            ),
+            "loaded_shuttle_postburn_mass_t": LOADED_SHUTTLE_POSTBURN_MASS_T,
+            "loaded_shuttle_departure_mode": "propulsive_or_separate_hybrid",
+            "counterfactual_heavy_lower_terminal_mass_t": (
+                COUNTERFACTUAL_HEAVY_LOWER_TERMINAL_MASS_T
+            ),
+            "grapple_and_carriage_fraction": GRAPPLE_AND_CARRIAGE_FRACTION,
+            "shuttle_isp_s": SHUTTLE_ISP_S,
+            "base_round_trip_days": BASE_ROUND_TRIP_DAYS,
+            "upper_port_events_per_shuttle_cycle": (
+                UPPER_PORT_EVENTS_PER_SHUTTLE_CYCLE
+            ),
+            "window_constrained_endpoints": WINDOW_CONSTRAINED_ENDPOINTS,
+        },
         "model_limits": [
             "two-body coplanar tangent port geometry",
             "utilization rows parameterize usable windows rather than solving them",
             "no solved Earth-Moon free-return or cycler trajectory",
-            "no flexible tether, capture covariance, or structural taper",
+            "ideal continuous structural taper only; no stepwise manufacture, flexible tether, capture covariance, creep-fatigue, or MMOD sizing",
             "bound rescue periods are analytic targets, not high-fidelity repeats",
         ],
         "vinf_cases_km_s": VINF_CASES_KM_S,
@@ -361,6 +420,10 @@ def main() -> None:
         "reference_structure": asdict(structural_reference),
         "four_port_specific_ledger": asdict(ledger),
         "shuttle_utilization": [asdict(row) for row in utilization_rows],
+        "generated_artifact_sha256": {
+            str(path.relative_to(REPO_ROOT)): sha256_file(path)
+            for path in generated_artifacts
+        },
         "reproducibility": reproducibility_metadata(REPO_ROOT),
     }
     (RESULTS / "dare_shuttle_trade_manifest.json").write_text(

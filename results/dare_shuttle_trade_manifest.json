@@ -1,4 +1,16 @@
 {
+  "architecture_boundary": {
+    "base_round_trip_days": 19.0,
+    "counterfactual_heavy_lower_terminal_mass_t": 100.0,
+    "grapple_and_carriage_fraction": 0.1,
+    "loaded_shuttle_departure_mode": "propulsive_or_separate_hybrid",
+    "loaded_shuttle_postburn_mass_t": 540.0,
+    "modular_lower_terminal_handled_mass_t": 10.0,
+    "modular_upper_event_all_up_mass_t": 40.0,
+    "shuttle_isp_s": 450.0,
+    "upper_port_events_per_shuttle_cycle": 1,
+    "window_constrained_endpoints": 1
+  },
   "four_port_specific_ledger": {
     "angular_momentum_residual_km2_s": 0.0,
     "earth_arrival_capture_km2_s": 1462.4114591678322,
@@ -11,12 +23,21 @@
     "surface_pickup_km2_s": -2982.4612490343375,
     "surface_pickup_mj_per_kg": -1.4705028012735581
   },
-  "model": "asymmetric DARE port and reusable-shuttle contingency screen",
+  "generated_artifact_sha256": {
+    "results/dare_shuttle_architecture.md": "9e4a1f27df6da1f8f73ebc33faa04f858614fd7df04678567cb0474ad831b014",
+    "results/dare_shuttle_port_geometry.csv": "a7806a9c334aec17593c6a86b1061b379819f3019bc75af7aaaf61a9d6a34d01",
+    "results/dare_shuttle_rescue_orbits.csv": "ecdb760b8054477a9279df46fb11df3f88b1cff9c82e610ec7dbe4814608e43d",
+    "results/dare_shuttle_utilization.csv": "b2586e1b900446ff2411753f9d076a2094961a109e19b2626648183f9f72dfd8",
+    "results/dare_tether_arm_propellant_trade.csv": "d63f0c76ae54670d524443140c908117ab48281f6faf474cc517544adbfd3ed4",
+    "results/dare_tether_packetized_structure.csv": "1cc774f5d9c9a594d435bb3d2c925ff59b37b38bf5a620f731b997fa294718aa",
+    "results/dare_tether_structural_safety.csv": "9f5c168e206fd126e9e7bdb69cfe6081912b10eaf53d62f00386ea0dc87d9873"
+  },
+  "model": "modular DARE port geometry, structure, cadence, and contingency screen",
   "model_limits": [
     "two-body coplanar tangent port geometry",
     "utilization rows parameterize usable windows rather than solving them",
     "no solved Earth-Moon free-return or cycler trajectory",
-    "no flexible tether, capture covariance, or structural taper",
+    "ideal continuous structural taper only; no stepwise manufacture, flexible tether, capture covariance, creep-fatigue, or MMOD sizing",
     "bound rescue periods are analytic targets, not high-fidelity repeats"
   ],
   "packetized_lower_terminal_masses_t": [
@@ -86,11 +107,11 @@
   "reproducibility": {
     "command": "scripts/run_dare_shuttle_trade.py",
     "external_data_sha256": {},
-    "git_commit": "d7ccee50243a7c0088694961e9f71965b11c48c8",
+    "git_commit": "0932cfed8eed28b608b7b0e560ad3b1688bebdd4",
     "git_worktree_dirty": true,
     "platform": "macOS-26.5.1-arm64-arm-64bit",
     "python": "3.12.7",
-    "source_tree_sha256": "f9f2249b50b787b383195eea09a997cbea0ed611fdde944a8e12367159272aa0",
+    "source_tree_sha256": "bc52c8dc29703544092a19a0079ffe1be0da405404dc1db9ca8d5b57e66c2794",
     "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
   },
   "rescue_period_multiples": [
@@ -104,76 +125,82 @@
   ],
   "shuttle_utilization": [
     {
-      "annual_cycles_per_shuttle": 19.129010562350693,
-      "annual_port_limited_round_trips": 2254.032780786586,
+      "annual_cycles_per_shuttle": 19.169681781554115,
+      "annual_port_limited_cycles": 4508.065561573172,
       "annual_upper_port_events": 4508.065561573172,
-      "cycle_time_utilization_fraction": 0.9957567142045567,
+      "cycle_time_utilization_fraction": 0.9978738461630908,
       "mean_wait_per_endpoint_days": 0.040482995978504195,
       "opportunity_label": "every DARE pass",
-      "port_limited_payload_t_per_year": 1127016.390393293,
-      "shuttles_to_saturate_port": 118,
-      "two_endpoint_cycle_days": 19.080965991957008,
-      "usable_upper_port_interval_days": 0.08096599195700839
+      "port_limited_handled_mass_t_per_year": 180322.6224629269,
+      "shuttles_to_saturate_port": 236,
+      "usable_upper_port_interval_days": 0.08096599195700839,
+      "window_adjusted_cycle_days": 19.040482995978504,
+      "window_constrained_endpoints": 1
     },
     {
-      "annual_cycles_per_shuttle": 18.96803695876158,
-      "annual_port_limited_round_trips": 751.3442602621953,
+      "annual_cycles_per_shuttle": 19.088511557376908,
+      "annual_port_limited_cycles": 1502.6885205243907,
       "annual_upper_port_events": 1502.6885205243907,
-      "cycle_time_utilization_fraction": 0.9873772663464933,
+      "cycle_time_utilization_fraction": 0.9936485468223596,
       "mean_wait_per_endpoint_days": 0.12144898793551259,
       "opportunity_label": "every third DARE pass",
-      "port_limited_payload_t_per_year": 375672.1301310977,
-      "shuttles_to_saturate_port": 40,
-      "two_endpoint_cycle_days": 19.242897975871024,
-      "usable_upper_port_interval_days": 0.24289797587102518
+      "port_limited_handled_mass_t_per_year": 60107.54082097563,
+      "shuttles_to_saturate_port": 79,
+      "usable_upper_port_interval_days": 0.24289797587102518,
+      "window_adjusted_cycle_days": 19.121448987935512,
+      "window_constrained_endpoints": 1
     },
     {
-      "annual_cycles_per_shuttle": 18.25,
-      "annual_port_limited_round_trips": 182.5,
+      "annual_cycles_per_shuttle": 18.71794871794872,
+      "annual_port_limited_cycles": 365.0,
       "annual_upper_port_events": 365.0,
-      "cycle_time_utilization_fraction": 0.95,
+      "cycle_time_utilization_fraction": 0.9743589743589743,
       "mean_wait_per_endpoint_days": 0.5,
       "opportunity_label": "approximately daily",
-      "port_limited_payload_t_per_year": 91250.0,
-      "shuttles_to_saturate_port": 10,
-      "two_endpoint_cycle_days": 20.0,
-      "usable_upper_port_interval_days": 1.0
+      "port_limited_handled_mass_t_per_year": 14600.0,
+      "shuttles_to_saturate_port": 20,
+      "usable_upper_port_interval_days": 1.0,
+      "window_adjusted_cycle_days": 19.5,
+      "window_constrained_endpoints": 1
+    },
+    {
+      "annual_cycles_per_shuttle": 17.59036144578313,
+      "annual_port_limited_cycles": 104.28571428571429,
+      "annual_upper_port_events": 104.28571428571429,
+      "cycle_time_utilization_fraction": 0.9156626506024096,
+      "mean_wait_per_endpoint_days": 1.75,
+      "opportunity_label": "every 3.5 days",
+      "port_limited_handled_mass_t_per_year": 4171.428571428572,
+      "shuttles_to_saturate_port": 6,
+      "usable_upper_port_interval_days": 3.5,
+      "window_adjusted_cycle_days": 20.75,
+      "window_constrained_endpoints": 1
     },
     {
       "annual_cycles_per_shuttle": 16.22222222222222,
-      "annual_port_limited_round_trips": 52.142857142857146,
-      "annual_upper_port_events": 104.28571428571429,
-      "cycle_time_utilization_fraction": 0.8444444444444444,
-      "mean_wait_per_endpoint_days": 1.75,
-      "opportunity_label": "every 3.5 days",
-      "port_limited_payload_t_per_year": 26071.428571428572,
-      "shuttles_to_saturate_port": 4,
-      "two_endpoint_cycle_days": 22.5,
-      "usable_upper_port_interval_days": 3.5
-    },
-    {
-      "annual_cycles_per_shuttle": 14.038461538461538,
-      "annual_port_limited_round_trips": 26.071428571428573,
+      "annual_port_limited_cycles": 52.142857142857146,
       "annual_upper_port_events": 52.142857142857146,
-      "cycle_time_utilization_fraction": 0.7307692307692307,
+      "cycle_time_utilization_fraction": 0.8444444444444444,
       "mean_wait_per_endpoint_days": 3.5,
       "opportunity_label": "weekly",
-      "port_limited_payload_t_per_year": 13035.714285714286,
-      "shuttles_to_saturate_port": 2,
-      "two_endpoint_cycle_days": 26.0,
-      "usable_upper_port_interval_days": 7.0
+      "port_limited_handled_mass_t_per_year": 2085.714285714286,
+      "shuttles_to_saturate_port": 4,
+      "usable_upper_port_interval_days": 7.0,
+      "window_adjusted_cycle_days": 22.5,
+      "window_constrained_endpoints": 1
     },
     {
-      "annual_cycles_per_shuttle": 7.525773195876289,
-      "annual_port_limited_round_trips": 6.186440677966102,
+      "annual_cycles_per_shuttle": 10.814814814814815,
+      "annual_port_limited_cycles": 12.372881355932204,
       "annual_upper_port_events": 12.372881355932204,
-      "cycle_time_utilization_fraction": 0.3917525773195876,
+      "cycle_time_utilization_fraction": 0.562962962962963,
       "mean_wait_per_endpoint_days": 14.75,
       "opportunity_label": "one synodic-month window",
-      "port_limited_payload_t_per_year": 3093.220338983051,
-      "shuttles_to_saturate_port": 1,
-      "two_endpoint_cycle_days": 48.5,
-      "usable_upper_port_interval_days": 29.5
+      "port_limited_handled_mass_t_per_year": 494.9152542372882,
+      "shuttles_to_saturate_port": 2,
+      "usable_upper_port_interval_days": 29.5,
+      "window_adjusted_cycle_days": 33.75,
+      "window_constrained_endpoints": 1
     }
   ],
   "structural_safety_factors": [

@@ -1,5 +1,7 @@
 # DARE asymmetric-port reusable-shuttle architecture
 
+> **Review boundary:** This is a generated analytic artifact, not a trajectory, flexible-structure, capture, or safety proof. Begin with [`DARE_REVIEW_GUIDE.md`](../DARE_REVIEW_GUIDE.md).
+
 ## Decision result
 
 The 45 km surface arm and a shorter transfer arm are a physically coherent first-order geometry. At the 0.8 km/s reference arrival, the upper transfer port is 21.28 km from the hub, 71.28 km above the reference surface, moving at 2.462 km/s, and accelerating at 2.98 g. The same spin state places the 45 km lower tip at 5 km altitude with essentially zero Moon-relative horizontal speed and 6.31 g centripetal acceleration.
@@ -88,7 +90,7 @@ The adjustable transfer radius is operationally valuable: slow transfers catch c
 1. An integrated reusable shuttle, or a shuttle separated from an Earth-departure kick stage, leaves an Earth-orbit depot and performs TLI. The architecture must state which dry engines, tanks, capture adapter, and abort propellant arrive at the lunar tether; they cannot disappear at staging.
 2. Midcourse navigation targets a fail-open lunar flyby whose perilune state intersects the upper transfer port. The hub depot performs no fast docking: only the grapple/carriage participates in the several-second capture event.
 3. After hard capture, a carriage moves the shuttle inward and transfers it to the DARE hub/depot for unloading, inspection, propellant transfer, and schedule-independent processing.
-4. For Earth return or another cislunar destination, the serviced shuttle moves outward on the transfer arm and is released at the radius and phase that match the desired departure excess-speed vector.
+4. For Earth return or another cislunar destination, the loaded shuttle departs from the hub propulsively or through a separately modeled tug/assist. It is not moved onto the rotating arm in the modular baseline. A <=40 t outbound cargo module may use the port, but consumes a separately charged queue event.
 5. Earth arrival remains a separate interface: aerocapture, propulsive capture at an Earth depot, an eventual Earth tether, or disposal. Lunar tether performance may not silently claim an Earth-side capture solution.
 
 Large processing facilities belong at the hub, not at the accelerated transfer port. The short arm should carry lunar-derived dumb counterweight, a high-authority grapple, local navigation, and a carriage; putting a depot at the 3 g port increases cable tension, capture collision consequence, and Earth-origin replacement mass.
@@ -97,20 +99,20 @@ Large processing facilities belong at the hub, not at the accelerated transfer p
 
 The operational question is not how many times one arriving shuttle can retry. It is how often a serviced shuttle can leave the hub for a useful destination without wasting fleet time. The DARE hub reaches perilune every 116.6 minutes, or about 12.35 times per day. Because the reference orbit is near-equatorial with far-side perilune, recurrent Earth-transfer geometry is plausible; the full ephemeris solve must determine how many passages meet the destination state and correction limit.
 
-The table below separates two effects. `Cycle utilization` is a conservative unscheduled-fleet sensitivity: readiness at Earth and at the lunar hub is random relative to the next usable port state, so each endpoint waits half an opportunity interval. `Port limit` is a hard event-capacity ceiling and charges one upper-port capture plus one upper-port departure per round trip. Scheduled depot work can absorb much of the random wait, but it cannot exceed the event ceiling.
+The table below separates two effects. `Cycle utilization` is a conservative unscheduled-fleet sensitivity: Earth-departure readiness is random relative to the next usable lunar capture state, so the one window-constrained endpoint waits half an opportunity interval. Loaded lunar departure is propulsive and receives no second port wait. `Port limit` is a hard event-capacity ceiling. The modular reference charges one upper-port capture per shuttle cycle; cargo-module catches or throws consume additional events and must share the same queue. Scheduled depot work can absorb much of the random wait, but it cannot exceed the event ceiling.
 
-| Usable upper-port state | Mean wait at each endpoint | Two-endpoint cycle | Cycle utilization | Cycles/shuttle-year | Port-limited round trips/year | 500 t payload ceiling | Fleet to saturate port |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| every DARE pass | 0.97 h | 19.08 d | 99.6% | 19.1 | 2,254.0 | 1,127,016 t/y | 118 |
-| every third DARE pass | 2.91 h | 19.24 d | 98.7% | 19.0 | 751.3 | 375,672 t/y | 40 |
-| approximately daily | 12.00 h | 20.00 d | 95.0% | 18.2 | 182.5 | 91,250 t/y | 10 |
-| every 3.5 days | 42.00 h | 22.50 d | 84.4% | 16.2 | 52.1 | 26,071 t/y | 4 |
-| weekly | 84.00 h | 26.00 d | 73.1% | 14.0 | 26.1 | 13,036 t/y | 2 |
-| one synodic-month window | 354.00 h | 48.50 d | 39.2% | 7.5 | 6.2 | 3,093 t/y | 1 |
+| Usable upper-port state | Constrained endpoints | Mean wait at constrained endpoint | Window-adjusted cycle | Cycle utilization | Cycles/shuttle-year | Port-limited cycles/year | 40 t/event handled-mass ceiling | Fleet to saturate port |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| every DARE pass | 1 | 0.97 h | 19.04 d | 99.8% | 19.2 | 4,508.1 | 180,323 t/y | 236 |
+| every third DARE pass | 1 | 2.91 h | 19.12 d | 99.4% | 19.1 | 1,502.7 | 60,108 t/y | 79 |
+| approximately daily | 1 | 12.00 h | 19.50 d | 97.4% | 18.7 | 365.0 | 14,600 t/y | 20 |
+| every 3.5 days | 1 | 42.00 h | 20.75 d | 91.6% | 17.6 | 104.3 | 4,171 t/y | 6 |
+| weekly | 1 | 84.00 h | 22.50 d | 84.4% | 16.2 | 52.1 | 2,086 t/y | 4 |
+| one synodic-month window | 1 | 354.00 h | 33.75 d | 56.3% | 10.8 | 12.4 | 495 t/y | 2 |
 
-The current lifecycle proxy already assigns 19 days to transit, aerobraking, distribution, refueling, and lunar turnaround. If every DARE passage is usable, random port phasing adds only about two hours to the full round trip and leaves 99.6% of that cycle-time utilization. Even a daily usable state retains 95.0%. Weekly geometry would be material: 73.1% utilization and a hard ceiling near 13,000 t/y for a 500 t shuttle. The launch-window solve should therefore report opportunity interval and queueing, not merely minimum delta-v.
+The current lifecycle proxy already assigns 19 days to transit, aerobraking, distribution, refueling, and lunar turnaround. If every DARE passage is usable, random port phasing adds about one hour to the full round trip and leaves 99.8% of that cycle-time utilization. Even a daily usable state retains 97.4%. Weekly geometry would be material: 84.4% utilization and an upper-port handled-mass ceiling near 2,086 t/y at 40 t per event before any competing module throws are charged. The launch-window solve should therefore report opportunity interval and a common event queue, not merely minimum delta-v.
 
-A small correction after the tether has supplied the lunar-escape energy can trade propellant for more frequent destination states. The ideal far-field lower bound for rotating a 0.8 km/s excess-velocity vector is:
+For an optional outbound cargo module or hybrid-assist event, a small correction after the tether has supplied lunar-escape energy can trade propellant for more frequent destination states. The loaded-shuttle baseline remains propulsive from the hub. The ideal far-field lower bound for rotating a 0.8 km/s excess-velocity vector is:
 
 | Direction change | Ideal far-field correction |
 |---:|---:|
@@ -178,7 +180,7 @@ The historical 25 m/s targeting number may be used as a falsification comparator
 
 ## Next numerical solves
 
-1. Run a calendar-aware Earth-depot-to-DARE-port opportunity search and report usable states per day, P50/P95 wait, finite correction, Earth-arrival interface, and sensitivity to a 0/25/50/100/200 m/s outbound cleanup budget.
+1. Run a calendar-aware transfer search between separate phased-LEO, MEO-transfer, and GTO interfaces and the DARE port. Report usable empty-shuttle/module capture states per day, P50/P95 wait, finite correction, fail-open corridor, and optional <=40 t outbound-module sensitivity at 0/25/50/100/200 m/s cleanup.
 2. Feed those opportunity intervals into the network fleet model, including hub service overlap, scheduled versus random readiness, shuttle count, queue length, and tonnes per shuttle-year.
 3. Couple tapered asymmetric-arm structure, lunar counterweight, movable carriages, and unilateral event dynamics to the signed ledger; publish the reset time that limits upper-port event cadence.
 4. Run flexible-grapple capture Monte Carlo with a several-hundred-metre low-tension payout branch, using the Hoyt and NASA MXER work as reproduction anchors rather than proof.
