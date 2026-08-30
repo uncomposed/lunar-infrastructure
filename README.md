@@ -35,11 +35,14 @@ propellant and hardware.
 5. Lunar-launched donor mass recharges the Earth tether, while hardware and
    counterflows return to their starting states for the next cycle.
 
-The generalized, implementation-independent idea is maintained separately in
-the [Cislunar Momentum Loop idea repository](https://github.com/uncomposed/cislunar-momentum-loop).
+The generalized, implementation-independent idea is maintained separately as
+[Cislunar Momentum Loop state `4e5ca49`](https://github.com/uncomposed/cislunar-momentum-loop/tree/4e5ca49f51655c1d52152b44bad42b6079d82338).
 Under the [Idea Rendering Attestation Protocol](https://github.com/uncomposed/irap-protocol),
-this trade study is a rendering of an exact state of that idea—not the canonical
-idea itself.
+this trade study is a rendering of that exact idea state—not the canonical idea
+itself. [`IRAP_RENDERING_ARTIFACT.json`](IRAP_RENDERING_ARTIFACT.json) binds the
+rendering to source commit `7c4fe6b` and selected entry-point digests; the
+[rendering declaration](https://github.com/uncomposed/cislunar-momentum-loop/blob/1868f28e08c7c5f55e29f1a606306ab99acca0a3/renderings/lunar-infrastructure-v0.1.yaml)
+records the relationship independently.
 
 > **Evidence boundary: exploratory v0.1 trade study—not a trajectory,
 > structural, aerothermal, cost, or flight-safety proof.** The model closes mass
