@@ -1,4 +1,4 @@
-.PHONY: sync test review-dare reproduce-fast reproduce-emleo reproduce-dare-shuttle reproduce-dare-buildout reproduce-orbits reproduce-tether-access reproduce-operations reproduce-literature-rgt reproduce-all
+.PHONY: sync test review-dare reproduce-fast reproduce-emleo reproduce-dare-shuttle reproduce-dare-buildout reproduce-dare-serviceability reproduce-orbits reproduce-tether-access reproduce-operations reproduce-literature-rgt reproduce-all
 
 sync:
 	uv sync --locked
@@ -9,7 +9,7 @@ test:
 review-dare:
 	uv run python scripts/run_dare_shuttle_trade.py
 	uv run python scripts/run_dare_buildout.py
-	uv run python -m unittest tests.test_dare_shuttle tests.test_dare_review_artifacts tests.test_dare_buildout -v
+	uv run python -m unittest tests.test_dare_shuttle tests.test_dare_review_artifacts tests.test_dare_buildout tests.test_serviceability tests.test_serviceability_artifacts -v
 	git diff --check
 
 reproduce-fast:
@@ -28,6 +28,9 @@ reproduce-dare-shuttle:
 
 reproduce-dare-buildout:
 	uv run python scripts/run_dare_buildout.py
+
+reproduce-dare-serviceability:
+	PYTHONNOUSERSITE=1 uv run python scripts/run_dare_serviceability.py
 
 reproduce-orbits:
 	PYTHONNOUSERSITE=1 uv run python scripts/run_high_fidelity.py

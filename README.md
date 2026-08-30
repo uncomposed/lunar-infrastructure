@@ -1,14 +1,52 @@
-# Lunar transport architecture trade screen
+# Cislunar Momentum Loop
 
-An open, auditable model for comparing lunar logistics architectures on a
-common boundary: **Earth-origin mass delivered to a 400 km circular, 28.5°
-LEO** (EMLEO).
+## Lunar transport architecture trade screen
 
-> **Status: exploratory v0.1 trade study—not a trajectory, structural, or
-> flight-safety proof.** The model closes mass provenance, idealized chemical
-> stages, cadence, lunar-oxygen delivery, and selected lunar-orbit propagation.
-> Fixed-rail packet-to-hub targeting, six-degree-of-freedom tip capture,
-> aerocapture, and several bottom-up hardware designs remain open gates.
+An open, auditable model of a lunar logistics network that combines a surface
+mass driver, momentum-exchange tethers, reusable cargo shuttles, lunar oxygen,
+and Earth aerocapture. The comparison boundary is **Earth-origin mass delivered
+to a 400 km circular, 28.5° LEO** (EMLEO), counted across both buildout and
+sustainment.
+
+![Animated cislunar logistics cycle](results/cislunar_state_cycle.gif)
+
+*One representative operating cycle. Motion, distances, rates, and body sizes
+are compressed for legibility; this animation explains the mass-and-momentum
+ledger, not a solved trajectory.*
+
+## The idea in one loop
+
+Launching propellant and disposable flight hardware from the Moon consumes the
+same driver energy and throughput as launching useful product. This architecture
+therefore asks whether a mostly reusable transport loop can spend electrical
+energy, momentum exchange, lunar reaction mass, and atmospheric braking in the
+places where conventional systems would repeatedly spend Earth-launched
+propellant and hardware.
+
+1. A lunar mass driver launches compact cargo packets toward an orbital
+   collection node; small propulsion handles targeting and cleanup.
+2. A rotating lunar tether exchanges inbound equipment and returned flight
+   hardware for outbound lunar mass. It transfers momentum—it does not create
+   energy—and must close its balance, reboost, and failure ledgers.
+3. A reusable shuttle aggregates cargo for the Earth leg. The loaded return can
+   use aerocapture if its trajectory, thermal protection, and turnaround close.
+4. Near Earth, the cargo is distributed to useful orbits. An optional Earth
+   tether can throw the empty shuttle Moonward again.
+5. Lunar-launched donor mass recharges the Earth tether, while hardware and
+   counterflows return to their starting states for the next cycle.
+
+The generalized, implementation-independent idea is maintained separately in
+the [Cislunar Momentum Loop idea repository](https://github.com/uncomposed/cislunar-momentum-loop).
+Under the [Idea Rendering Attestation Protocol](https://github.com/uncomposed/irap-protocol),
+this trade study is a rendering of an exact state of that idea—not the canonical
+idea itself.
+
+> **Evidence boundary: exploratory v0.1 trade study—not a trajectory,
+> structural, aerothermal, cost, or flight-safety proof.** The model closes mass
+> provenance, idealized chemical stages, cadence, lunar-oxygen delivery, and
+> selected lunar-orbit propagation. Fixed-rail packet-to-hub targeting,
+> six-degree-of-freedom tip capture, aerocapture, and several bottom-up hardware
+> designs remain open gates.
 
 ## Reference result
 
@@ -124,6 +162,13 @@ counterbalance/ballast and is tracked separately. See [SOURCES.md](SOURCES.md).
   arm and 0.0-1.2 km/s cislunar transfer excess speeds on a shorter arm, plus
   signed four-port energy/angular-momentum accounting and bound-rescue-orbit
   diagnostics.
+- A reusable orbit/site/tether serviceability layer that accepts any numerical
+  hub ephemeris and lunar surface location. The reference run propagates a
+  constructed far-side DARE-like seed and an equal-energy near-side control for
+  four lunar months, enumerates 3-D endpoint states, solves rigid lower-port
+  Lambert transfers, reconstructs conditional upper-port asymptotes, bounds
+  plane-following angular impulse, disperses local event states, and schedules
+  distinct upper/lower events without simultaneity credit.
 - A conditional lifecycle-EMLEO tether screen coupling 25–200 km arm length,
   5–30 km tip altitude, eccentric hub orbit, terminal propellant, cable-mass
   proxy, hardware replacement, and imported-xenon versus lunar-oxygen electric
@@ -137,9 +182,11 @@ counterbalance/ballast and is tracked separately. See [SOURCES.md](SOURCES.md).
   point-mass lunar gravity against a high-fidelity hub ephemeris.
 - Exact reproduction of the published DARE-like far-side frozen solution in
   the repository force model, followed by four-month clearance, epoch, and
-  state-dispersion validation. The separate KAT/Orbit-C repeat-ground-track
-  branches remain useful falsification controls but are not the current orbit
-  baseline.
+  propagated initial-state-dispersion validation. The constructed far-side
+  seed passes a four-month global partial-retraction geometry screen, but it is
+  not the paper's epoch-tagged Cartesian state. The separate KAT/Orbit-C
+  repeat-ground-track branches remain useful falsification controls but are
+  not the current orbit baseline.
 - Six-degree-of-freedom tether deployment, tip capture/release, libration,
   flexible loads, spin recovery, practical stepwise taper, creep/fatigue,
   survivability, and failure disposal. The implemented structural screen is
@@ -181,6 +228,7 @@ scientific propagation:
 
 ```bash
 make reproduce-orbits
+make reproduce-dare-serviceability
 ```
 
 SPICE kernel filenames and SHA-256 checksums are pinned and verified before
@@ -224,6 +272,11 @@ models on every push and pull request.
   500 m compliant-capture tether capital, matched 40 t in/out shuttle ledger,
   monthly-to-every-orbit oxygen/power/fleet scaling, and same-passage lower-event
   phasing.
+- [DARE-like 3-D serviceability screen](results/dare_serviceability_report.md):
+  four-month far-side/near-side orbit control, fixed-site and offset-site
+  endpoint calendars, lower-port delta-v windows, conditional upper asymptotes,
+  rigid plane-following torque bounds, local event dispersions, and explicit
+  three-event/ten-event schedules.
 - [Coupled lunar-tether operations trade](results/coupled_operations_trade.md):
   retracted-safe-haven clearance, full-state closure, lunar interface burns,
   fixed-rail packet-window costs, and failed/unverified promotion gates.

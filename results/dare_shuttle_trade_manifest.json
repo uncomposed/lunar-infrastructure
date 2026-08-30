@@ -1292,11 +1292,11 @@
   "reproducibility": {
     "command": "scripts/run_dare_shuttle_trade.py",
     "external_data_sha256": {},
-    "git_commit": "8a0b16f3e31e3c75ed435069d2f481d936ab02b9",
+    "git_commit": "15a96a674dd21b60cdcc1db62d751926c95ad859",
     "git_worktree_dirty": true,
     "platform": "macOS-26.5.1-arm64-arm-64bit",
     "python": "3.12.7",
-    "source_tree_sha256": "39c32d4560e78520380cae10039f73946d0d9dc71553fc0f34876772bee7c719",
+    "source_tree_sha256": "cb5d1ad5380ae932ba18248f7bae4fe120bc43e18155c51fec2a96ae0a1f8a28",
     "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
   },
   "rescue_period_multiples": [

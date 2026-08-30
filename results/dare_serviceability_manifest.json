@@ -1,0 +1,104 @@
+{
+  "assumptions": {
+    "dispersion_position_sigma_km": 0.1,
+    "dispersion_samples": 1000,
+    "dispersion_spin_phase_sigma_deg": 0.05,
+    "dispersion_velocity_sigma_m_s": 0.1,
+    "epoch": "2039 JAN 01 00:00:00 TDB",
+    "gravity_degree": 50,
+    "lower_delta_v_caps_m_s": [
+      100.0,
+      250.0,
+      500.0,
+      750.0
+    ],
+    "lower_transfer_flight_times_s": [
+      90.0,
+      140.0,
+      180.0,
+      220.0,
+      300.0,
+      450.0,
+      600.0,
+      750.0,
+      900.0
+    ],
+    "operations_days": 30.0,
+    "rotor_inertia_proxy": {
+      "base_rotor_mass_t": 166.48682406074104,
+      "capture_adjusted_rotor_mass_t": 190.038,
+      "inertia_scale": 1.141459698520446,
+      "moment_of_inertia_kg_m2": 108445215186609.38
+    },
+    "safety_months": 4.0,
+    "sample_step_s": 600.0,
+    "tether": {
+      "fixture_id": "dare_45km_21km_capture_adjusted_inertia_proxy",
+      "lower_arm_km": 45.0,
+      "rotor_moment_of_inertia_kg_m2": 108445215186609.38,
+      "spin_rate_rad_s": 0.03707747504752785,
+      "upper_arm_km": 21.276305962380974
+    }
+  },
+  "evidence_boundary": {
+    "attitude": "rigid-rotor plane-following angular-impulse bound",
+    "dispersion": "local event state only; not propagated covariance",
+    "hub_orbit": "GRGM1200B/DE440 propagation of constructed seeds",
+    "lower_port": "rigid endpoint plus spherical-Moon impulsive Lambert screen",
+    "schedule": "one event per propagated opportunity; upper events conditional",
+    "upper_port": "lunar two-body incoming-asymptote diagnostic only"
+  },
+  "files": {
+    "results/dare_serviceability_attitude_control.csv": "d8f113313db2bc6c81d323992622a19a9aa6b70480936a5a471487241efab373",
+    "results/dare_serviceability_local_dispersion.csv": "6ca3595512766c714c1e94b212d38529eea319a1af34aeb5a0f87d23c149218f",
+    "results/dare_serviceability_lower_transfers.csv": "9eefafc08bb7cf5c109eb9f1f809026c79b74749a1e2d090be61ae3b003a4f9a",
+    "results/dare_serviceability_opportunities.csv": "df1a7854d88db8b260f6d0352c35d3d1b4b381689d73677c0f09fa249ce646d7",
+    "results/dare_serviceability_orbits.csv": "4c059f48892fefff7fdcc51386b345f91c77e12e3efcaf97e030a7153451876a",
+    "results/dare_serviceability_report.md": "ddaf660947ab7091da57579264c6b878f893fe50bc5abc6187a6e8a9616cccf3",
+    "results/dare_serviceability_scheduled_events.csv": "3f96e6c838fab2af4286566a464da4fb3d5bd275d58c1f1b49ed32455e00ad2d",
+    "results/dare_serviceability_schedules.csv": "3af71d48197ca04b84fc5eaeb55c051abcff8f3d684cb4ebefc8f717a9ccf812",
+    "results/dare_serviceability_upper_approaches.csv": "a861b821d4fe51e071011a293dfca642888a9c64e55276a0b24b67c3968f4a3e"
+  },
+  "model": "reusable lunar orbit/site/tether serviceability screen",
+  "orbit_cases": [
+    {
+      "orbit_id": "dare_constructed_farside",
+      "role": "architecture anchor",
+      "seed_longitude_deg": 180.0,
+      "site": {
+        "latitude_deg": 0.0,
+        "longitude_deg": 180.0,
+        "site_id": "farside_180",
+        "terminal_altitude_km": 1.0
+      }
+    },
+    {
+      "orbit_id": "same_geometry_nearside_control",
+      "role": "same-energy longitude control",
+      "seed_longitude_deg": 0.0,
+      "site": {
+        "latitude_deg": 0.0,
+        "longitude_deg": 0.0,
+        "site_id": "nearside_0_control",
+        "terminal_altitude_km": 1.0
+      }
+    }
+  ],
+  "reproducibility": {
+    "command": "scripts/run_dare_serviceability.py",
+    "external_data_sha256": {
+      "data/kernels/de440s.bsp": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2",
+      "data/kernels/gm_de440.tpc": "924ddf4fb9ead9fe8a1aa55780bcabde40b09d00065d58226e24b68d8092f140",
+      "data/kernels/moon_de440_250416.tf": "a47c71e9c9f33796bdafb2c9d69a7ee447b6016ecad80f71cd6f3e479f9cf768",
+      "data/kernels/moon_pa_de440_200625.bpc": "60cd55aa401ea2ea97360636f567554bfe4e37bb829f901b4460a455dfaf783f",
+      "data/kernels/naif0012.tls": "678e32bdb5a744117a467cd9601cd6b373f0e9bc9bbde1371d5eee39600a039b",
+      "data/kernels/pck00011.tpc": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1"
+    },
+    "git_commit": "15a96a674dd21b60cdcc1db62d751926c95ad859",
+    "git_worktree_dirty": true,
+    "platform": "macOS-26.5.1-arm64-arm-64bit",
+    "python": "3.12.7",
+    "source_tree_sha256": "cb5d1ad5380ae932ba18248f7bae4fe120bc43e18155c51fec2a96ae0a1f8a28",
+    "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
+  }
+}

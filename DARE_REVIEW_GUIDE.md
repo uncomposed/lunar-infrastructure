@@ -79,8 +79,15 @@ because this analytic branch exists. Promotion requires the gates below.
 | 16.85-33.69 t incremental mobile ballast | Parametric mass result | 842.36 t km maximum exchange-object first moment | Coefficient- and stroke-dependent |
 | 0.436 MW daily reset and 13.83 t central power proxy | Analytic power plus assumed specific masses | Coupled balance/power trade | Hardware and useful energy sink unsourced |
 | 10.78 km nominal lower partial-retraction stroke | Analytic clearance geometry | 50 km nominal hub floor and 15.78 km reference clearance | Four-month dispersed minimum not proved |
-| Three distinct event slots per capture cycle | Conservative discrete-event rule | One upper plus two lower events; one event/pass assumed | No calendar-aware port solution |
+| Three distinct event slots per capture cycle | Conservative discrete-event rule plus new calendar screen | One upper plus two lower events; one event/pass; lower opportunities now enumerated | Upper transfers and mechanism occupancy remain conditional; no promoted schedule |
 | Two lower pickups in the upper-capture passage | Two-body endpoint screen | First pickup can pair at perilune; one spin later the tip is 282 km downtrack and 259 m/s relative to the local surface | Rejected as a same-site reference pickup; staged site or ballistic packet required |
+| Constructed far-side DARE-like seed | GRGM1200B/DE440 numerical control | 49.35 km minimum hub altitude over four lunar months; partial-retraction geometry stroke rises to 11.43 km | Geometry gate passes for this seed; not exact DARE reproduction or dispersed/flexible clearance |
+| Fixed-site lower-port calendar | Rigid-tip Lambert screen | In 30 days, 370 far-side events are inside 250 km; 163/275 meet 500/750 m/s bidirectional caps | Useful lower windows exist; finite burns, mass-driver rail, terrain, and capture dynamics open |
+| Twenty-degree offset site | Location sensitivity control | Zero events inside the 250 km corridor for the constructed far-side seed | Reject as a shared-site assumption; location must be part of the orbit fixture |
+| Equal-energy near-side seed | Longitude falsification control | First sampled lunar intersection at 10.44 days; events after impact excluded | Shows that 50 x 125 km scalar geometry alone does not provide stability or access |
+| Upper-port 3-D asymptote | Lunar two-body endpoint diagnostic | Approximately 0.798/0.800 km/s P50/P95 v-infinity and 36.9/40.8 degree Earth-line angle | Not an Earth-transfer or clean-miss solution; all scheduled upper events remain conditional |
+| Rigid plane-following control | Kinematic angular-momentum-direction bound | Approximately 0.0207 degree maximum inertial step and 0.207 MN m maximum average torque; zero ideal spin-energy change | No spin-down requirement, but natural torque, flexible response, actuator, and momentum dumping remain unsized |
+| Thirty-day event schedule at 500 m/s lower cap | Calendar-aware conditional screen | 54 unilateral three-event or 16 matched ten-event sequences fit distinct event slots | Cadence capacity only; no cycle promoted because upper transfer/clean miss are unverified |
 | 40 t in / 40 t out matched shuttle | Analytic mass and signed four-port ledger | 8 t dry, 0.128 t Earth hydrogen, 31.872 t useful cargo/LOX, and 8.128 t circulating lower ballast | Shuttle/TPS, depots, transfer, and event pipeline are assumptions |
 | 10.5 t/y oxygen train | NASA planning point | 4.142 t and 21.510 kW per train | Linear replication is a falsification comparator, not an industrial design |
 | Monthly matched export | Parametric buildout screen | 37 oxygen trains, 153.3 t plant, 0.796 MW plant load, and 365.8 t/y net LEO LOX | Surface power/storage, lower interface, and demand open |
@@ -313,7 +320,19 @@ Cross-artifact consistency checks live in
    versus 500 m capture-adjusted fiber, rotor, and root load.
 28. `results/dare_buildout_manifest.json` — buildout assumptions, limits,
    checksums, and runtime identity.
-29. `SOURCES.md` — source and proxy provenance.
+29. `results/dare_serviceability_report.md` — constructed DARE-like and
+   near-side control propagation, location sensitivity, 3-D endpoints,
+   lower-transfer windows, attitude bounds, and conditional schedules.
+30. `lunar_trade/serviceability.py` — orbit/site-independent typed fixtures,
+   endpoint mechanics, transfer/asymptote screens, local dispersions, and
+   event scheduler.
+31. `tests/fixtures/orbit_serviceability.py` — kernel-free reusable orbit and
+   site fixtures for future locations and orbit families.
+32. `results/dare_serviceability_*.csv` — orbit, opportunity, lower/upper,
+   attitude, dispersion, schedule, and scheduled-event ledgers.
+33. `results/dare_serviceability_manifest.json` — evidence boundary,
+   assumptions, generated-file hashes, runtime identity, and kernel hashes.
+34. `SOURCES.md` — source and proxy provenance.
 
 ## Reproduction
 
@@ -322,6 +341,7 @@ Requirements are Python 3.12 and `uv`.
 ```bash
 make sync
 make review-dare
+make reproduce-dare-serviceability
 ```
 
 The review target regenerates the DARE artifacts, runs the DARE numerical and
@@ -385,14 +405,20 @@ The branch is not promoted until all of the following are satisfied:
    including partial latch, rebound, carriage jam, and clean miss.
 6. Solve calendar-aware transfers between each named Earth interface and the
    upper port, reporting usable opportunities, P50/P95 correction, wait time,
-   and collision-safe clean-miss corridors. Object recovery is optional.
+   and collision-safe clean-miss corridors. The current lunar-asymptote screen
+   supplies endpoint targets only and grants no transfer credit. Object
+   recovery is optional.
 7. Close the shared rotor schedule across upper capture, two lower reset
    pickups, cargo modules, inspection, carriage motion, energy reset, and
    partial safety retraction. Replace the one-event-per-pass rule with actual
-   port opportunities or certify multiple independent events per passage.
+   port opportunities or certify multiple independent events per passage. The
+   30-day rigid schedule demonstrates distinct lower-event capacity at exposed
+   delta-v caps, but every upper event remains conditional and mechanism
+   occupancy is not yet included.
 8. Reproduce the published DARE state in the declared high-fidelity force
    model and verify four correctionless months of the **partially retracted**
-   safe configuration against terrain and state dispersions.
+   safe configuration against terrain and state dispersions. The constructed
+   180-degree seed's four-month geometry pass does not close this gate.
 9. After the mechanism closes, propagate the distributed, periodically
    deployed tether through actual operations and verify local terrain,
    center-of-mass, and hub-orbit excursions.
@@ -422,6 +448,9 @@ boundary.
 - [ ] The ideal continuous taper is not described as flight structure.
 - [ ] The 5 km reference altitude is not described as terrain clearance.
 - [ ] DARE literature evidence is not described as repository reproduction.
+- [ ] The constructed far-side seed's four-month geometry pass is not
+      described as reproduction of the DARE design state or as dispersed,
+      local-terrain, or flexible-tether clearance.
 - [ ] Parametric every-pass utilization is not described as a solved window.
 - [ ] One upper capture is charged two lower reset pickups at the 10 t limit.
 - [ ] The 19.61 t pickup is net surface-to-hub flow; equal downbound mass is
@@ -431,6 +460,13 @@ boundary.
       assumptions until they are replaced by sourced component designs.
 - [ ] One upper capture is not scheduled every DARE pass while three distinct
       event slots are required under the one-event-per-pass rule.
+- [ ] The 54 unilateral or 16 matched sequences at the 500 m/s lower cap are
+      described as conditional calendar capacity, not operational throughput.
+- [ ] The upper-port Earth-line angle is not described as an Earth-to-Moon
+      transfer, B-plane solution, navigation covariance, or clean-miss proof.
+- [ ] The rigid plane-following torque is not described as actuator sizing;
+      zero ideal spin-energy change does not provide natural-torque, momentum-
+      dumping, or flexible-response credit.
 - [ ] A second pickup one spin after perilune is not credited as the same
       surface interface; its 282 km ground-track shift and 259 m/s local
       relative speed are carried into any staged-site or ballistic-packet row.
