@@ -1,0 +1,56 @@
+{
+  "manifest_version": "1",
+  "artifact_type": "irap-git-rendering",
+  "title": "Lunar Transport Architecture Trade Screen v0.1",
+  "description": "An executable, auditable rendering of the Cislunar Momentum Loop idea, including model code, source provenance, conditional results, explicit failed gates, and the animated operating-cycle overview.",
+  "source": {
+    "repository": "https://github.com/uncomposed/lunar-infrastructure.git",
+    "object_format": "sha1",
+    "commit": "7c4fe6b8fc53eff8d9bb6c9a1bdbbc1be99f2f78",
+    "tree": "2e64757540c8690b6fce1a478dd33be6664df9a4"
+  },
+  "entry_points": [
+    {
+      "path": "README.md",
+      "sha256": "dc2e902e313d0c9a06840af59b925a5253ef70f540635bd5cc83d969a0d5548c"
+    },
+    {
+      "path": "results/cislunar_state_cycle.gif",
+      "sha256": "213b9b6b8dbfa067507ce8a320245a1bda2a4eefe9e096d84168ea0e575b4e89"
+    },
+    {
+      "path": "results/cislunar_state_cycle_validation.json",
+      "sha256": "999ab7823badc9537d7b2d5fac2cce2c9067170f14b1fe51c1c60096b3209b8f"
+    },
+    {
+      "path": "DARE_REVIEW_GUIDE.md",
+      "sha256": "3f1fb5552c26892635650cc72ec80173c42d73c9634bab5e95c413d024aeb4e2"
+    },
+    {
+      "path": "SOURCES.md",
+      "sha256": "d973ca1836f1f9d99531599888a29dc43f52ae253ae6e8787e64211c1562a96f"
+    },
+    {
+      "path": "CITATION.cff",
+      "sha256": "dc8e4acf99366876a59d324da1853245bca2077e6ad0567743cb99451ed2670a"
+    },
+    {
+      "path": "uv.lock",
+      "sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
+    }
+  ],
+  "evidence_boundary": {
+    "demonstrated": [
+      "typed lifecycle mass and momentum ledgers",
+      "selected analytic and numerical orbit screens",
+      "reproducible tests and generated result manifests",
+      "validated explanatory animation"
+    ],
+    "not_demonstrated": [
+      "flight-ready fixed-rail packet rendezvous",
+      "six-degree-of-freedom tether capture and flexible dynamics",
+      "reusable aerocapture trajectory and thermal protection",
+      "complete cost, schedule, reliability and safety case"
+    ]
+  }
+}
