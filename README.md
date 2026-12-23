@@ -255,6 +255,9 @@ models on every push and pull request.
 - [Integrated solved-access/EMLEO frontier](results/emleo_tether_access_frontier.md):
   solved same-site terminal P95, solved cadence, capture mass, arm length,
   tip-load sensitivity, and lifecycle EMLEO on one conditional frontier.
+- [L1 compute and power loop](results/l1_loop.md): stock-and-flow screen of
+  lunar-made satellites at Earth-Moon L1, import limits, night-power options
+  including idling, and an Earth-built rival at equal EMLEO.
 - [High-fidelity orbit summary](results/high_fidelity_summary.md): force model,
   ground-track access, perilune maintenance, falsification record, and the next
   trajectory interface.

@@ -1,4 +1,4 @@
-.PHONY: sync test review-dare reproduce-fast reproduce-emleo reproduce-dare-shuttle reproduce-dare-buildout reproduce-dare-serviceability reproduce-orbits reproduce-tether-access reproduce-operations reproduce-literature-rgt reproduce-all
+.PHONY: sync test review-dare reproduce-fast reproduce-emleo reproduce-l1-loop reproduce-dare-shuttle reproduce-dare-buildout reproduce-dare-serviceability reproduce-orbits reproduce-tether-access reproduce-operations reproduce-literature-rgt reproduce-all
 
 sync:
 	uv sync --locked
@@ -19,6 +19,10 @@ reproduce-fast:
 	uv run python scripts/run_emleo_tether_trade.py
 	uv run python scripts/run_dare_shuttle_trade.py
 	uv run python scripts/run_dare_buildout.py
+	uv run python scripts/run_l1_loop.py
+
+reproduce-l1-loop:
+	uv run python scripts/run_l1_loop.py
 
 reproduce-emleo:
 	uv run python scripts/run_emleo_tether_trade.py

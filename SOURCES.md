@@ -229,6 +229,31 @@ reference design is flight-ready; it identifies the source or scaling anchor.
   already listed above. Its surface-to-orbit oxygen and Earth-hydrogen fixed
   point is a repository calculation, not a result quoted by Robertson et al.
 
+## L1 compute and power loop
+
+The values below are anchors for `lunar_trade/l1_loop.py`. Every other input
+there is an authored planning value.
+
+- Turyshev, S. G., *Orbital Data Centers: Spacecraft Constraints and Economic
+  Viability*, 2026, [arXiv:2604.27197](https://arxiv.org/abs/2604.27197).
+  About 34-59 kg per kW of delivered compute; the model uses 40 t/MW. Read
+  through its abstract and secondary coverage, not the full derivation.
+- [Energy model of lunar oxygen production](https://publikationen.bibliothek.kit.edu/1000180152/157902327):
+  24.3 +/- 5.8 kWh per kg of liquid oxygen at 10 wt% ilmenite. The Sanders
+  train above implies about 18 kWh/kg. The model's 50 kWh/kg of finished goods
+  is an authored allowance above these; no source for finished lunar solar
+  cells or satellites was found.
+- Metzger et al., *Affordable, Rapid Bootstrapping of the Space Industry and
+  Solar System Civilization*, 2013,
+  [arXiv:1612.03238](https://arxiv.org/abs/1612.03238). Modeled growth of about
+  threefold per year, used only to compare the reference doubling time.
+- NASA surface laser power-beaming poster,
+  [NTRS 20240004581](https://ntrs.nasa.gov/api/citations/20240004581/downloads/Surface%20Laser%20LSIC%20poster-with%20affiliations.pdf):
+  1.07 micrometer fiber laser at 40% electrical-to-optical efficiency. Capture
+  (90%) and receiver (50%) efficiency are authored.
+- Transport factors reuse this repository's `reusable lander + lunar LOX at
+  LEO` lifecycle row and its 2.49 t/t chemical lunar-interface factor.
+
 ## Planning proxies—not validated designs
 
 The following remain exposed assumptions or sensitivities rather than sourced
