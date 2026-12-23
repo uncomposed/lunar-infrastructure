@@ -1,12 +1,12 @@
 orbit_id,site_id,lower_delta_v_cap_m_s,sequence_id,event_count_per_cycle,operations_days,valid_service_horizon_days,complete_cycles,incomplete_cycle_events,scheduled_events,maximum_interevent_gap_days,uses_conditional_upper_evidence,promotion_pass
 dare_constructed_farside,farside_180,100.0,unilateral_40t_import_two_lower_pickups,3,30.0,30.0,0,1,1,0.0,True,False
 dare_constructed_farside,farside_180,100.0,matched_40t_10t_lower_terminal,10,30.0,30.0,0,1,1,0.0,True,False
-dare_constructed_farside,farside_180,250.0,unilateral_40t_import_two_lower_pickups,3,30.0,30.0,2,2,8,0.08114549536161374,True,False
-dare_constructed_farside,farside_180,250.0,matched_40t_10t_lower_terminal,10,30.0,30.0,0,8,8,0.08114549536161374,True,False
-dare_constructed_farside,farside_180,500.0,unilateral_40t_import_two_lower_pickups,3,30.0,30.0,54,1,163,5.030750073703438,True,False
-dare_constructed_farside,farside_180,500.0,matched_40t_10t_lower_terminal,10,30.0,30.0,16,3,163,5.030750073703438,True,False
-dare_constructed_farside,farside_180,750.0,unilateral_40t_import_two_lower_pickups,3,30.0,30.0,91,2,275,0.08115215092942149,True,False
-dare_constructed_farside,farside_180,750.0,matched_40t_10t_lower_terminal,10,30.0,30.0,27,5,275,0.08115215092942149,True,False
+dare_constructed_farside,farside_180,250.0,unilateral_40t_import_two_lower_pickups,3,30.0,30.0,2,2,8,0.08114549536157314,True,False
+dare_constructed_farside,farside_180,250.0,matched_40t_10t_lower_terminal,10,30.0,30.0,0,8,8,0.08114549536157314,True,False
+dare_constructed_farside,farside_180,500.0,unilateral_40t_import_two_lower_pickups,3,30.0,30.0,54,1,163,5.030750073400504,True,False
+dare_constructed_farside,farside_180,500.0,matched_40t_10t_lower_terminal,10,30.0,30.0,16,3,163,5.030750073400504,True,False
+dare_constructed_farside,farside_180,750.0,unilateral_40t_import_two_lower_pickups,3,30.0,30.0,91,2,275,0.08115215091462165,True,False
+dare_constructed_farside,farside_180,750.0,matched_40t_10t_lower_terminal,10,30.0,30.0,27,5,275,0.08115215091462165,True,False
 dare_constructed_farside,farside_160_offset,100.0,unilateral_40t_import_two_lower_pickups,3,30.0,30.0,0,1,1,0.0,True,False
 dare_constructed_farside,farside_160_offset,100.0,matched_40t_10t_lower_terminal,10,30.0,30.0,0,1,1,0.0,True,False
 dare_constructed_farside,farside_160_offset,250.0,unilateral_40t_import_two_lower_pickups,3,30.0,30.0,0,1,1,0.0,True,False
@@ -21,5 +21,5 @@ same_geometry_nearside_control,nearside_0_control,250.0,unilateral_40t_import_tw
 same_geometry_nearside_control,nearside_0_control,250.0,matched_40t_10t_lower_terminal,10,30.0,10.437020328631338,0,1,1,0.0,True,False
 same_geometry_nearside_control,nearside_0_control,500.0,unilateral_40t_import_two_lower_pickups,3,30.0,10.437020328631338,0,1,1,0.0,True,False
 same_geometry_nearside_control,nearside_0_control,500.0,matched_40t_10t_lower_terminal,10,30.0,10.437020328631338,0,1,1,0.0,True,False
-same_geometry_nearside_control,nearside_0_control,750.0,unilateral_40t_import_two_lower_pickups,3,30.0,10.437020328631338,0,2,2,0.08074774351082965,True,False
-same_geometry_nearside_control,nearside_0_control,750.0,matched_40t_10t_lower_terminal,10,30.0,10.437020328631338,0,2,2,0.08074774351082965,True,False
+same_geometry_nearside_control,nearside_0_control,750.0,unilateral_40t_import_two_lower_pickups,3,30.0,10.437020328631338,0,2,2,0.08074774351086471,True,False
+same_geometry_nearside_control,nearside_0_control,750.0,matched_40t_10t_lower_terminal,10,30.0,10.437020328631338,0,2,2,0.08074774351086471,True,False

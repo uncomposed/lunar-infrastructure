@@ -30,9 +30,9 @@ This is a global reference-sphere/terrain-envelope gate. It does not include a l
 
 | Orbit / site | Events | within 25/50/100/250 km | Lower bidirectional delta-v min/P50/P95 | Qualified at 100/250/500/750 m/s | Upper vinf P50/P95 | Earth-line angle P50/P95 |
 |---|---:|---:|---:|---:|---:|---:|
-| dare_constructed_farside / farside_180 | 370 | 66 / 254 / 282 / 370 | 145.49309586591883 / 510.9249929677012 / 972.5919941795116 m/s | 0 / 8 / 163 / 275 | 0.7983340217761972 / 0.8003693224672206 km/s | 36.9347451711686 / 40.84214745301739 deg |
-| dare_constructed_farside / farside_160_offset | 370 | 0 / 0 / 0 / 0 | unavailable / unavailable / unavailable m/s | 0 / 0 / 0 / 0 | 0.7983340217761972 / 0.8003693224672206 km/s | 36.9347451711686 / 40.84214745301739 deg |
-| same_geometry_nearside_control / nearside_0_control | 129 | 1 / 1 / 2 / 5 | 145.49310963045556 / 848.5195233887925 / 1149.4306296077252 m/s | 0 / 1 / 1 / 2 | 0.8277202867713235 / 0.8453545442223974 km/s | 142.60057504413325 / 173.35617098124183 deg |
+| dare_constructed_farside / farside_180 | 370 | 66 / 254 / 282 / 370 | 145.49309586592085 / 510.92501841076756 / 972.591869293957 m/s | 0 / 8 / 163 / 275 | 0.7983340221511926 / 0.800369324061359 km/s | 36.93474288018633 / 40.84214678708984 deg |
+| dare_constructed_farside / farside_160_offset | 370 | 0 / 0 / 0 / 0 | unavailable / unavailable / unavailable m/s | 0 / 0 / 0 / 0 | 0.7983340221511926 / 0.800369324061359 km/s | 36.93474288018633 / 40.84214678708984 deg |
+| same_geometry_nearside_control / nearside_0_control | 129 | 1 / 1 / 2 / 5 | 145.49310963022634 / 848.5195233827149 / 1149.430629606476 m/s | 0 / 1 / 1 / 2 | 0.8277202874427837 / 0.8453545446807721 km/s | 142.60057552298105 / 173.35617098118752 deg |
 
 The Earth-line angle is diagnostic only. A large angle is not an automatic rejection and a small angle is not a transfer solution; the arrival B-plane, finite corrections, navigation covariance, and clean-miss corridor remain open.
 

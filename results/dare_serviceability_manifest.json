@@ -49,15 +49,15 @@
     "upper_port": "lunar two-body incoming-asymptote diagnostic only"
   },
   "files": {
-    "results/dare_serviceability_attitude_control.csv": "d8f113313db2bc6c81d323992622a19a9aa6b70480936a5a471487241efab373",
-    "results/dare_serviceability_local_dispersion.csv": "6ca3595512766c714c1e94b212d38529eea319a1af34aeb5a0f87d23c149218f",
-    "results/dare_serviceability_lower_transfers.csv": "9eefafc08bb7cf5c109eb9f1f809026c79b74749a1e2d090be61ae3b003a4f9a",
-    "results/dare_serviceability_opportunities.csv": "df1a7854d88db8b260f6d0352c35d3d1b4b381689d73677c0f09fa249ce646d7",
-    "results/dare_serviceability_orbits.csv": "4c059f48892fefff7fdcc51386b345f91c77e12e3efcaf97e030a7153451876a",
-    "results/dare_serviceability_report.md": "ddaf660947ab7091da57579264c6b878f893fe50bc5abc6187a6e8a9616cccf3",
-    "results/dare_serviceability_scheduled_events.csv": "3f96e6c838fab2af4286566a464da4fb3d5bd275d58c1f1b49ed32455e00ad2d",
-    "results/dare_serviceability_schedules.csv": "3af71d48197ca04b84fc5eaeb55c051abcff8f3d684cb4ebefc8f717a9ccf812",
-    "results/dare_serviceability_upper_approaches.csv": "a861b821d4fe51e071011a293dfca642888a9c64e55276a0b24b67c3968f4a3e"
+    "results/dare_serviceability_attitude_control.csv": "20b318d5dac4b5fb04a7fb3f69bbe374974b3a9ac86b4ad97e6bf724fc31b8f5",
+    "results/dare_serviceability_local_dispersion.csv": "7fa2ee03075d48996b55beff91cc9201e2ddd1a55b0cefe65a7254cd72a67b77",
+    "results/dare_serviceability_lower_transfers.csv": "d92d68fbe75d8034efd9371e43ee9e3c41ded5f97456fd8ac8781b4a3dc6c601",
+    "results/dare_serviceability_opportunities.csv": "1688da7abd1e7558ce889a7287c0eb24f98adff1a29758d35bf5e9f78f94bcc5",
+    "results/dare_serviceability_orbits.csv": "5cb8dfce58d5f5bf7204f34b854bbd0a248f5e26973f313a9e7689c9d3a48f12",
+    "results/dare_serviceability_report.md": "3bad1b822eec0013f5033cf70c34f312b23491701319aa537abe7dd9f67bdb99",
+    "results/dare_serviceability_scheduled_events.csv": "0216f569964343aedf60ca4a3e7926d6b9fa3f0235f21cf58093bddc4d1f287c",
+    "results/dare_serviceability_schedules.csv": "0d4cabd3bd5d7f77a57d24e4a15e5633f70842457a939fe068dec0e34800d4ba",
+    "results/dare_serviceability_upper_approaches.csv": "1272cfb596fee9e97b10b08e6fbeb7d41b8bf02a0348ff2aed4ffff0b4c4571b"
   },
   "model": "reusable lunar orbit/site/tether serviceability screen",
   "orbit_cases": [
@@ -94,11 +94,11 @@
       "data/kernels/naif0012.tls": "678e32bdb5a744117a467cd9601cd6b373f0e9bc9bbde1371d5eee39600a039b",
       "data/kernels/pck00011.tpc": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1"
     },
-    "git_commit": "15a96a674dd21b60cdcc1db62d751926c95ad859",
+    "git_commit": "ed639cbedddc4011d075158a006e64c0ba14c48b",
     "git_worktree_dirty": true,
-    "platform": "macOS-26.5.1-arm64-arm-64bit",
-    "python": "3.12.7",
-    "source_tree_sha256": "cb5d1ad5380ae932ba18248f7bae4fe120bc43e18155c51fec2a96ae0a1f8a28",
+    "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "source_tree_sha256": "d9773cf0c2f053423190119394acaf271ecc9a56a7ec0750d7296f09983e3ef0",
     "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
   }
 }
