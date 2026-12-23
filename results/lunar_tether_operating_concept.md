@@ -1,5 +1,10 @@
 # Lunar cargo-tether operating concept and safety hierarchy
 
+> **Branch status:** Superseded as the governing baseline. The launch site has
+> moved to the near side to serve an Earth-Moon L1 hub, and the tether is now
+> optional; see [`l1_industry.md`](l1_industry.md). This document still governs
+> the far-side tether comparison branch.
+
 ## Governing architecture
 
 This document is the architecture-level source of truth for the current lunar

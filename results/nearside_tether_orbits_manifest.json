@@ -1,0 +1,18 @@
+{
+  "artifacts": {
+    "results/nearside_tether_orbits.csv": "90e84682894818cc884e01a1ae7ed1c5054416845ba712cae408670a3ff2310e"
+  },
+  "evidence_boundary": "Uncontrolled GRGM1200B/DE440 hubs, rigid tether, two-impulse hops. No flexible tether, capture, plane control, momentum or import trajectory.",
+  "model": "near-side equatorial tether hub screen",
+  "reproducibility": {
+    "command": "scripts/run_nearside_tether_orbits.py",
+    "external_data_sha256": {},
+    "git_commit": "236aa0aab8e9d1dd80f6565b8bf8bdbf48d9df48",
+    "git_worktree_dirty": true,
+    "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "source_tree_sha256": "e36230306494ee9d148c610ece12ce8a6934a97cc934f1054ca3edea338acd97",
+    "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
+  },
+  "terrain_clearance_km": 15.78
+}

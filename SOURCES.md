@@ -254,6 +254,32 @@ there is an authored planning value.
 - Transport factors reuse this repository's `reusable lander + lunar LOX at
   LEO` lifecycle row and its 2.49 t/t chemical lunar-interface factor.
 
+## Near-side industry by building type
+
+Anchors for `lunar_trade/l1_industry.py`. The chip fab's plant mass, energy and
+imported share are authored; no source was found for them.
+
+- Metzger et al., *Affordable, Rapid Bootstrapping of the Space Industry and
+  Solar System Civilization*, [arXiv:1612.03238](https://arxiv.org/abs/1612.03238),
+  Table 2 (full text read): masses, electronics, power and rates for
+  excavators, chemical plants, metals refinery, solar-cell manufacturer,
+  printers and robonauts, plus 2,000 kg of power distribution per 7.7 t set.
+  The paper uses a "crudeness factor" of 2.5 for Generations 2.0 and 2.5, 40%
+  operation at equatorial sites, and calls its 0.5 kg/h printing rate high.
+- IEA PVPS Task 12, *Life Cycle Inventories and Life Cycle Assessments of
+  Photovoltaic Systems*, 2020,
+  [report](https://iea-pvps.org/wp-content/uploads/2020/12/IEA-PVPS-LCI-report-2020.pdf):
+  11 kWh/kg metallurgical silicon (1.13 kg used per kg), 49 kWh/kg solar-grade
+  silicon (China row), 32 kWh/kg Czochralski ingot, 0.595 kg silicon per m2,
+  4.92 kWh/m2 wafering and 17.7 kWh/m2 cells. That is about 78 kWh/m2. At an
+  authored 20% efficiency and 10 t/MW a panel is 2.7 kg/m2, so about
+  29 kWh/kg.
+- Refining uses 25 kWh/kg, rounded from the lunar-oxygen energy model above
+  (24.3 kWh/kg of oxygen) and applied to metal and silicon as an allowance. It
+  replaces the lower figure implied by Metzger's table (about 5 kWh/kg).
+- The equatorial Oceanus Procellarum launcher study is Ehresmann et al. (2017),
+  cited in the near-side literature review.
+
 ## Planning proxies—not validated designs
 
 The following remain exposed assumptions or sensitivities rather than sourced

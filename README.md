@@ -109,8 +109,13 @@ The model keeps five operations distinct:
    tether to restore the momentum used to throw an Earth-orbit shuttle or
    cargo stack.
 
-The current lunar baseline branch uses one far-side approximately 11 km mass
-driver, a DARE-like far-side-periselene orbit anchor, a nominal 45 km surface
+The governing site is now the **near side**: one equatorial mass driver near 49
+degrees west, launching to an Earth-Moon L1 compute and power hub. A lunar
+tether is optional there, not part of the baseline. See
+[near-side lunar industry by building type](results/l1_industry.md).
+
+The earlier far-side tether branch is kept as comparison evidence. It uses one
+far-side approximately 11 km mass driver, a DARE-like far-side-periselene orbit anchor, a nominal 45 km surface
 arm, a shorter approximately 21 km cislunar-transfer arm balanced with lunar
 dumb mass, limited partial safety retraction, and no crew on the tether. The 45/21 km
 geometry is a two-body branch, not a structural selection. Earlier near-side
@@ -255,6 +260,9 @@ models on every push and pull request.
 - [Integrated solved-access/EMLEO frontier](results/emleo_tether_access_frontier.md):
   solved same-site terminal P95, solved cadence, capture mass, arm length,
   tip-load sensitivity, and lifecycle EMLEO on one conditional frontier.
+- [Near-side lunar industry by building type](results/l1_industry.md): flat-track
+  launch sites for L1, a six-building growth plan, an Earth-import cutoff test,
+  and what a near-side tether could add.
 - [L1 compute and power loop](results/l1_loop.md): stock-and-flow screen of
   lunar-made satellites at Earth-Moon L1, import limits, night-power options
   including idling, and an Earth-built rival at equal EMLEO.

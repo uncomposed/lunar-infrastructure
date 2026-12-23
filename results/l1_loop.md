@@ -118,10 +118,10 @@ Driver power is checked here but is not deducted from industry output; it is sma
 
 ## Open gates
 
-- **Site conflict.** L1 sees only the near side. The repository's baseline driver is on the far side, which would need an L2 station or a near-side site.
-- The launch speed is an energy floor. No fixed-rail trajectory to L1, insertion solution, or navigation dispersion has been solved; 150 m/s is a guess.
+- **Site.** L1 sees only the near side, so the launch site has moved there; see [l1_industry.md](l1_industry.md).
+- The launch speed is an energy floor. The 150 m/s arrival allowance is low: solved planar shots arrive at 240-360 m/s. See [l1_industry.md](l1_industry.md).
 - No factory exists. Output per tonne, energy per kilogram and import fractions are the core of the result and are all unproven.
-- Industry is one average tonne. Chips, solar cells, smelting and robots are not separated.
+- Industry is one average tonne. [l1_industry.md](l1_industry.md) splits it into building types.
 - Compute is mass per MW only: no radiation, communications, demand, or chip-generation value.
 - The rival spends the same EMLEO. The screen says nothing about cost, and a cheap uncapped Earth launch market could still win.
 - Fleet capital scales linearly from a 500 t/y lifecycle row to 5,000 t/y.

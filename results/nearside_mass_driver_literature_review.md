@@ -1,9 +1,10 @@
 # Near-side lunar mass-driver literature review and starting set
 
-> **Branch status:** The near-side requirement in this report has been
-> superseded for the current baseline by one far-side site near the DARE
-> periselene region. This review remains a comparison-site evidence set; see
-> [`lunar_tether_operating_concept.md`](lunar_tether_operating_concept.md).
+> **Branch status:** The baseline is near side again, launching to an
+> Earth-Moon L1 hub rather than a low-orbit catcher; see
+> [`l1_industry.md`](l1_industry.md). Its flat-track screen lands in the
+> `OP` region below (equatorial Oceanus Procellarum), not at J1-J3, which were
+> chosen for packets staying in low lunar orbit.
 
 ## Decision in scope
 

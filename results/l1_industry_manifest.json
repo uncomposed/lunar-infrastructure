@@ -1,0 +1,61 @@
+{
+  "artifacts": {
+    "results/l1_industry.md": "5e1af23cf84bbf46a2e6c9789730124c927695104ea806e75464583f1121b005",
+    "results/l1_industry_cases.csv": "9331b9100e6ebcef8b4b6ddc906f4aff6e905f60f08958be6428c10df9453f60",
+    "results/l1_industry_history.csv": "d51e5e30c51f6c7dfd8c79de625291073d8267c946cfd286cdbedfafa162ecf0",
+    "results/l1_launch_transfers.csv": "126fbd2772325a0cb922cc8b5c4db42726b1afeee87e639a6fe7cc0e49adca08"
+  },
+  "assumptions": {
+    "beam_available": true,
+    "beam_efficiency": 0.18,
+    "beam_panel_t_per_mw": 10.0,
+    "beam_t_per_mw": 20.0,
+    "beam_vitamin_share": 0.1,
+    "building_life_years": 15.0,
+    "compute_life_years": 7.0,
+    "compute_panel_t_per_mw": 10.0,
+    "compute_t_per_mw": 40.0,
+    "compute_vitamin_share": 0.05,
+    "driver_mass_t": 5000.0,
+    "driver_vitamin_share": 0.1,
+    "earth_imports_t_per_year": 5000.0,
+    "emleo_per_import_t": 2.49,
+    "fab_available_year": "inf",
+    "fab_kwh_per_kg": 2000.0,
+    "fab_output_t_per_t_year": 0.1,
+    "fab_refined_per_t": 10.0,
+    "fab_vitamin_share": 0.3,
+    "l1_insertion_and_correction_dv_m_s": 330.0,
+    "panel_kwh_per_kg": 29.0,
+    "panel_vitamin_share": 0.02,
+    "parts_kwh_per_kg": 10.0,
+    "refined_kwh_per_kg": 25.0,
+    "robot_slowdown": 1.0,
+    "seed_t": 5000.0,
+    "slowdown": 2.5,
+    "sunlit_fraction": 0.5,
+    "surface_solar_t_per_mw": 10.0,
+    "transport_capital_emleo_t": 14690.0,
+    "vitamin_multiplier": 1.0
+  },
+  "fab_year": 10.0,
+  "goods": [
+    "regolith",
+    "refined",
+    "parts",
+    "panels",
+    "vitamins"
+  ],
+  "import_cut_year": 20.0,
+  "model": "near-side building-type growth plan and flat-track L1 launch screen",
+  "reproducibility": {
+    "command": "scripts/run_l1_industry.py",
+    "external_data_sha256": {},
+    "git_commit": "236aa0aab8e9d1dd80f6565b8bf8bdbf48d9df48",
+    "git_worktree_dirty": true,
+    "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "source_tree_sha256": "0e783f0186ea9d9a4c8bf9321c331169528606b2edf51b25fd3b39ec48624028",
+    "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
+  }
+}
