@@ -178,3 +178,46 @@ def trim_dv_m_s(transfer: L1Transfer, *, correction_hours: tuple[float, ...],
         error = error @ maps[index].T
     return {"trim_p95_m_s": float(np.percentile(total, 95)),
             "miss_p95_km": float(np.percentile(np.linalg.norm(error[:, :2], axis=1), 95) * LENGTH_KM)}
+
+
+def stray_fates(transfer: L1Transfer, *, samples: int = 200, days: float = 365.0,
+                speed_sigma_m_s: float = 0.1, angle_sigma_mrad: float = 0.1, seed: int = 2) -> dict[str, float]:
+    """Where packets go if they die at launch: no steering, no arrival burn, no tug.
+
+    Shares over ``days``. Planar and without the Sun, so a guide to which
+    hazards exist rather than their true frequency.
+    """
+    rng = np.random.default_rng(seed)
+    geostationary = 42_164.0 / LENGTH_KM
+
+    def near_earth(_t, s):
+        return math.hypot(s[0] + MU, s[1]) - geostationary
+
+    def yard(_t, s):
+        return math.hypot(s[0] - L1_X, s[1]) - 1_000.0 / LENGTH_KM
+
+    def gone(_t, s):
+        return math.hypot(s[0], s[1]) - 3.0
+
+    near_earth.direction = yard.direction = -1
+    gone.terminal, gone.direction = True, 1
+    tally = dict.fromkeys(("hits_moon", "crosses_geostationary_distance", "leaves_earth_moon_space",
+                           "still_loose", "passes_within_1000_km_of_l1"), 0)
+    for speed_error, angle_error in rng.standard_normal((samples, 2)):
+        s = surface_state(transfer.site_longitude_deg,
+                          transfer.launch_speed_km_s + speed_error * speed_sigma_m_s / 1e3,
+                          transfer.direction)
+        # A level track cannot launch below the horizon, so pitch errors count upward.
+        pitch = abs(angle_error) * angle_sigma_mrad / 1e3
+        up = np.array([s[0] - MOON_X, s[1]]) / RADIUS
+        speed = np.linalg.norm(s[2:])
+        s[2:] = s[2:] * math.cos(pitch) + up * speed * math.sin(pitch)
+        run = solve_ivp(_motion, (0.0, days / TIME_DAYS), s, rtol=1e-8, atol=1e-10,
+                        events=(_impact, near_earth, yard, gone))
+        struck, close, passed, left = (len(t) > 0 for t in run.t_events)
+        tally["hits_moon"] += struck
+        tally["crosses_geostationary_distance"] += close
+        tally["passes_within_1000_km_of_l1"] += passed
+        tally["leaves_earth_moon_space"] += left
+        tally["still_loose"] += not (struck or left)
+    return {k: v / samples for k, v in tally.items()}

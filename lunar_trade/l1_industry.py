@@ -1,7 +1,9 @@
 """Building-type growth plan for the near-side lunar compute loop.
 
-Replaces the average "tonne of industry" in ``l1_loop`` with separate
-buildings, each with its own inputs, power and imported parts. A linear program
+Dirty work stays on the Moon; satellites are put together at an L1 yard. Goods
+exist at one place or the other: the driver lifts lunar goods to L1, and Earth
+ships to either. Chips are split into machine chips (electronics and precision
+parts inside machinery) and compute chips. A linear program
 chooses what to build, run and import in each half-year to deliver the most
 compute-years at L1 over the whole horizon. It has perfect foresight, so results are upper
 bounds for the inputs given. Tonnes, MW and years throughout.
@@ -9,7 +11,7 @@ bounds for the inputs given. Tonnes, MW and years throughout.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from functools import lru_cache
 import math
 
@@ -20,8 +22,13 @@ from scipy.sparse import coo_matrix
 from . import config
 
 HOURS_PER_YEAR = 8_760.0
-GOODS = ("regolith", "refined", "parts", "panels", "vitamins")
-BUILDINGS = ("mine", "refinery", "parts_shop", "solar_works", "robot_yard", "chip_fab")
+GOODS = ("regolith", "refined", "parts", "panels", "machine_chips", "compute_chips")
+TRADED = GOODS[1:]
+BUILDINGS = ("mine", "refinery", "parts_shop", "solar_works", "robot_yard", "machine_fab",
+             "compute_fab")
+FABS = ("machine_fab", "compute_fab")
+SATELLITES = ("beam_sats", "compute")      # assembled at L1
+LIFTED = ("l1_yard", "tugs")               # assembled on the Moon, used at L1
 
 # Metzger et al. (2013) Table 2, Generation 1.0, per set:
 # quantity, kg without electronics, kg electronics, kW each, set output kg/h.
@@ -44,64 +51,110 @@ class Building:
     name: str
     output_t_per_t_year: float   # product per tonne of building, running all year
     kwh_per_kg: float            # electricity per kg of product
-    vitamin_share: float         # electronics and precision parts, share of mass
+    chip_share: float            # machine chips, share of building mass
 
 
 @dataclass(frozen=True)
 class IndustryAssumptions:
-    earth_imports_t_per_year: float = 5_000.0
+    # The yearly Earth budget is EMLEO, so ships to the Moon and to L1 compete.
+    earth_emleo_t_per_year: float = 9_480.0     # enough to land 5,000 t a year
     seed_t: float = 5_000.0
-    emleo_per_import_t: float = 2.49      # chemical delivery to the lunar interface
+    emleo_per_surface_t: float = 1.896    # reusable lander, lunar oxygen at LEO
+    emleo_per_l1_t: float = 1.50          # same lifecycle row, stopping before the lander
     transport_capital_emleo_t: float = 14_690.0
     slowdown: float = 2.5                 # Metzger's crudeness factor for early lunar-made plant
     robot_slowdown: float = 1.0           # further slowdown of assembly alone
-    vitamin_multiplier: float = 1.0       # scales every building's imported share
+    chip_multiplier: float = 1.0          # scales every building's machine-chip share
     refined_kwh_per_kg: float = 25.0
     parts_kwh_per_kg: float = 10.0
     panel_kwh_per_kg: float = 29.0
     building_life_years: float = 15.0
     sunlit_fraction: float = 0.50
     surface_solar_t_per_mw: float = 10.0
-    panel_vitamin_share: float = 0.02
-    # Chip fab: authored, no anchor for plant mass
-    fab_available_year: float = math.inf
-    fab_output_t_per_t_year: float = 0.10
-    fab_kwh_per_kg: float = 2_000.0
-    fab_vitamin_share: float = 0.30
+    panel_chip_share: float = 0.02
+    # Fabs: authored, no anchor for plant mass
+    machine_fab_year: float = math.inf
+    machine_fab_output_t_per_t_year: float = 0.10
+    machine_fab_kwh_per_kg: float = 500.0
+    compute_fab_year: float = math.inf
+    compute_fab_output_t_per_t_year: float = 0.03
+    compute_fab_kwh_per_kg: float = 5_000.0
+    fab_chip_share: float = 0.30
     fab_refined_per_t: float = 10.0
     # L1 satellites
     compute_t_per_mw: float = 40.0
-    compute_vitamin_share: float = 0.05
+    compute_chip_share: float = 0.05
     compute_panel_t_per_mw: float = 10.0
     compute_life_years: float = 7.0
-    beam_available: bool = True
     beam_t_per_mw: float = 20.0
     beam_panel_t_per_mw: float = 10.0
-    beam_vitamin_share: float = 0.10
-    beam_efficiency: float = 0.18
-    # Mass driver
+    beam_chip_share: float = 0.10
+    laser_efficiency: float = 0.40
+    beam_delivery_efficiency: float = 0.45    # capture 0.90 x receiver 0.50
+    laser_cap_mw: float = 1_000.0             # treaty limit on light leaving L1
+    # L1 yard: a robot yard plus shielding, tracking radar and debris laser
+    yard_protection_multiple: float = 2.0
+    # Mass driver, arrival and lost packets
     driver_mass_t: float = 5_000.0
-    driver_vitamin_share: float = 0.10
-    l1_insertion_and_correction_dv_m_s: float = 330.0
+    driver_chip_share: float = 0.10
+    arrival_speed_m_s: float = 283.0
+    trim_dv_m_s: float = 20.0
+    packet_burn_margin_m_s: float = 27.0
+    miss_rate: float = 1e-3
+    chase_multiple: float = 10.0              # tug effort per missed packet, in normal catches
+    # Solar-electric tugs burning lunar oxygen
+    tugs_catch_packets: bool = True
+    tug_exhaust_km_s: float = 15.0
+    tug_efficiency: float = 0.50
+    tug_t_per_mw: float = 20.0
+    tug_mass_per_packet_mass: float = 1.0
+    tug_chip_share: float = 0.10
 
     def __post_init__(self) -> None:
+        may_be_zero = {"tugs_catch_packets", "transport_capital_emleo_t", "arrival_speed_m_s",
+                       "trim_dv_m_s", "packet_burn_margin_m_s", "miss_rate", "laser_cap_mw"}
         for name, value in self.__dict__.items():
-            if name in ("beam_available", "transport_capital_emleo_t",
-                        "l1_insertion_and_correction_dv_m_s"):
-                continue
-            if not value > 0.0:
-                raise ValueError(f"{name} must be positive")
-        if self.sunlit_fraction >= 1.0:
-            raise ValueError("sunlit_fraction must be below 1")
-        if max(b.vitamin_share for b in buildings(self).values()) >= 1.0:
-            raise ValueError("a building cannot be more than all vitamins")
-        if payload_fraction(self) <= 0.0:
+            if not (value >= 0.0 if name in may_be_zero else value > 0.0):
+                raise ValueError(f"{name} is out of range")
+        if self.sunlit_fraction >= 1.0 or self.miss_rate >= 1.0:
+            raise ValueError("sunlit_fraction and miss_rate must be below 1")
+        if max(b.chip_share for b in buildings(self).values()) >= 1.0:
+            raise ValueError("a building cannot be more than all chips")
+        if payload_fraction(self, caught=False) <= 0.0:
             raise ValueError("packet has no payload left")
 
+    @property
+    def beam_efficiency(self) -> float:
+        return self.laser_efficiency * self.beam_delivery_efficiency
 
-def payload_fraction(a: IndustryAssumptions) -> float:
+
+def payload_fraction(a: IndustryAssumptions, *, caught: bool) -> float:
+    """Delivered share of launched mass, stopping by its own burn or by tug."""
+    dv = a.trim_dv_m_s + (0.0 if caught else a.arrival_speed_m_s + a.packet_burn_margin_m_s)
     exhaust = config.PACKET_ISP_S * config.STANDARD_GRAVITY_M_S2
-    return math.exp(-a.l1_insertion_and_correction_dv_m_s / exhaust) - config.PACKET_FIXED_HARDWARE_FRACTION
+    return math.exp(-dv / exhaust) - config.PACKET_FIXED_HARDWARE_FRACTION
+
+
+@dataclass(frozen=True)
+class TugService:
+    catches_t_per_t_year: float   # packet tonnes stopped by a tonne of tug in a year
+    propellant_t_per_t: float     # oxygen per packet tonne
+    cycle_days: float
+    reach_km: float               # distance covered while matching speed
+
+
+def tug_service(a: IndustryAssumptions) -> TugService:
+    """A tug speeds up to the packet, holds it, then stops both at L1.
+
+    Constant thrust, no gravity, no waiting between packets.
+    """
+    ratio, dv, exhaust = a.tug_mass_per_packet_mass, a.arrival_speed_m_s, a.tug_exhaust_km_s * 1e3
+    thrust_per_tug_kg = 2.0 * a.tug_efficiency * 1e6 / (a.tug_t_per_mw * 1e3) / exhaust
+    out = dv / thrust_per_tug_kg
+    back = dv * (1.0 + 1.0 / ratio) / thrust_per_tug_kg
+    return TugService(
+        365.25 * 86_400.0 / (out + back) / ratio if dv else math.inf,
+        (1.0 + 2.0 * ratio) * dv / exhaust, (out + back) / 86_400.0, 0.5 * dv * out / 1e3)
 
 
 def buildings(a: IndustryAssumptions) -> dict[str, Building]:
@@ -119,10 +172,12 @@ def buildings(a: IndustryAssumptions) -> dict[str, Building]:
             name,
             rate * HOURS_PER_YEAR / mass / slow,
             energy.get(name, sum(q * p for q, _, _, p in rows) / rate),
-            sum(q * e for q, _, e, _ in rows) / mass * a.vitamin_multiplier,
+            sum(q * e for q, _, e, _ in rows) / mass * a.chip_multiplier,
         )
-    out["chip_fab"] = Building("chip_fab", a.fab_output_t_per_t_year, a.fab_kwh_per_kg,
-                               a.fab_vitamin_share)
+    out["machine_fab"] = Building("machine_fab", a.machine_fab_output_t_per_t_year,
+                                  a.machine_fab_kwh_per_kg, a.fab_chip_share)
+    out["compute_fab"] = Building("compute_fab", a.compute_fab_output_t_per_t_year,
+                                  a.compute_fab_kwh_per_kg, a.fab_chip_share)
     return out
 
 
@@ -136,26 +191,29 @@ def recipes(a: IndustryAssumptions) -> dict[str, tuple[str | None, dict[str, flo
         "parts_shop": ("parts", {"refined": 1.0}),
         "solar_works": ("panels", {"refined": 1.0}),
         "robot_yard": (None, {}),
-        "chip_fab": ("vitamins", {"refined": a.fab_refined_per_t}),
+        "machine_fab": ("machine_chips", {"refined": a.fab_refined_per_t}),
+        "compute_fab": ("compute_chips", {"refined": a.fab_refined_per_t}),
     }
 
 
 def build_items(a: IndustryAssumptions) -> dict[str, tuple[float, dict[str, float], float]]:
     """Per unit built: assembled tonnes, bill of materials, service life."""
-    def bill(mass: float, vitamins: float, panels: float = 0.0):
-        return {"vitamins": mass * vitamins, "panels": panels,
-                "parts": mass * (1.0 - vitamins) - panels}
-    items = {n: (1.0, bill(1.0, b.vitamin_share), a.building_life_years)
-             for n, b in buildings(a).items()}
+    def bill(mass: float, chips: float, panels: float = 0.0, kind: str = "machine_chips"):
+        return {kind: mass * chips, "panels": panels, "parts": mass * (1.0 - chips) - panels}
+    catalog = buildings(a)
+    items = {n: (1.0, bill(1.0, b.chip_share), a.building_life_years) for n, b in catalog.items()}
     solar = a.surface_solar_t_per_mw
     items["solar_field"] = (
-        solar, bill(solar, a.panel_vitamin_share, solar * (1.0 - a.panel_vitamin_share)),
+        solar, bill(solar, a.panel_chip_share, solar * (1.0 - a.panel_chip_share)),
         a.building_life_years)
-    items["beam_sats"] = (a.beam_t_per_mw, bill(a.beam_t_per_mw, a.beam_vitamin_share,
+    items["driver"] = (1.0, bill(1.0, a.driver_chip_share), math.inf)
+    items["l1_yard"] = (1.0, bill(1.0, catalog["robot_yard"].chip_share), a.building_life_years)
+    items["tugs"] = (1.0, bill(1.0, a.tug_chip_share), a.building_life_years)
+    items["beam_sats"] = (a.beam_t_per_mw, bill(a.beam_t_per_mw, a.beam_chip_share,
                                               a.beam_panel_t_per_mw), a.building_life_years)
-    items["compute"] = (a.compute_t_per_mw, bill(a.compute_t_per_mw, a.compute_vitamin_share,
-                                               a.compute_panel_t_per_mw), a.compute_life_years)
-    items["driver"] = (1.0, bill(1.0, a.driver_vitamin_share), math.inf)
+    items["compute"] = (a.compute_t_per_mw, bill(a.compute_t_per_mw, a.compute_chip_share,
+                                               a.compute_panel_t_per_mw, "compute_chips"),
+                        a.compute_life_years)
     return items
 
 
@@ -166,7 +224,10 @@ class IndustryPlan:
     driver_year: float
     stocks: dict[str, tuple[float, ...]]       # at each step boundary
     built: dict[str, tuple[float, ...]]        # per step
-    imports: dict[str, tuple[float, ...]]      # per step, tonnes
+    surface_imports: dict[str, tuple[float, ...]]
+    l1_imports: dict[str, tuple[float, ...]]
+    self_stopped: dict[str, tuple[float, ...]]  # tonnes of goods launched, by arrival method
+    tug_caught: dict[str, tuple[float, ...]]
     day_output: dict[str, tuple[float, ...]]
     night_output: dict[str, tuple[float, ...]]
 
@@ -183,7 +244,8 @@ class IndustryPlan:
 
 def solve_plan(a: IndustryAssumptions, *, driver_year: float, horizon_years: float = 30.0,
                step_years: float = 0.5, start: dict[str, float] | None = None,
-               start_year: float = 0.0, keep_industry: bool = True) -> IndustryPlan:
+               start_year: float = 0.0, keep_industry: bool = True,
+               earth_supply: bool = True) -> IndustryPlan:
     """Most compute-years over the horizon if the driver is ready by ``driver_year``.
 
     ``start`` gives opening stocks; without it the program also chooses which
@@ -191,11 +253,12 @@ def solve_plan(a: IndustryAssumptions, *, driver_year: float, horizon_years: flo
     building type, so the plan cannot win by eating its factories at the end.
     """
     dt, periods = step_years, round(horizon_years / step_years)
-    catalog, recipe, items = buildings(a), recipes(a), build_items(a)
+    catalog, recipe, items, tug = buildings(a), recipes(a), build_items(a), tug_service(a)
     stock_names = tuple(items)
     names = [("stock", n) for n in stock_names] + [("build", n) for n in stock_names]
     names += [("day", n) for n in BUILDINGS] + [("night", n) for n in BUILDINGS]
-    names += [("import", g) for g in GOODS[1:]]
+    names += [(kind, g) for kind in ("land", "ship", "burn", "catch") for g in TRADED]
+    names += [("burn", "lifted"), ("catch", "lifted")]     # finished yard modules and tugs
     width = len(names)
     offset = {name: k for k, name in enumerate(names)}
     count = width * periods + len(stock_names)
@@ -205,6 +268,10 @@ def solve_plan(a: IndustryAssumptions, *, driver_year: float, horizon_years: flo
 
     low, high = np.zeros(count), np.full(count, np.inf)
     ub, eq = [], []   # each row: ({column: coefficient}, right side)
+    arrive = 1.0 - a.miss_rate
+    # Launched mass and lunar material per tonne of goods sent, by arrival method.
+    gross = {"burn": 1.0 / payload_fraction(a, caught=False), "catch": 1.0 / payload_fraction(a, caught=True)}
+    sent = (*TRADED, "lifted")
     for t in range(periods):
         now = start_year + t * dt
         for n, (_, _, life) in items.items():
@@ -226,30 +293,70 @@ def solve_plan(a: IndustryAssumptions, *, driver_year: float, horizon_years: flo
             row[at("stock", supply, t)] = -value * dt
             ub.append((row, 0.0))
         for good in GOODS:
-            row: dict[int, float] = {}
+            surface: dict[int, float] = {}
             for n in BUILDINGS:
                 product, inputs = recipe[n]
                 net = inputs.get(good, 0.0) - (1.0 if product == good else 0.0)
                 if net:
-                    row[at("day", n, t)] = row[at("night", n, t)] = net
+                    surface[at("day", n, t)] = surface[at("night", n, t)] = net
             for n, (_, bill, _) in items.items():
-                if bill.get(good):
-                    row[at("build", n, t)] = bill[good]
-            if good != "regolith":
-                row[at("import", good, t)] = -1.0
-            ub.append((row, 0.0))
-        row = {at("build", n, t): mass for n, (mass, _, _) in items.items()}
+                if n not in SATELLITES and bill.get(good):
+                    surface[at("build", n, t)] = bill[good]
+            if good in TRADED:
+                surface[at("land", good, t)] = -1.0
+                orbit = {at("ship", good, t): -1.0}
+                for way in ("burn", "catch"):
+                    surface[at(way, good, t)] = surface.get(at(way, good, t), 0.0) + 1.0
+                    orbit[at(way, good, t)] = -arrive
+                for n in SATELLITES:
+                    if items[n][1].get(good):
+                        orbit[at("build", n, t)] = items[n][1][good]
+                if good == "refined":
+                    # Packet shells, propellant and tug oxygen are all lunar.
+                    for way in ("burn", "catch"):
+                        for g in sent:
+                            surface[at(way, g, t)] = surface.get(at(way, g, t), 0.0) + gross[way] - 1.0
+                    for g in sent:
+                        orbit[at("catch", g, t)] = orbit.get(at("catch", g, t), 0.0) + (
+                            gross["catch"] * tug.propellant_t_per_t * (arrive + a.miss_rate * a.chase_multiple))
+                        k = at("burn", g, t)
+                        orbit[k] = orbit.get(k, 0.0) + (
+                            gross["burn"] * tug.propellant_t_per_t * a.miss_rate * a.chase_multiple)
+                ub.append((orbit, 0.0))
+            ub.append((surface, 0.0))
+        # Assembly: machinery on the Moon, satellites at L1.
+        row = {at("build", n, t): items[n][0] for n in items if n not in SATELLITES}
         row[at("day", "robot_yard", t)] = row[at("night", "robot_yard", t)] = -1.0
         ub.append((row, 0.0))
-        ub.append(({at("import", g, t): 1.0 for g in GOODS[1:]}, a.earth_imports_t_per_year * dt))
+        yard = catalog["robot_yard"].output_t_per_t_year / a.yard_protection_multiple * dt
+        row = {at("build", n, t): items[n][0] for n in SATELLITES}
+        row[at("stock", "l1_yard", t)] = -yard
+        ub.append((row, 0.0))
+        row = {at("build", n, t): 1.0 for n in LIFTED}
+        row[at("burn", "lifted", t)] = row[at("catch", "lifted", t)] = -arrive
+        ub.append((row, 0.0))
+        # Tugs stop packets that carry no arrival burn, and chase every miss.
+        row = {at("stock", "tugs", t): -tug.catches_t_per_t_year * dt}
+        for g in sent:
+            row[at("catch", g, t)] = gross["catch"] * (arrive + a.miss_rate * a.chase_multiple)
+            row[at("burn", g, t)] = gross["burn"] * a.miss_rate * a.chase_multiple
+            if not a.tugs_catch_packets:
+                high[at("catch", g, t)] = 0.0
+        # The first tugs fly themselves in, so they may work in the step they arrive.
+        row[at("build", "tugs", t)] = -tug.catches_t_per_t_year * dt
+        ub.append((row, 0.0))
+        row = {at("land", g, t): a.emleo_per_surface_t for g in TRADED}
+        row.update({at("ship", g, t): a.emleo_per_l1_t for g in TRADED})
+        ub.append((row, a.earth_emleo_t_per_year * dt if earth_supply else 0.0))
+        high[at("stock", "beam_sats", t + 1)] = a.laser_cap_mw / a.laser_efficiency
         if now < driver_year - 1e-9:
-            high[at("build", "compute", t)] = high[at("build", "beam_sats", t)] = 0.0
-        if not a.beam_available:
-            high[at("build", "beam_sats", t)] = 0.0
-        if now < a.fab_available_year - 1e-9:
-            high[at("build", "chip_fab", t)] = 0.0
+            for g in sent:
+                high[at("burn", g, t)] = high[at("catch", g, t)] = 0.0
+        for n, year in zip(FABS, (a.machine_fab_year, a.compute_fab_year)):
+            if now < year - 1e-9:
+                high[at("build", n, t)] = 0.0
     if start is None:
-        for n in ("beam_sats", "compute", "driver", "chip_fab"):
+        for n in (*SATELLITES, *LIFTED, *FABS, "driver"):
             high[at("stock", n, 0)] = 0.0
         ub.append(({at("stock", n, 0): items[n][0] for n in (*BUILDINGS, "solar_field")}, a.seed_t))
     else:
@@ -273,20 +380,25 @@ def solve_plan(a: IndustryAssumptions, *, driver_year: float, horizon_years: flo
     if answer.status not in (0, 2):
         raise RuntimeError(f"growth plan did not solve: {answer.message}")
     if answer.status == 2:
-        return IndustryPlan(False, dt, driver_year, {}, {}, {}, {}, {})
+        return IndustryPlan(False, dt, driver_year, *({} for _ in range(8)))
     x = np.maximum(answer.x, 0.0)
 
-    def series(kind: str, name: str, n: int = periods) -> tuple[float, ...]:
-        return tuple(float(x[at(kind, name, t)]) for t in range(n))
+    def group(kind: str, members, n: int = periods) -> dict[str, tuple[float, ...]]:
+        return {m: tuple(float(x[at(kind, m, t)]) for t in range(n)) for m in members}
 
     return IndustryPlan(
-        True, dt, driver_year,
-        {n: series("stock", n, periods + 1) for n in stock_names},
-        {n: series("build", n) for n in stock_names},
-        {g: series("import", g) for g in GOODS[1:]},
-        {n: series("day", n) for n in BUILDINGS},
-        {n: series("night", n) for n in BUILDINGS},
+        True, dt, driver_year, group("stock", stock_names, periods + 1), group("build", stock_names),
+        group("land", TRADED), group("ship", TRADED), group("burn", sent), group("catch", sent),
+        group("day", BUILDINGS), group("night", BUILDINGS),
     )
+
+
+def packets(a: IndustryAssumptions, plan: IndustryPlan) -> tuple[float, ...]:
+    """Tonnes leaving the driver each step, shells and propellant included."""
+    burn, catch = payload_fraction(a, caught=False), payload_fraction(a, caught=True)
+    steps = range(len(plan.built["compute"]))
+    return tuple(sum(v[t] for v in plan.self_stopped.values()) / burn
+                 + sum(v[t] for v in plan.tug_caught.values()) / catch for t in steps)
 
 
 @lru_cache(maxsize=None)
@@ -296,9 +408,9 @@ def best_plan(a: IndustryAssumptions, *, horizon_years: float = 30.0,
     def run(year: float) -> IndustryPlan:
         return solve_plan(a, driver_year=year, horizon_years=horizon_years, step_years=step_years)
 
-    coarse = [run(float(y)) for y in (1, 2, 4, 7, 12, 20)]
+    coarse = [run(float(y)) for y in (1, 2, 4, 8, 16)]
     top = max(coarse, key=lambda p: p.compute_mw_years)
-    near = [run(top.driver_year + d) for d in (-1.0, -0.5, 0.5, 1.0)
+    near = [run(top.driver_year + d) for d in (-0.5, 0.5)
             if 0.5 <= top.driver_year + d < horizon_years]
     return max((top, *near), key=lambda p: p.compute_mw_years)
 
@@ -306,8 +418,8 @@ def best_plan(a: IndustryAssumptions, *, horizon_years: float = 30.0,
 def earth_built_rival_mw(a: IndustryAssumptions, horizon_years: float = 30.0,
                          step_years: float = 0.5) -> tuple[float, ...]:
     """Earth-made satellites in LEO bought with the same EMLEO on the same dates."""
-    stock = (a.transport_capital_emleo_t + a.seed_t * a.emleo_per_import_t) / a.compute_t_per_mw
-    yearly = a.earth_imports_t_per_year * a.emleo_per_import_t / a.compute_t_per_mw
+    stock = (a.transport_capital_emleo_t + a.seed_t * a.emleo_per_surface_t) / a.compute_t_per_mw
+    yearly = a.earth_emleo_t_per_year / a.compute_t_per_mw
     rows = [stock]
     for _ in range(round(horizon_years / step_years)):
         stock += step_years * (yearly - stock / a.compute_life_years)
@@ -323,6 +435,6 @@ def blockade(a: IndustryAssumptions, plan: IndustryPlan, *, cut_year: float,
     """
     index = round(cut_year / plan.step_years)
     stocks = {n: values[index] for n, values in plan.stocks.items()}
-    return solve_plan(replace(a, earth_imports_t_per_year=1e-9), driver_year=cut_year,
+    return solve_plan(a, earth_supply=False, driver_year=cut_year,
                       horizon_years=later_years, step_years=plan.step_years,
                       start=stocks, start_year=cut_year)

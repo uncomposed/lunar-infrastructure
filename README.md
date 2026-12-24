@@ -261,8 +261,8 @@ models on every push and pull request.
   solved same-site terminal P95, solved cadence, capture mass, arm length,
   tip-load sensitivity, and lifecycle EMLEO on one conditional frontier.
 - [Near-side lunar industry by building type](results/l1_industry.md): flat-track
-  launch sites for L1, a six-building growth plan, an Earth-import cutoff test,
-  and what a near-side tether could add.
+  launch sites for L1, a growth plan with two kinds of chip fab and an L1 yard,
+  an Earth-import cutoff test, and laser rules including an air-blocked colour.
 - [L1 compute and power loop](results/l1_loop.md): stock-and-flow screen of
   lunar-made satellites at Earth-Moon L1, import limits, night-power options
   including idling, and an Earth-built rival at equal EMLEO.

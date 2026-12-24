@@ -94,11 +94,11 @@
       "data/kernels/naif0012.tls": "678e32bdb5a744117a467cd9601cd6b373f0e9bc9bbde1371d5eee39600a039b",
       "data/kernels/pck00011.tpc": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1"
     },
-    "git_commit": "236aa0aab8e9d1dd80f6565b8bf8bdbf48d9df48",
+    "git_commit": "7989afdb499bbfe43310ceaff070b68706fccbd5",
     "git_worktree_dirty": true,
     "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
     "python": "3.12.3",
-    "source_tree_sha256": "0e783f0186ea9d9a4c8bf9321c331169528606b2edf51b25fd3b39ec48624028",
+    "source_tree_sha256": "c79c5efe7c8667d10f4a13ac72ab5d79ce68e272e689c75ffc6eadb6c3b849b2",
     "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
   }
 }

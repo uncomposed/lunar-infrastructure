@@ -4,6 +4,7 @@ __pycache__/
 .venv/
 .pytest_cache/
 data/kernels/
+data/hitran/
 results/high_fidelity_ephemerides/
 tmp/
 output/pdf/qa/

@@ -256,8 +256,8 @@ there is an authored planning value.
 
 ## Near-side industry by building type
 
-Anchors for `lunar_trade/l1_industry.py`. The chip fab's plant mass, energy and
-imported share are authored; no source was found for them.
+Anchors for `lunar_trade/l1_industry.py`. The two chip fabs' plant mass, energy
+and chip needs are authored; no source was found for them.
 
 - Metzger et al., *Affordable, Rapid Bootstrapping of the Space Industry and
   Solar System Civilization*, [arXiv:1612.03238](https://arxiv.org/abs/1612.03238),
@@ -277,6 +277,16 @@ imported share are authored; no source was found for them.
 - Refining uses 25 kWh/kg, rounded from the lunar-oxygen energy model above
   (24.3 kWh/kg of oxygen) and applied to metal and silicon as an allowance. It
   replaces the lower figure implied by Metzger's table (about 5 kWh/kg).
+- HITRAN line list, [hitran.org](https://hitran.org): oxygen A-band
+  (12,950-13,200 per cm), carbon dioxide (2,280-2,400) and water vapor
+  (5,250-5,450), main isotopologues. Fetched by `lunar_trade/beam_safety.py`,
+  not redistributed here; file hashes are in the manifest. Atmosphere is the
+  1976 US Standard Atmosphere.
+- Fraunhofer ISE,
+  [68.9% laser power cell](https://www.ise.fraunhofer.de/en/press-media/press-releases/2021/record-efficiency-68-9-percent-for-gaas-thin-film-photovoltaic-cell.html),
+  gallium arsenide at 858 nm. The model keeps a 50% receiver.
+- Fab outputs, tug mass and exhaust speed, miss rate, chase effort and L1 yard
+  protection are authored.
 - The equatorial Oceanus Procellarum launcher study is Ehresmann et al. (2017),
   cited in the near-side literature review.
 
