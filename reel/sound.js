@@ -1,18 +1,15 @@
-// The score, made in the browser: one low pulse per lap of the loop. It starts at shot 3, stops dead for
-// the tether, returns, and becomes a full rhythm by shot 8. schedule() can start from any time, so scrubbing works.
+// The score, made in the browser: one low pulse per lap of the loop. It starts at shot 3, stops dead as
+// the tether comes down, returns, and becomes a full rhythm by shot 8. schedule() can start from any time, so scrubbing works.
 const BEATS = [
-  ...[10.6, 12.2, 13.8].map((t) => [t, 0.55]),
-  [19.5, 1], [21, 0.6], [22.5, 0.6], [24.4, 0.4], [26.2, 0.4],
-  ...[28, 28.9, 29.7, 30.4, 31, 31.5, 31.9].map((t) => [t, 0.85]),
-  [35, 0.7], [36.2, 0.7], [37.4, 0.7], [38.4, 0.8], [39.4, 0.9], [40.2, 0.9],
+  ...[[10.14, 0.55], [11.58, 0.55], [13.02, 0.55], [14.1, 0.5], [15.1, 0.5], [16.1, 0.5], [20.61, 1], [22.27, 0.6], [23.94, 0.6], [25.96, 0.4], [27.58, 0.4], [29.2, 0.85], [30.1, 0.85], [30.9, 0.85], [31.6, 0.85], [32.2, 0.85], [32.7, 0.85], [33.1, 0.85], [35.6, 0.7], [36.68, 0.7], [37.76, 0.7], [38.66, 0.8], [39.56, 0.9], [40.28, 0.9]],
   ...Array.from({ length: 14 }, (_, i) => [41 + i * 0.5, 0.8 + i * 0.015]),
   ...Array.from({ length: 11 }, (_, i) => [48 + i * 0.5, 0.9]),
   [55.7, 0.9], [57, 0.7], [58.3, 0.5], [59.3, 0.3],
 ];
-// [start, end, root note in Hz, loudness]: slow chords, silent for the tether's descent and for nightfall.
-const PADS = [[0.2, 5, 55, 0.8], [5, 10, 49, 0.7], [10, 15.1, 55, 0.7], [19.4, 24.2, 65.4, 0.8], [24, 28, 82.4, 0.6], [28, 32.3, 41.2, 0.7], [32.3, 35.2, 98, 0.7], [35, 41, 55, 0.6], [41, 48, 65.4, 0.8], [48, 54.4, 73.4, 0.9], [55.7, 59.9, 55, 0.8]];
+// [start, end, root note in Hz, loudness]: slow chords, silent for the tether's last drop to the ground and for nightfall.
+const PADS = [[0.2, 5, 55, 0.8], [5, 9.6, 49, 0.7], [9.6, 14.1, 55, 0.7], [14.1, 17.2, 65.4, 0.7], [20.48, 25.78, 65.4, 0.8], [25.6, 29.2, 82.4, 0.6], [29.2, 33.5, 41.2, 0.7], [33.5, 35.78, 98, 0.7], [35.6, 41, 55, 0.6], [41, 48, 65.4, 0.8], [48, 54.4, 73.4, 0.9], [55.7, 59.9, 55, 0.8]];
 // Filtered noise: [start, end, low Hz, high Hz, loudness]. Rocket, landing, aerobraking. All are heard from inside or on Earth.
-const RUSH = [[0, 2.6, 420, 90, 2.2], [5, 8.25, 160, 420, 1.1], [19.4, 21.5, 120, 900, 0.25], [28.8, 32.4, 180, 1100, 1.2], [48, 50, 200, 1500, 0.3]];
+const RUSH = [[0, 2.6, 420, 90, 2.2], [5, 7.99, 160, 420, 1.1], [20.48, 22.83, 120, 900, 0.25], [30, 33.58, 180, 1100, 1.2], [48, 50, 200, 1500, 0.3]];
 
 export function schedule(ctx, out, from) {
   const t0 = ctx.currentTime + 0.05 - from, live = [];

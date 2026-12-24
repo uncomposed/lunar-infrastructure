@@ -2,7 +2,8 @@
 // in a very long queue of propellant tankers, all waiting to fill one ship with one small orange cargo.
 // Nothing cuts: the tanker we follow stays at the origin, and Earth and sky are ray-traced behind it
 // from the real altitude (in km), so the horizon bends by itself.
-const DOCK = [2.75, 3.2, 3.65, 4.1, 4.55], GAP = 34, QUEUE = 64, BASE = -52, HOLD = 0.14;
+// One ship plus four tankers: about the 4.9 tonnes launched per tonne landed that the counter shows.
+const DOCK = [2.75, 3.3, 3.85, 4.4], GAP = 34, QUEUE = 4, BASE = -52, HOLD = 0.14;
 
 export function create(k) {
   const { THREE, PAL, clamp, lerp, smooth, std, mesh: M } = k, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -37,11 +38,11 @@ export function create(k) {
 
   // The one ship: a bare dark tank that frosts white from the tail as each tanker empties into it
   const ship = new THREE.Group(); train.add(ship);
-  const hull = std(0x474c55, { metalness: 0.25, roughness: 0.5 }), SEG = 3.3, S0 = 14;
-  ship.add(M(cyl(2.92, 2.92, SEG * 5, S0 + SEG * 2.5), hull), M(cyl(2.2, 1.1, 2.4, 12.6), dark), M(cyl(1.05, 1.05, 0.5, 11.25), white), M(cyl(2.1, 3, 1.8, S0 + SEG * 5 + 0.9), white));
-  for (let i = 0; i <= 5; i++) ship.add(M(cyl(3.12, 3.12, 0.34, S0 + SEG * i), dark));
+  const hull = std(0x474c55, { metalness: 0.25, roughness: 0.5 }), SEG = 4.125, S0 = 14;
+  ship.add(M(cyl(2.92, 2.92, SEG * 4, S0 + SEG * 2), hull), M(cyl(2.2, 1.1, 2.4, 12.6), dark), M(cyl(1.05, 1.05, 0.5, 11.25), white), M(cyl(2.1, 3, 1.8, S0 + SEG * 4 + 0.9), white));
+  for (let i = 0; i <= 4; i++) ship.add(M(cyl(3.12, 3.12, 0.34, S0 + SEG * i), dark));
   const level = M(cyl(3.03, 3.03, 1, 0.5), frost); level.position.y = S0; ship.add(level);
-  const top = S0 + SEG * 5 + 1.6, lander = k.lander(); lander.position.y = top - 0.9; lander.scale.setScalar(1.02); ship.add(lander);
+  const top = S0 + SEG * 4 + 1.6, lander = k.lander(); lander.position.y = top - 0.9; lander.scale.setScalar(1.02); ship.add(lander);
   const pod = k.cargoPod(); pod.scale.setScalar(1.5); pod.position.y = top + 7.4; ship.add(pod);
   const rim = std(PAL.white, { metalness: 0.1 }); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ship.add(k.strut(V(2 * Math.cos(a), top - 0.2, 2 * Math.sin(a)), V(1.8 * Math.cos(a), top + 1.6, 1.8 * Math.sin(a)), 0.12, rim)); }
 
@@ -75,7 +76,7 @@ export function create(k) {
   const suns = track([[0, -0.62, 0.05, -0.8], [1.1, -0.8, 0.1, -0.62], [1.8, -0.95, 0.3, 0.05], [2.6, -0.35, 0.55, 0.75], [5, -0.3, 0.57, 0.77]]), s3 = new Float64Array(3);
   let now = 0;
   const ventAt = (i, a, b, e, out) => {
-    const j = i % 5, s = now - DOCK[j] - (i % 2 ? HOLD : 0) - 0.05 * a, ang = b * 6.283, v = 10 + 26 * e;
+    const j = i % QUEUE, s = now - DOCK[j] - (i % 2 ? HOLD : 0) - 0.05 * a, ang = b * 6.283, v = 10 + 26 * e;
     out.set(Math.cos(ang) * (1.2 + v * s), 11 + (a - 0.5) * 7 * s, Math.sin(ang) * (1.2 + v * s)); return s > 0 && s < 0.4 ? 0.55 * (1 - s / 0.4) ** 1.5 : 0;
   };
 
@@ -105,21 +106,21 @@ export function create(k) {
       tower.visible = h < 0.6; tower.position.set(-19, BASE - h * 1000, -8);
 
       // Queue: each step brings the next tanker up to the ship
-      let step = 0; for (let i = 1; i < 5; i++) step += smooth(DOCK[i] - 0.25, DOCK[i], t);
+      let step = 0; for (let i = 1; i < QUEUE; i++) step += smooth(DOCK[i] - 0.25, DOCK[i], t);
       const near = 1 - smooth(1.7, 2.72, t), back = 5200 * near ** 2, ahead = 1500 * (1 - clamp((t - 1.9) / 0.85)) ** 2.4;
       for (let j = 0; j < QUEUE; j++) {
-        const s = j < 5 ? t - DOCK[j] - HOLD : -1; o.rotation.set(0, j * 1.3, 0); o.scale.setScalar(1);
+        const s = t - DOCK[j] - HOLD; o.rotation.set(0, j * 1.3, 0); o.scale.setScalar(1);
         const q = j ? (j - step) * GAP + back : 0;
         o.position.set(q * q / 8000, -q, q * q / 6500); o.rotation.set(q / 3250, j * 1.3, q / 4000, "ZXY");
         if (s > 0) { o.position.set(9.5 * smooth(-0.05, 0.19, s) + 26 * s * s, -330 * s * s, 60 * s * s); o.rotation.set(0, j * 1.3, 0.5 * smooth(0, 0.6, s), "ZXY"); }
         if (j && t < 1.95) o.scale.setScalar(0);
         o.updateMatrix(); skins.setMatrixAt(j, o.matrix); trims.setMatrixAt(j, o.matrix);
-        if (j < 5) { const g = burn[j]; g.visible = s > 0.12; g.position.set(0, -11.5, 0).applyMatrix4(o.matrix); g.material.opacity = smooth(0.12, 0.2, s) * (1 - smooth(0.7, 1.2, s)); }
+        { const g = burn[j]; g.visible = s > 0.12; g.position.set(0, -11.5, 0).applyMatrix4(o.matrix); g.material.opacity = smooth(0.12, 0.2, s) * (1 - smooth(0.7, 1.2, s)); }
       }
       skins.instanceMatrix.needsUpdate = trims.instanceMatrix.needsUpdate = true;
 
       ship.visible = t > 1.92; ship.position.y = ahead;
-      let f = 0; for (let i = 0; i < 5; i++) f += smooth(DOCK[i] + 0.02, DOCK[i] + 0.27, t); level.visible = f > 0; level.scale.y = Math.max(0.001, f * SEG);
+      let f = 0; for (let i = 0; i < QUEUE; i++) f += smooth(DOCK[i] + 0.02, DOCK[i] + 0.27, t); level.visible = f > 0; level.scale.y = Math.max(0.001, f * SEG);
       vent.visible = t > 2.7; if (vent.visible) vent.userData.update(ventAt);
     },
   };

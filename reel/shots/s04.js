@@ -3,6 +3,10 @@
 // the camera really does climb about 60 km above a (shrunken) Moon.
 const R = 300000, TANK_Y = 1.49, POD_X = -4.6, POD_Y = 1.13, RING = 0.45;
 const T_POD = 2.9, T_LIFT = 4.45;
+// The whole tether, from the model: a hub about 50 km up, 45 km of cable below it and 21 km above.
+// It turns as it orbits, like a wheel rolling on the ground, so its lower end stops for a moment where it touches.
+const ARM = 45000, UPPER = 21300, WIDE = 3; // WIDE: seconds of the opening view of all of it
+const RATE = 0.8, T_TURN = 3.5; // turning speed for the pull-back (radians a second), and when it takes over
 
 export function create(k) {
   const { THREE, PAL, clamp, lerp, smooth } = k, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -39,7 +43,18 @@ export function create(k) {
   const dust = k.particles(420, 0xb5b0a8, 0.16, { seed: 12, opacity: 0.35 }); scene.add(dust);
 
   const E = k.earth(72000, dir); E.rotation.set(0.35, 3.6, 0.1); scene.add(E);
-  const earthDir = V(-0.2, -0.115, -1).normalize();
+  const earthLeft = V(-0.5, 0.02, -1).normalize(), earthRight = V(0.4, -0.12, -1).normalize(); // clear of the tether in both wide views
+
+  // The rest of the tether: hub with wings, far end, and the looping path the lower end follows. Drawn far larger than life so they can be seen.
+  const hub = new THREE.Group(), silver = k.lit(PAL.metal, 1.1), wing = k.lit(0x2f5fc4, 1); scene.add(hub);
+  hub.add(k.mesh(new THREE.BoxGeometry(1, 1.5, 1), silver)); for (const s of [-1, 1]) { hub.add(k.mesh(new THREE.BoxGeometry(2.6, 0.95, 0.06), wing, s * 2.1, 0, 0)); }
+  hub.traverse((o) => { o.castShadow = o.receiveShadow = false; });
+  const end = k.glow(PAL.metal, 1, 1.6), load = k.glow(PAL.oxygen, 1, 1.8), warm = new THREE.Color(PAL.cargo).multiplyScalar(1.8), cool = load.material.color.clone(); scene.add(end, load);
+  // Position on the wheel at turn a: rolling without slipping on a round Moon. Zero is the touch at the base.
+  const roll = (a, tipOut, hubOut, upOut) => { const f = ARM * a / (R + ARM); hubOut.set((R + ARM) * Math.sin(f), (R + ARM) * Math.cos(f) - R, 0); upOut.set(Math.sin(a), Math.cos(a), 0); tipOut.copy(hubOut).addScaledVector(upOut, -ARM); };
+  const loops = []; for (let i = 0; i <= 360; i++) { const p = V(), h = V(), n = V(); roll((i / 180 - 1) * 2 * Math.PI, p, h, n); loops.push(p); }
+  const trail = new THREE.Line(new THREE.BufferGeometry().setFromPoints(loops), new THREE.LineBasicMaterial({ color: PAL.power, transparent: true, opacity: 0, depthWrite: false })); trail.frustumCulled = false; scene.add(trail);
+  const hubAt = V(), aim = V(), aimIn = V(-52000, 30000, 0), aimOut = V(50000, 32000, 0), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), eul = new THREE.Euler(0, 0, 0, "YXZ");
 
   // Camera: offset from the tank, then yaw, pitch and field of view
   const cam = track([
@@ -64,19 +79,23 @@ export function create(k) {
   return {
     scene, camera, bloom: 0.5,
     update(t) {
-      t += 0.75 * (1 - smooth(0, 4.4, t)); // begin with the tip already falling, and give the time to the grab
+      const wide = t < WIDE, early = t; t = wide ? 0.5 : t - WIDE + 1; // the close view starts with the tip already falling
       // Tip path. Down and up follow the same shape: fast high up, nearly still at the ground.
       const down = Math.max(0, T_POD - t), rise = Math.max(0, t - T_LIFT);
       let x, y, z;
-      if (t < 3.1) { const h = 11 * down ** 5; const o = h * h / (h + 14); x = POD_X - 0.12 * o; y = podTop + h; z = -(0.2 + 0.35 / (1 + h / 200)) * o; }
+      let turn = 0;
+      if (wide) { turn = lerp(-2.75, -0.62, early / WIDE); roll(turn, tmp, hubAt, up); x = tmp.x; y = tmp.y; z = 0; }
+      else if (t < 3.1) { const h = 11 * down ** 5; turn = -Math.acos(1 - h / ARM); roll(turn, tmp, hubAt, up); x = POD_X + tmp.x; y = podTop + h; z = 0; }
       else if (t < T_LIFT) {
         const go = smooth(3.22, 3.88, t); x = lerp(POD_X, 0, go); z = 0;
         y = lerp(podTop, tankTop, smooth(3.2, 3.7, t)) + 0.72 * smooth(3.1, 3.4, t) * (1 - smooth(3.78, 4.12, t));
-      } else { const h = 3.2 * rise ** 2 + 8 * rise ** 5.85, o = h * h / (h + 60); x = 0.1 * o; y = tankTop + h; z = 0.5 * o; }
+      } else {
+        const high = (r) => Math.acos(1 - (3.2 * r ** 2 + 8 * r ** 5.85) / ARM); turn = rise < T_TURN ? high(rise) : high(T_TURN) + RATE * (rise - T_TURN);
+        roll(turn, tmp, hubAt, up); x = tmp.x; y = tankTop + tmp.y; z = 0;
+      }
       P.set(x, y, z);
       // The line stands upright at the ground and leans over either side of it.
-      const lean = t < 2.7 ? -0.2 * ((2.7 - t) / 2.7) ** 1.3 : 0.5 * smooth(T_LIFT, 10.5, t) , back = 0.16 * clamp((2.7 - t) / 2.7);
-      up.set(Math.sin(lean), Math.cos(lean), -back).normalize(); q.setFromUnitVectors(Y, up);
+      up.set(Math.sin(turn), Math.cos(turn), 0); q.setFromUnitVectors(Y, up);
       tip.position.copy(P); tip.quaternion.copy(q);
       tip.userData.grip(t < 3.6 ? 1 - smooth(3.0, 3.16, t) : smooth(4.12, 4.3, t));
 
@@ -93,7 +112,16 @@ export function create(k) {
       camera.position.set(tank.position.x + c[0], tank.position.y + c[1], tank.position.z + c[2]);
       camera.rotation.set(c[4] + shake * Math.sin(t * 31) * 0.4, c[3] + shake * Math.sin(t * 23 + 1) * 0.4, 0); camera.fov = c[5];
       camera.near = lerp(0.3, 2.5, smooth(5, 6.5, t));
-      stars.position.copy(camera.position); E.position.copy(camera.position).addScaledVector(earthDir, 600000); E.userData.drift = t * 0.004;
+      // Pull back by a steady factor until the whole tether is in view. The opening uses the same far view.
+      const g = wide ? 1 : smooth(5.95, 8.3, t), d0 = 8, d1 = 168000, dist = d0 * (d1 / d0) ** g * (wide ? 1.03 - 0.06 * early / WIDE : 1), far01 = smooth(3000, 60000, dist), spot = smooth(25, 300, dist);
+      if (g > 0) {
+        qa.copy(camera.quaternion); eul.set(-0.1, 0, 0); qb.setFromEuler(eul); tmp.set(0, 0, -d0).applyQuaternion(qa); aim.copy(camera.position).add(tmp);
+        const w = (dist - d0) / (d1 - d0); if (wide) aim.copy(aimIn); else aim.lerp(aimOut, clamp(w));
+        camera.quaternion.slerpQuaternions(qa, qb, wide ? 1 : smooth(5.95, 7.7, t)); tmp.set(0, 0, dist).applyQuaternion(camera.quaternion); camera.position.copy(aim).add(tmp);
+        camera.fov = lerp(c[5], 44, wide ? 1 : g); camera.near = Math.max(camera.near, dist * 0.02);
+      }
+      camera.updateMatrixWorld();
+      stars.position.copy(camera.position); E.position.copy(camera.position).addScaledVector(wide ? earthRight : earthLeft, 600000); E.userData.drift = t * 0.004;
 
       light.target.position.copy(t < T_LIFT ? tmp.set(-2, 0, -5) : tmp.set(-2, 0, -5).lerp(tank.position, smooth(20, 60, y))); light.position.copy(light.target.position).addScaledVector(dir, 300);
       const reach = lerp(26, 120, smooth(4.6, 5.6, t)), sc = light.shadow.camera; sc.left = sc.bottom = -reach; sc.right = sc.top = reach; sc.far = 700; sc.updateProjectionMatrix(); light.shadow.normalBias = reach * 0.0014;
@@ -101,9 +129,14 @@ export function create(k) {
 
       // Line and lights
       line.userData.set(tmp.copy(P).addScaledVector(up, 2.35), up);
+      line.userData.wide(far01);
       const far = camera.position.distanceTo(P);
-      spark.position.copy(P).addScaledVector(up, 1); spark.scale.setScalar(far * lerp(0.15, 0.06, smooth(20, 1500, far))); spark.material.opacity = smooth(12, 45, far) * (0.85 + 0.15 * Math.sin(t * 40));
-      beads.forEach((s, i) => { const d = 26 * 2.3 ** i; s.position.copy(P).addScaledVector(up, d); const e = camera.position.distanceTo(s.position); s.scale.setScalar(Math.max(0.5, e * 0.011)); });
+      hub.visible = end.visible = trail.visible = far01 > 0; load.visible = spot > 0;
+      hub.position.copy(P).addScaledVector(up, ARM); hub.quaternion.copy(q); hub.scale.setScalar(Math.max(1, dist * 0.016) * far01 + 0.01);
+      end.position.copy(P).addScaledVector(up, ARM + UPPER); end.scale.setScalar(dist * 0.03 * far01 + 0.01);
+      load.position.copy(P); load.scale.setScalar(dist * 0.075 * spot + 0.01); load.material.color.copy(wide ? warm : cool); trail.material.opacity = 0.42 * far01;
+      spark.position.copy(P).addScaledVector(up, 1); spark.scale.setScalar(far * lerp(0.15, 0.06, smooth(20, 1500, far))); spark.material.opacity = smooth(12, 45, far) * (1 - spot);
+      beads.forEach((s, i) => { const d = 26 * 2.3 ** i; s.position.copy(P).addScaledVector(up, d); const e = camera.position.distanceTo(s.position); s.scale.setScalar(Math.max(0.5, e * 0.011)); s.visible = d < ARM && far01 < 1; });
       flash.position.copy(P); flash.position.y -= 0.35; flash.material.opacity = 0.9 * smooth(4.2, 4.3, t) * (1 - smooth(4.3, 4.75, t));
       tip.userData.beacon.material.opacity = 0.35 + 0.3 * smooth(4.25, 4.35, t);
       const cd = Math.hypot(camera.position.x, camera.position.y, camera.position.z); dot.scale.setScalar(cd * 0.05); dot.position.y = 3 + cd * 0.02; dot.material.opacity = 1 * smooth(250, 1200, cd);
@@ -131,18 +164,18 @@ function track(rows) {
   };
 }
 
-/** Straight line 400 km long that never gets thinner than about a pixel. */
+/** The whole cable, a straight line that never gets thinner than about a pixel. */
 function tether({ THREE }) {
-  const N = 90, p = [], ix = []; for (let i = 0; i <= N; i++) { const s = i ? 0.5 * (800000) ** (i / N) : 0; p.push(s, -1, 0, s, 1, 0); if (i < N) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
+  const N = 90, p = [], ix = []; for (let i = 0; i <= N; i++) { const s = i ? 0.5 * ((ARM + UPPER) / 0.5) ** (i / N) : 0; p.push(s, -1, 0, s, 1, 0); if (i < N) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix);
-  const u = { D: { value: new THREE.Vector3() } };
+  const u = { D: { value: new THREE.Vector3() }, F: { value: 0 } };
   const o = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, side: 2, transparent: true, depthWrite: false,
-    vertexShader: `uniform vec3 D;varying float vS,vE;void main(){vec4 a=viewMatrix*modelMatrix*vec4(0.,0.,0.,1.);vec3 d=normalize(mat3(viewMatrix)*D);vec3 q=a.xyz+d*position.x;vec3 n=normalize(cross(d,q));float w=max(.045,length(q)*.0011);vS=position.y;vE=position.x;gl_Position=projectionMatrix*vec4(q+n*w*position.y,1.);}`,
-    fragmentShader: `varying float vS,vE;void main(){float e=1.-vS*vS;gl_FragColor=vec4(mix(vec3(.5,.55,.62),vec3(1.25,1.2,1.1),e),smoothstep(0.,.5,e)*(1.-.75*smoothstep(3000.,250000.,vE)));
+    vertexShader: `uniform vec3 D;uniform float F;varying float vS,vE;void main(){vec4 a=viewMatrix*modelMatrix*vec4(0.,0.,0.,1.);vec3 d=normalize(mat3(viewMatrix)*D);vec3 q=a.xyz+d*position.x;vec3 n=normalize(cross(d,q));float w=max(.045,length(q)*mix(.0011,.0026,F));vS=position.y;vE=position.x;gl_Position=projectionMatrix*vec4(q+n*w*position.y,1.);}`,
+    fragmentShader: `uniform float F;varying float vS,vE;void main(){float e=1.-vS*vS;gl_FragColor=vec4(mix(vec3(.5,.55,.62),vec3(1.25,1.2,1.1),e),smoothstep(0.,.5,e)*(1.-.6*(1.-F)*smoothstep(3000.,60000.,vE)));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }` }));
-  o.frustumCulled = false; o.userData.set = (a, d) => { o.position.copy(a); u.D.value.copy(d); }; return o;
+  o.frustumCulled = false; o.userData.set = (a, d) => { o.position.copy(a); u.D.value.copy(d); }; o.userData.wide = (f) => { u.F.value = f; }; return o;
 }
 
 /** One curved surface: the kit's cratered ground in the middle, hills beyond, a sphere at large scale. Fine relief is in the shader. */

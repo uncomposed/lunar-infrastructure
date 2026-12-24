@@ -30,9 +30,10 @@ function size() {
 }
 export function frame(t) {
   t = Math.min(Math.max(t, 0), LENGTH - 1e-4); const d = shotAt(t), s = shot(d.id), local = t - d.start, len = d.end - d.start;
-  s.camera.aspect = 16 / 9; s.update(local, local / len); s.camera.updateProjectionMatrix();
+  s.camera.aspect = 16 / 9; s.update(local * (d.plays ?? len) / len, local / len); s.camera.updateProjectionMatrix();
   pass.scene = s.scene; pass.camera = s.camera; bloom.strength = s.bloom ?? 0.55; renderer.info.reset(); composer.render();
-  const at = d.sayAt ?? 0.5; $("say").textContent = d.say; $("say").style.opacity = d.say ? Math.min(kit.smooth(at, at + 0.4, local), 1 - kit.smooth(len - 0.35, len, local)) : 0;
+  const lines = Array.isArray(d.say) ? d.say : [[d.sayAt ?? 0.5, len, d.say]], [at, until, words] = lines.find((x) => local < x[1]) ?? lines.at(-1);
+  $("say").textContent = words; $("say").style.opacity = words ? Math.min(kit.smooth(at, at + 0.4, local), 1 - kit.smooth(until - 0.35, until, local)) : 0;
   $("year").textContent = d.year ? "Year " + Math.floor(Math.min(d.year[1], kit.lerp(d.year[0], d.year[1] + (d.year[1] > d.year[0]), local / len)) + 1e-6) : "Later"; $("ratio").textContent = counterAt(t).toFixed(1); $("r").style.opacity = d.year ? 1 : Math.max(0, 1 - (t - SHOTS.find((x) => !x.year).start) / 0.4); $("bar").value = t;
   $("fade").style.opacity = Math.max(1 - kit.smooth(0, 0.6, t), kit.smooth(LENGTH - 0.7, LENGTH, t));
 }
