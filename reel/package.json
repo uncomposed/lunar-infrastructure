@@ -1,0 +1,13 @@
+{
+  "name": "reel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "shoot": "node shoot.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}
