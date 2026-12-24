@@ -260,6 +260,8 @@ models on every push and pull request.
 - [Integrated solved-access/EMLEO frontier](results/emleo_tether_access_frontier.md):
   solved same-site terminal P95, solved cadence, capture mass, arm length,
   tip-load sensitivity, and lifecycle EMLEO on one conditional frontier.
+- [What to build first](results/bootstrap_sequence.md): oxygen plant, aerobraking
+  shuttle and lunar tether competing for the same launches, starting from nothing.
 - [Near-side lunar industry by building type](results/l1_industry.md): flat-track
   launch sites for L1, a growth plan with two kinds of chip fab and an L1 yard,
   an Earth-import cutoff test, and laser rules including an air-blocked colour.

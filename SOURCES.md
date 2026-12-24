@@ -277,6 +277,16 @@ and chip needs are authored; no source was found for them.
 - Refining uses 25 kWh/kg, rounded from the lunar-oxygen energy model above
   (24.3 kWh/kg of oxygen) and applied to metal and silicon as an allowance. It
   replaces the lower figure implied by Metzger's table (about 5 kWh/kg).
+- Oxygen plant: Ikeya et al., [arXiv:2408.04936](https://arxiv.org/abs/2408.04936),
+  10 t of oxygen a year from a 4,265 kg, 79.5 kW carbothermal plant, 30% margins,
+  power and radiators excluded, about 200 working days a year, south pole. Table
+  values were read through an automated summary and should be rechecked.
+- Aerobrake at 15 to 20% of entering mass:
+  [NASA TP-3065](https://ntrs.nasa.gov/api/citations/19910005995/downloads/19910005995.pdf)
+  and [NASA TM-102854](https://ntrs.nasa.gov/api/citations/19910013894/downloads/19910013894.pdf),
+  from search excerpts, not the full reports.
+- Total tether system under 30 times payload: Hoyt and Forward,
+  [US patent 6,173,922](https://patents.justia.com/patent/6173922), from a search excerpt.
 - HITRAN line list, [hitran.org](https://hitran.org): oxygen A-band
   (12,950-13,200 per cm), carbon dioxide (2,280-2,400) and water vapor
   (5,250-5,450), main isotopologues. Fetched by `lunar_trade/beam_safety.py`,

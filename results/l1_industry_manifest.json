@@ -2,7 +2,7 @@
   "artifacts": {
     "results/l1_beam_brightness.csv": "c01fbe00757ac94648bf9d610016c3da41f4b94518ed3ac338e209e9d15fd3c1",
     "results/l1_beam_wavelengths.csv": "23a2a0a1edbb3fcf0094a219183b2e66b727efe5cda7111a8b96da4124eb1a63",
-    "results/l1_industry.md": "c3fc4b3558b5ea494369014f3a1d9a66053a0dd16596a8b202c34b264e8853ac",
+    "results/l1_industry.md": "ad8d681a5ba16cee7bfd86f55651861e4eeaa32d21c1f56d57cbad78197245ff",
     "results/l1_industry_cases.csv": "f012952e574f2e72bd4e28504af6fefbe3821dfa4e2f7aa008ae34902af62ace",
     "results/l1_industry_history.csv": "2c174168dc5b9431969814e32fe14642e321562981b329085f687299de80fb16",
     "results/l1_launch_transfers.csv": "126fbd2772325a0cb922cc8b5c4db42726b1afeee87e639a6fe7cc0e49adca08"
@@ -78,11 +78,11 @@
   "reproducibility": {
     "command": "scripts/run_l1_industry.py",
     "external_data_sha256": {},
-    "git_commit": "7989afdb499bbfe43310ceaff070b68706fccbd5",
+    "git_commit": "3b3ae9ebeaaba842bd8b51856cb0e4ff3d65fcf3",
     "git_worktree_dirty": true,
     "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
     "python": "3.12.3",
-    "source_tree_sha256": "c79c5efe7c8667d10f4a13ac72ab5d79ce68e272e689c75ffc6eadb6c3b849b2",
+    "source_tree_sha256": "1e362fd7e2a853e5bf0189b1efcbd119694f30ac3d381751c209aa733b7188e0",
     "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
   },
   "stray_packets": {

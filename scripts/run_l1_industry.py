@@ -233,6 +233,8 @@ def main() -> None:
         "",
         "A near-side site mines, refines and makes parts. A mass driver sends them to Earth-Moon L1, where a protected yard assembles satellites. Chips for satellites ship from Earth straight to L1. A linear program chooses what to build, run and import every half-year, to deliver the most compute over 30 years. **It has perfect foresight and most plant sizes come from one 2013 design study, so read results as upper bounds, not forecasts.**",
         "",
+        "**Superseded for the early years.** This plan starts with 5,000 t already on the Moon and lunar oxygen flowing, so its verdict on the tether is wrong for a bootstrap. Use [bootstrap_sequence.md](bootstrap_sequence.md) for that. The oxygen laser colour below also needs replacing: no high-power laser has been shown to hold it.",
+        "",
         "## Result",
         "",
         f"- **Two kinds of chip, two kinds of independence.** If Earth supply stops at year {CUT_YEAR:.0f}, industry with no fab cannot maintain itself. With a machine-chip fab it can, but compute falls from {mid['compute_at_cut_gw']:.0f} to {mid['compute_10y_after_cut_gw']:.0f} GW in ten years as satellites wear out.",

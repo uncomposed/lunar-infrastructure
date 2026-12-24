@@ -1,4 +1,4 @@
-.PHONY: sync test review-dare reproduce-fast reproduce-emleo reproduce-l1-loop reproduce-l1-industry reproduce-nearside-tether reproduce-dare-shuttle reproduce-dare-buildout reproduce-dare-serviceability reproduce-orbits reproduce-tether-access reproduce-operations reproduce-literature-rgt reproduce-all
+.PHONY: sync test review-dare reproduce-fast reproduce-emleo reproduce-l1-loop reproduce-l1-industry reproduce-bootstrap reproduce-nearside-tether reproduce-dare-shuttle reproduce-dare-buildout reproduce-dare-serviceability reproduce-orbits reproduce-tether-access reproduce-operations reproduce-literature-rgt reproduce-all
 
 sync:
 	uv sync --locked
@@ -26,6 +26,9 @@ reproduce-l1-loop:
 
 reproduce-l1-industry:
 	uv run python scripts/run_l1_industry.py
+
+reproduce-bootstrap:
+	uv run python scripts/run_bootstrap_sequence.py
 
 reproduce-nearside-tether:
 	PYTHONNOUSERSITE=1 uv run python scripts/run_nearside_tether_orbits.py
