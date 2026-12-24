@@ -29,14 +29,14 @@ from . import config
 # HEO is a loose ellipse from low orbit out to L1's distance.
 NODES = ("LEO", "GTO", "HEO", "L1", "LLO", "MOON")
 VEHICLES = ("stage", "lander", "reusable_lander")
-WEARS = (*VEHICLES, "shield")
+WEARS = (*VEHICLES, "shield", "tug")
 FACTORIES = ("smelter", "solar_works", "workshop")
 # Hybrid products and the share of each that comes from Earth. Authored: the Moon
 # supplies structure, conductors and other bulk metal, Earth the rest.
 MADE = {"plant": 0.50, "panel": 0.30, "smelter": 0.40, "solar_works": 0.50, "workshop": 0.50,
         "driver": 0.40, "infra": 0.30}
 FROM_MOON = ("lox", "soil", "parts", "stage", "reusable_lander", "shield", "lh2", "tether")
-BASIC = ("cargo", "plant", "lox", "lh2", "tether", "soil", "panel", *WEARS)
+BASIC = ("cargo", "plant", "lox", "lh2", "tether", "soil", "panel", "argon", *WEARS)
 GOODS = (*BASIC, "chips", "metal", "parts", "driver", "infra", *FACTORIES)
 THROWN = ("lox", "soil", "parts")
 # Output per tonne a year at the study's own pace, and kWh per kg (Metzger et al.
@@ -57,6 +57,30 @@ AERO = {("L1", "LEO"): (770, 12), ("LLO", "LEO"): (1_000, 12), ("HEO", "LEO"): (
 # Tether: extra burn beyond the surface hop, days, momentum per tonne (LLO = 1).
 SWING = {("LLO", "MOON"): (0, 2, 1.0), ("L1", "MOON"): (150, 5, 1.4)}
 SWING.update({(b, a): v for (a, b), v in list(SWING.items())})
+# Solar-electric tugs spiral, so they need more speed change than rockets: m/s, and
+# the steps a trip may take. Zero means a short hop that repeats within a step.
+SPIRAL = {("LEO", "L1"): (7_000, (1, 2, 4)), ("L1", "LEO"): (7_000, (1, 2, 4)),
+          ("L1", "LLO"): (1_200, (0,)), ("LLO", "L1"): (1_200, (0,))}
+
+
+@dataclass(frozen=True)
+class TugPropellant:
+    good: str              # what it burns: "argon" from Earth, "lox" or "metal" from the Moon
+    isp_s: float
+    efficiency: float      # electricity to jet
+    metal_share: float = 1.0   # usable part of smelter output
+    earth_gas: float = 0.0     # share of the flow that is gas from Earth, for the cathode
+
+
+TUG_PROPELLANTS = {
+    "argon, tested": TugPropellant("argon", 2_500.0, 0.50),
+    "oxygen, tested": TugPropellant("lox", 2_874.0, 0.17),
+    "oxygen, 2003 test": TugPropellant("lox", 1_000.0, 0.09),
+    "oxygen, hoped": TugPropellant("lox", 2_874.0, 0.40),
+    "magnesium, tested": TugPropellant("metal", 2_420.0, 0.21, 0.10),
+    "magnesium, hoped": TugPropellant("metal", 2_420.0, 0.45, 0.10),
+    "aluminum arc, tested small": TugPropellant("metal", 2_360.0, 0.10, 0.25),
+}
 
 
 @dataclass(frozen=True)
@@ -95,6 +119,13 @@ class BootstrapAssumptions:
     allow_tether: bool = True
     allow_tether_l1: bool = True
     allow_l1_refining: bool = False
+    # Electric tugs, off unless given a propellant
+    tug: TugPropellant | None = None
+    tug_t_per_mw: float = 20.0             # whole tug, empty
+    tug_sun: float = 0.80                  # share of the time thrusting
+    tug_tank_per_propellant: float = 0.10
+    tug_wear_per_year: float = 0.10
+    tug_wear_per_leg: float = 0.03         # includes panel damage in the radiation belts
     # Lunar factories and mass driver
     allow_factories: bool = False
     earth_share: float = 1.0               # scales every Earth-made share
@@ -112,7 +143,7 @@ class BootstrapAssumptions:
 
     def __post_init__(self) -> None:
         for name, value in self.__dict__.items():
-            if isinstance(value, bool) or name in ("plant_from", "aero_from", "tether_setup_steps", "l1_worth",
+            if isinstance(value, bool) or name == "tug" or name in ("plant_from", "aero_from", "tether_setup_steps", "l1_worth",
                                                    "l1_demand_t_per_year"):
                 continue
             if not value > 0.0:
@@ -153,6 +184,8 @@ def _legs(a: BootstrapAssumptions, tether: bool):
         legs += [("tether", p, q, a.hop_m_s + extra, days, weight)
                  for (p, q), (extra, days, weight) in SWING.items()
                  if a.allow_tether_l1 or "L1" not in (p, q)]
+    if a.tug:
+        legs += [("tug", p, q, dv, late, 0.0) for (p, q), (dv, trips) in SPIRAL.items() for late in trips]
     return legs
 
 
@@ -179,10 +212,12 @@ def solve_sequence(a: BootstrapAssumptions, tether_step: int | None,
     ub, eq = [], []
     dry = {"stage": a.stage_dry_per_propellant, "lander": a.lander_dry_per_propellant,
            "reusable_lander": a.reusable_lander_dry_per_propellant}
-    wear = {"plant": a.plant_wear_per_year, "panel": a.panel_wear_per_year,
+    wear = {"tug": a.tug_wear_per_year, "plant": a.plant_wear_per_year, "panel": a.panel_wear_per_year,
             **dict.fromkeys(FACTORIES, a.factory_wear_per_year)}
     made = {item: min(0.95, share * a.earth_share) for item, share in MADE.items()}
-    budget_rows, oxygen_rows = [], {}
+    if a.tug and a.tug.good == "metal" and not a.allow_factories:
+        raise ValueError("metal propellant needs a smelter")
+    budget_rows, oxygen_rows, arriving = [], {}, []
     for t in range(steps):
         year = t * dt
         cost[at(t, "stock", "cargo", "MOON")] = -dt
@@ -204,11 +239,43 @@ def solve_sequence(a: BootstrapAssumptions, tether_step: int | None,
             add(g, "LEO", at(t, "launch", g, "LEO"), -1.0)
             for n in NODES if t else ():
                 add(g, n, at(t - 1, "stock", g, n),
-                    -(1.0 - wear.get(g, 0.0) * dt) if n in ("MOON", "L1") else -1.0)
-        busy: dict[str, dict[int, float]] = {v: {} for v in WEARS}
+                    -(1.0 - wear.get(g, 0.0) * dt) if g == "tug" or n in ("MOON", "L1") else -1.0)
+        for due, g, n, k, value in arriving:     # slow freight sent earlier
+            if due == t:
+                add(g, n, k, value)
+        busy: dict[str, dict[int, float]] = {v: {} for v in WEARS if v != "tug"}
+        thrust: dict[tuple[str, str], dict[int, float]] = {}
+        hops: dict[int, float] = {}
+        work = 8_766.0 * dt * a.tug_sun / a.tug_t_per_mw     # MWh a tonne of tug makes in a step
         momentum, down, lift = {}, {}, {}
         for i, (kind, p, q, dv, days, weight) in enumerate(legs):
-            burn = math.exp(dv / (a.isp_s * config.STANDARD_GRAVITY_M_S2)) - 1.0
+            exhaust = (a.tug.isp_s if kind == "tug" else a.isp_s) * config.STANDARD_GRAVITY_M_S2
+            burn = math.exp(dv / exhaust) - 1.0
+            if kind == "tug":
+                # MWh of sunlight-made power per tonne arriving.
+                power = burn * exhaust ** 2 / 2.0 / a.tug.efficiency / 3.6e6
+                hold = {}
+                for g in goods:
+                    k = at(t, "fly", i, g)
+                    add(g, p, k, 1.0)
+                    worn = a.tug_wear_per_leg if g == "tug" else a.wear_per_leg if g in WEARS else 0.0
+                    if days:
+                        arriving.append((t + days, g, q, k, (worn + (a.tug_wear_per_year * dt * days if g == "tug" else 0.0)) - 1.0))
+                    else:
+                        add(g, q, k, worn - 1.0)
+                    add(a.tug.good, p, k, burn * (1.0 - a.tug.earth_gas))
+                    if a.tug.earth_gas:
+                        add("argon", p, k, burn * a.tug.earth_gas)
+                    if days:
+                        thrust.setdefault((p, q), {})[k] = power - (days * work if g == "tug" else 0.0)
+                    else:
+                        hops[k] = power
+                    hold[k] = burn * a.tug_tank_per_propellant
+                    if g in ("soil", "infra") or t + days >= steps:
+                        high[k] = 0.0
+                hold[at(t, "fly", i, "tug")] -= 1.0
+                ub.append((hold, 0.0))
+                continue
             surface = "MOON" in (p, q)
             tank, floor, cover = {}, {}, {}
             for g in goods:
@@ -225,7 +292,8 @@ def solve_sequence(a: BootstrapAssumptions, tether_step: int | None,
                     momentum[k] = weight if q == "MOON" else -weight
                     (down if q == "MOON" else lift)[k] = 1.0
                 off_moon = p == "MOON" and (q == "LLO" or (q == "L1" and a.allow_l1_refining))
-                if ((g == "soil" and not off_moon) or (p == "MOON" and g not in FROM_MOON) or g == "infra"
+                if ((g == "soil" and not off_moon) or (p == "MOON" and g not in FROM_MOON and not (g == "metal" and a.tug and a.tug.good == "metal"))
+                        or g == "infra" or (g in ("tug", "argon") and a.tug is None) or (g == "tug" and surface)
                         or (p == "LLO" and g == "tether")      # once built it stays
                         or (kind == "aero" and year < a.aero_from - 1e-9)
                         or (kind == "tether" and t < tether_step)):
@@ -250,6 +318,20 @@ def solve_sequence(a: BootstrapAssumptions, tether_step: int | None,
                     row[at(t - 1, "stock", v, n)] = -365.25 * dt
             row[at(t, "launch", v, "LEO")] = -365.25 * dt
             ub.append((row, 0.0))
+        for n in NODES:
+            add("tug", n, at(t, "scrap", "tug", n), 1.0)
+        if a.tug:
+            # Each long trip is powered only by the tugs making it, for as long as it
+            # takes. Short hops use the tugs still near the Moon at the end of the step.
+            ub.extend((row, 0.0) for row in thrust.values())
+            for n in ("L1", "LLO"):
+                hops[at(t, "stock", "tug", n)] = -work
+            ub.append((hops, 0.0))
+            if a.tug.good == "metal":
+                leaving = {at(t, "fly", i, "metal"): 1.0 for i, leg in enumerate(legs) if leg[1] == "MOON"}
+                ub.append(({**leaving, at(t, "run", "smelter", ""): -a.tug.metal_share}, 0.0))
+        else:
+            high[at(t, "launch", "tug", "LEO")] = high[at(t, "launch", "argon", "LEO")] = 0.0
         add("soil", "MOON", at(t, "dig", "", ""), -1.0)
         load = {"MOON": {}, "L1": {}}
         for n, sun in (("MOON", a.moon_sun), ("L1", 1.0)):
@@ -347,9 +429,17 @@ def solve_sequence(a: BootstrapAssumptions, tether_step: int | None,
     def series(*name) -> np.ndarray:
         return np.array([x[at(t, *name)] for t in range(steps)]) if name in offset else np.zeros(steps)
 
-    flows = {(*leg[:3], g): series("fly", i, g) for i, leg in enumerate(legs) for g in GOODS}
+    flows = {}
+    for i, leg in enumerate(legs):          # trips of different lengths share a key
+        for g in GOODS:
+            flows[(*leg[:3], g)] = flows.get((*leg[:3], g), 0.0) + series("fly", i, g)
     burned = dict.fromkeys(NODES, 0.0)
-    for kind, p, q, dv, *_ in legs:
+    for kind, p, q, dv in dict.fromkeys(leg[:4] for leg in legs):
+        if kind == "tug":
+            if a.tug.good == "lox":
+                burned[p] += (1.0 - a.tug.earth_gas) * (math.exp(dv / (a.tug.isp_s * config.STANDARD_GRAVITY_M_S2)) - 1.0) * sum(
+                    flows[kind, p, q, g].sum() for g in GOODS)
+            continue
         burn = math.exp(dv / (a.isp_s * config.STANDARD_GRAVITY_M_S2)) - 1.0
         burned[p] += burn * a.oxygen_share * sum(flows[kind, p, q, g].sum() for g in GOODS)
     price = np.array([-answer.ineqlin.marginals[r] for r in budget_rows])

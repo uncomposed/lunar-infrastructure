@@ -78,11 +78,11 @@
   "reproducibility": {
     "command": "scripts/run_l1_industry.py",
     "external_data_sha256": {},
-    "git_commit": "3b3ae9ebeaaba842bd8b51856cb0e4ff3d65fcf3",
+    "git_commit": "b10b3bb01c5e42e046e5994fe526116e85fce97c",
     "git_worktree_dirty": true,
     "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
     "python": "3.12.3",
-    "source_tree_sha256": "1e362fd7e2a853e5bf0189b1efcbd119694f30ac3d381751c209aa733b7188e0",
+    "source_tree_sha256": "9fc9cef7f92e79b3748fbe323b364f8481074e4853f97e24cebe311bc944db07",
     "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
   },
   "stray_packets": {

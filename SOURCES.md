@@ -287,6 +287,18 @@ and chip needs are authored; no source was found for them.
   from search excerpts, not the full reports.
 - Total tether system under 30 times payload: Hoyt and Forward,
   [US patent 6,173,922](https://patents.justia.com/patent/6173922), from a search excerpt.
+- Tug thrusters, all read from search excerpts, not the papers:
+  argon, 2,500 s and 50%, [SpaceX figures via ISPreview](https://www.ispreview.co.uk/?p=33808);
+  oxygen, 2,874 s and 17% at 2,238 W with 27.0 mN measured,
+  [Acta Astronautica 203, 2023](https://www.sciencedirect.com/science/article/pii/S0094576522006713)
+  (thrust, speed and power agree with 17%);
+  oxygen with krypton, 3,118 s and 24.4% at 3,200 W,
+  [AQUAHET](https://www.sciencedirect.com/science/article/pii/S0094576525003935);
+  oxygen, about 1,000 s and 9%, [JSASS 2003](https://ui.adsabs.harvard.edu/abs/2003JSASS..51..606N/abstract);
+  magnesium, 2,420 s and 21%, [Hopkins and King](https://digitalcommons.mtu.edu/michigantech-p/13979);
+  vacuum arc, 2,360 s and 10%, [Acta Astronautica 2020](https://www.sciencedirect.com/science/article/abs/pii/S0094576520301405),
+  cathode metal not stated in the excerpt.
+- Aluminum-oxygen hot-fire tests: [NASA 1994](https://ntrs.nasa.gov/citations/19940017287).
 - HITRAN line list, [hitran.org](https://hitran.org): oxygen A-band
   (12,950-13,200 per cm), carbon dioxide (2,280-2,400) and water vapor
   (5,250-5,450), main isotopologues. Fetched by `lunar_trade/beam_safety.py`,

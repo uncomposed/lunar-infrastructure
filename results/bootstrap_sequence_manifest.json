@@ -1,10 +1,10 @@
 {
   "artifacts": {
-    "results/bootstrap_hybrid_cases.csv": "00440f0194079f13738e20b4af198b1fd60dafa54addd7eab4e6b759fc9de9ff",
-    "results/bootstrap_oxygen_value.csv": "ac02854d04fb3c6101c5c73f8df1f338c06252c02bc242c0ac7b0ae516039ef8",
-    "results/bootstrap_sequence.md": "e0e72f838f94ec6bcc13acd5dd7ae35a51f1863552f9261ac125f0d14f2c6c01",
-    "results/bootstrap_sequence_cases.csv": "82e6b8761ddd52f5eeabbc03adf29609e9e0d8e7b9018ec68801adac741786fb",
-    "results/bootstrap_sequence_history.csv": "5791f6c929480673b6eac1bbd527c882e2247c0c2032e9db6759909d55587917"
+    "results/bootstrap_hybrid_cases.csv": "86095baafa358b4065815f7fd3a6fa903ba8c25bc092f2044b67e81e347ab9a9",
+    "results/bootstrap_oxygen_value.csv": "d8745b9f84e6c851bf63082f0497f9cac2995dfe4381c1523246c4ffb8c07a6e",
+    "results/bootstrap_sequence.md": "7ed54b49338396ec912aed93ed0f2168adfa0f6e3742773b86a96876ea7b3120",
+    "results/bootstrap_sequence_cases.csv": "d464a9350e7d2ebcd2962fcb89f47f31754fb1cf7d183e0b4960993112ef24d9",
+    "results/bootstrap_sequence_history.csv": "7fa9da8059232f3cb95a4336b39f350bcb3c985231710d7c24640658d0cdea89"
   },
   "assumptions": {
     "aero_from": 0.0,
@@ -51,6 +51,12 @@
     "tether_minimum_t": 60.0,
     "tether_setup_steps": 1,
     "tether_total": 30.0,
+    "tug": null,
+    "tug_sun": 0.8,
+    "tug_t_per_mw": 20.0,
+    "tug_tank_per_propellant": 0.1,
+    "tug_wear_per_leg": 0.03,
+    "tug_wear_per_year": 0.1,
     "wear_per_leg": 0.005,
     "years": 15.0
   },
@@ -58,11 +64,11 @@
   "reproducibility": {
     "command": "scripts/run_bootstrap_sequence.py",
     "external_data_sha256": {},
-    "git_commit": "3b3ae9ebeaaba842bd8b51856cb0e4ff3d65fcf3",
+    "git_commit": "b10b3bb01c5e42e046e5994fe526116e85fce97c",
     "git_worktree_dirty": true,
     "platform": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
     "python": "3.12.3",
-    "source_tree_sha256": "1e362fd7e2a853e5bf0189b1efcbd119694f30ac3d381751c209aa733b7188e0",
+    "source_tree_sha256": "9fc9cef7f92e79b3748fbe323b364f8481074e4853f97e24cebe311bc944db07",
     "uv_lock_sha256": "99b7c0a44be1b6a1942758b66a340b97a12db65c8c19b04f3ed9dc5b89002ff8"
   }
 }

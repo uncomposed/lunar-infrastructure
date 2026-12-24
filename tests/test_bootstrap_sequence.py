@@ -5,7 +5,7 @@ import unittest
 import numpy as np
 
 from lunar_trade.bootstrap_sequence import (
-    GOODS, MADE, SWING, BootstrapAssumptions, best_sequence, solve_sequence,
+    GOODS, MADE, SPIRAL, SWING, TUG_PROPELLANTS, BootstrapAssumptions, best_sequence, solve_sequence,
 )
 
 
@@ -68,6 +68,31 @@ class BootstrapTests(unittest.TestCase):
         self.assertLessEqual(needed, plan.launched["chips"].sum() + 1e-2)
         self.assertGreaterEqual(plan.stocks["driver", "MOON"][13], a.driver_t - 1e-3)
         self.assertLess(sum(v[:14].sum() for v in plan.thrown.values()), 1e-6)
+
+    def test_tugs_need_power_and_arrive_late(self):
+        a = replace(self.a, tug=TUG_PROPELLANTS["argon, tested"])
+        plan = solve_sequence(a, 3)
+        self.assertGreater(plan.cargo_years, self.plan.cargo_years)
+        exhaust = a.tug.isp_s * 9.80665
+        burned = sum(plan.flows["tug", p, q, g].sum() * (math.exp(dv / exhaust) - 1)
+                     for (p, q), (dv, _) in SPIRAL.items() for g in GOODS)
+        self.assertGreater(burned, 100.0)
+        self.assertLessEqual(burned, plan.launched["argon"].sum() + 1e-3)
+        # Outbound freight is powered by the tugs that carry it, at most four steps a trip.
+        out = sum(plan.flows["tug", "LEO", "L1", g].sum() for g in GOODS)
+        work = out * (math.exp(7_000 / exhaust) - 1) * 1e3 * exhaust ** 2 / 2 / a.tug.efficiency / 3.6e9
+        self.assertLessEqual(work, plan.flows["tug", "LEO", "L1", "tug"].sum() / a.tug_t_per_mw * 8_766 * a.tug_sun * 2.0 + 1e-2)
+        self.assertEqual(sum(plan.flows["tug", "LEO", "L1", g][-1] for g in GOODS), 0.0)
+
+    def test_oxygen_tug_draws_on_the_same_oxygen(self):
+        plan = solve_sequence(replace(self.a, tug=TUG_PROPELLANTS["oxygen, tested"]), 3)
+        self.assertGreater(plan.launched["tug"].sum(), 1.0)
+        made = plan.oxygen.sum() + plan.launched["lox"].sum()
+        self.assertLessEqual(sum(plan.burned_oxygen.values()), made + 1e-2)
+
+    def test_metal_tug_needs_a_smelter(self):
+        with self.assertRaises(ValueError):
+            solve_sequence(replace(self.a, tug=TUG_PROPELLANTS["magnesium, tested"]), 3)
 
     def test_rejects_bad_inputs(self):
         for change in ({"isp_s": 0.0}, {"shield_fraction": 1.0}, {"moon_sun": 1.5}):

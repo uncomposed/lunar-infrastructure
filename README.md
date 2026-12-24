@@ -262,6 +262,8 @@ models on every push and pull request.
   tip-load sensitivity, and lifecycle EMLEO on one conditional frontier.
 - [What to build first](results/bootstrap_sequence.md): oxygen plant, aerobraking
   shuttle and lunar tether competing for the same launches, starting from nothing.
+- [Electric tugs and their propellant](results/electric_tugs.md): argon from Earth
+  against oxygen, magnesium and aluminum from the Moon.
 - [Near-side lunar industry by building type](results/l1_industry.md): flat-track
   launch sites for L1, a growth plan with two kinds of chip fab and an L1 yard,
   an Earth-import cutoff test, and laser rules including an air-blocked colour.

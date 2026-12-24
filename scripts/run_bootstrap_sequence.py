@@ -211,7 +211,7 @@ def main() -> None:
             "## Limits", "",
             "- Every tool is assumed ready when wanted. Development time, crew, spares and failed catches are not counted.",
             "- Flows are fractions of vehicles. Oxygen can be made and used within the same half-year, and hydrogen does not boil off.",
-            "- The hybrid cases use one factory study and chosen Earth shares. They ignore labor, maintenance crews and learning. Electric tugs are left out, and could weaken the case for the shuttle.",
+            "- The hybrid cases use one factory study and chosen Earth shares. They ignore labor, maintenance crews and learning. Electric tugs are left out here; [electric_tugs.md](electric_tugs.md) shows they take over most of the shuttle's work.",
             "- Lunar factories multiply without limit except Earth-made parts and time, so later totals are upper bounds.",
             "- The plan knows the future. The tether's reach to L1 is an assumed 150 m/s, not a solved trajectory.", "",
             "Provenance is in [SOURCES.md](../SOURCES.md). Reproduce with `make reproduce-bootstrap`."]

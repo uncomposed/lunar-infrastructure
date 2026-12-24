@@ -45,8 +45,8 @@ Percentages compare cargo-years: tonnes landed times the years they have to work
 
 | Year | Cargo landed (t) | Oxygen plant (t) | Oxygen made (t/y) | Oxygen from Earth (t/y) | Tether hardware (t) | Soil ballast (t) | Through Earth's air (t/y) |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 0 | 47 | 18 | 324 | 60 | 0 | 21 |
-| 2 | 0 | 433 | 262 | 338 | 60 | 192 | 96 |
+| 1 | 0 | 47 | 18 | 280 | 60 | 0 | 20 |
+| 2 | 0 | 433 | 262 | 382 | 60 | 192 | 97 |
 | 3 | 0 | 1,138 | 1,418 | 233 | 101 | 192 | 1,019 |
 | 4 | 293 | 2,056 | 3,231 | 0 | 101 | 192 | 2,269 |
 | 5 | 1,930 | 1,954 | 4,750 | 0 | 119 | 192 | 2,543 |
@@ -63,7 +63,7 @@ Percentages compare cargo-years: tonnes landed times the years they have to work
 | Low Earth orbit | 1.00 | 0.86 | 22,905 |
 | Transfer ellipse (GTO) | 1.86 | 0.71 | 5,049 |
 | High Earth ellipse | 2.17 | 0.66 | 4,760 |
-| L1 | 2.44 | 0.57 | 3,835 |
+| L1 | 2.48 | 0.57 | 3,835 |
 | Low lunar orbit | 2.71 | 0.48 | 6,603 |
 | Lunar surface | 1.96 | 0.21 | 6,184 |
 
@@ -93,11 +93,11 @@ Nothing here is fully lunar or fully imported. The Moon supplies bulk metal for 
 | Case | Smelter starts (year) | Panel-making starts (year) | Standing by year 5 (t) | By year 10 (t) | By year 15 (t) | Earth-made parts used (t) | Gain from having a tether |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Everything from Earth | - | - | 1,930 | 12,427 | 22,301 | - | +63% |
-| study pace / 2.5 | 1 | 1.5 | 5,008 | 39,671 | 73,677 | 25,447 | +64% |
-| study pace / 10 | 2 | 4 | 0 | 20,616 | 51,426 | 21,644 | +63% |
+| study pace / 2.5 | 1 | 1.5 | 5,008 | 39,671 | 73,677 | 25,442 | +64% |
+| study pace / 10 | 2 | 4 | 0 | 20,616 | 51,426 | 21,601 | +63% |
 | study pace / 25 | never | never | 2,000 | 12,485 | 22,325 | 0 | +64% |
-| study pace / 10, 1.5x Earth share | 1.5 | 2.5 | 0 | 17,780 | 38,175 | 22,495 | +63% |
-| study pace / 10, a third of Earth share | 3.5 | 7.5 | 0 | 10,190 | 96,480 | 15,644 | +64% |
+| study pace / 10, 1.5x Earth share | 1.5 | 2.5 | 0 | 17,780 | 38,175 | 22,466 | +63% |
+| study pace / 10, a third of Earth share | 3.5 | 7.5 | 0 | 10,190 | 96,480 | 15,637 | +64% |
 
 **Solar:** first panels come from Earth (44 to 285 t), then most are assembled on the Moon (1,169 to 766 t). Banning lunar panel-making costs 5% at the fast pace and 1% at the slower one, so it helps but is not the bottleneck.
 
@@ -139,7 +139,7 @@ This second step is energy arithmetic, not a growth plan. Weightless refining wo
 
 - Every tool is assumed ready when wanted. Development time, crew, spares and failed catches are not counted.
 - Flows are fractions of vehicles. Oxygen can be made and used within the same half-year, and hydrogen does not boil off.
-- The hybrid cases use one factory study and chosen Earth shares. They ignore labor, maintenance crews and learning. Electric tugs are left out, and could weaken the case for the shuttle.
+- The hybrid cases use one factory study and chosen Earth shares. They ignore labor, maintenance crews and learning. Electric tugs are left out here; [electric_tugs.md](electric_tugs.md) shows they take over most of the shuttle's work.
 - Lunar factories multiply without limit except Earth-made parts and time, so later totals are upper bounds.
 - The plan knows the future. The tether's reach to L1 is an assumed 150 m/s, not a solved trajectory.
 
