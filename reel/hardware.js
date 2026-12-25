@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { fit } from "./models.js";
 import { PAL, std, lit, lerp, smooth, rng, noise, glow, mesh as M, SUN } from "./kit.js";
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, UP = V(0, 1, 0), memo = {}, once = (k, f) => memo[k] ??= f();
 const box = (x, y, z, sy = 1) => new THREE.BoxGeometry(x, y, z, 1, sy, 1), slab = (x, y, z, r = 0.02) => new RoundedBoxGeometry(x, y, z, 1, r);
@@ -32,7 +33,7 @@ const bumps = (n, h, k) => bake(n, (u, v, i) => { const x = i % n, y = (i - x) /
 function inked(n, draw) { const c = document.createElement("canvas"); c.width = c.height = n; const g = c.getContext("2d", { willReadFrequently: true }); draw(g); const p = g.getImageData(0, 0, n, n).data; return Float32Array.from({ length: n * n }, (_, i) => p[i * 4] / 255); }
 
 /** What metal sees: black sky, a soft bright patch round the Sun, sunlit ground below. */
-const sky = () => once("sky", () => {
+export const sky = () => once("sky", () => {
   const w = 512, h = 256, d = new Uint16Array(w * h * 4), S = V(...SUN).normalize(), f = THREE.DataUtils.toHalfFloat, one = f(1), p = V();
   for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i += 4) {
     const e = (j + 0.5) / h * PI - PI / 2, a = ((k + 0.5) / w - 0.5) * 2 * PI; p.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a));
@@ -203,26 +204,11 @@ export function cargoPod() {
 /** Four-legged lander, feet at y = 0, about 7 tall. userData.engine(0..1) lights the plume. Legs and feet are separate meshes that s02 flexes. */
 export function lander() {
   const g = new THREE.Group(), D = PI / 4;
-  dress(g, make("lander", (b) => {
-    // Descent stage: foil sides between metal corner posts, tanks bulging at the bottom.
-    b.put("foil", GOLD, facet(1.88, 2.04, 1.72), 0, 3).put("paint", DARK, facet(1.95, 1.95, 0.1), 0, 3.92).put("metal", GUN, facet(2.1, 2.0, 0.12), 0, 2.09);
-    ringAt(8, (a, i) => {
-      b.rod("metal", STEEL, polar(a, 2.06, 2.1), polar(a, 1.9, 3.92), 0.04, 6); const c = a + PI / 8;
-      if (i % 2) b.at("foil", 0xcfd3d8, slab(0.1, 0.95, 0.95, 0.04), c, 1.83, 3.05, 0.08).at("metal", STEEL, slab(0.03, 0.06, 0.5, 0.01), c, 1.88, 3.4);
-      else { b.at("paint", WHITE, slab(0.07, 0.8, 1, 0.02), c, 1.83, 3.2, 0.08); for (let k = 0; k < 5; k++) b.at("metal", STEEL, box(0.05, 0.03, 0.86), c, 1.87, 2.94 + k * 0.13); }
-    });
-    ringAt(4, (a) => b.at("metal", STEEL, ball(0.46, 20), a, 1.12, 2.02).at("metal", GUN, cyl(0.47, 0.47, 0.05, 20), a, 1.12, 2.02), 0);
-    b.put("metal", GUN, turn([[0.95, 1.0], [0.97, 1.0], [0.9, 1.12], [0.72, 1.5], [0.48, 1.86], [0.33, 2.1], [0.3, 2.1], [0.45, 1.84], [0.69, 1.49], [0.88, 1.1], [0.95, 1.0]], 40)); for (const [y, R] of [[1.2, 0.87], [1.4, 0.775], [1.62, 0.64]]) b.put("metal", STEEL, hoop(R, 0.014, 36, 5), 0, y, 0, PI / 2);
-    ringAt(4, (a) => b.rod("metal", STEEL, polar(a, 0.95, 2.1), polar(a, 0.52, 1.78), 0.035, 6), 0);
-    // Upper stage: faceted white cabin, dark windows, hatch and rails.
-    b.put("paint", WHITE, facet(1.5, 1.78, 1.55), 0, 4.76).put("metal", STEEL, facet(1.54, 1.54, 0.07), 0, 5.54).put("paint", WHITE, facet(0.72, 1.44, 0.62), 0, 5.87).put("metal", STEEL, cyl(0.62, 0.7, 0.18, 32), 0, 6.24).put("metal", GUN, cyl(0.5, 0.5, 0.1, 28), 0, 6.34).bolts(SILVER, 14, 0.56, 6.335, 0.022);
-    b.put("foil", GOLD, facet(1.84, 1.9, 0.2), 0, 4.06); const F = PI / 8; // panels face the odd eighths
-    for (const c of [F, F + PI / 2]) for (const s of [-1, 1]) b.at("metal", GUN, slab(0.05, 0.46, 0.42, 0.03), c + s * 0.17, 1.52 + 0.01, 4.98, 0.18).at("metal", 0x0b0f16, slab(0.05, 0.36, 0.32, 0.03), c + s * 0.17, 1.535, 4.98, 0.18);
-    b.at("paint", GREY, slab(0.06, 1, 0.8, 0.03), F + PI / 4, 1.55, 4.66, 0.18).at("metal", STEEL, cyl(0.07, 0.07, 0.05, 12), F + PI / 4, 1.6, 4.66, -PI / 2 + 0.18);
-    ringAt(4, (a) => { const P = polar(a, 1.72, 5.12); b.rod("metal", STEEL, polar(a, 1.45, 5.0), P, 0.05).at("paint", WHITE, slab(0.24, 0.24, 0.24, 0.04), a, 1.74, 5.12); for (const [x, y, z] of [[0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const p = polar(a, 1.76, 5.12 + 0.17 * y), r = V(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(0.17 * z); b.put("metal", GUN, cyl(0.035, 0.075, 0.13, 14, true), p.x + r.x, p.y, p.z + r.z, y ? 0 : z * -PI / 2 , 0, 0); if (y) b.put("metal", DARK, cyl(0.05, 0.05, 0.02, 10), p.x, p.y, p.z); } }, D);
-    ringAt(4, (a) => b.rod("metal", SILVER, polar(a, 1.5, 5.62), polar(a, 1.2, 5.98), 0.02, 6), 0); b.put("metal", SILVER, new THREE.SphereGeometry(0.42, 24, 8, 0, 2 * PI, 0, 0.9), 0.95, 6.32, -0.6, 2.6, 0, 0.4).rod("metal", STEEL, V(0.85, 5.8, -0.5), V(0.95, 6.5, -0.6), 0.03).rod("metal", STEEL, V(-0.9, 5.7, 0.5), V(-1, 6.9, 0.55), 0.012, 5);
-    b.pipe("metal", SILVER, [polar(0.2, 1.7, 4.2), polar(0.2, 1.95, 3.9), polar(0.2, 2.02, 3), polar(0.25, 2.1, 2.2), polar(0.4, 1.4, 1.95)], 0.03, 24).pipe("metal", DARK, [polar(2.6, 1.7, 4.4), polar(2.6, 1.96, 3.9), polar(2.55, 2.0, 3), polar(2.5, 2.1, 2.2)], 0.025, 20);
-  }, 2.6, 0.3));
+  // Body: Gateway's logistics module stood on end. Its insulated propulsion section and foil skirt are the descent stage.
+  const put = (o, y, turn = 0) => { o.position.y = y; o.rotation.y = turn; g.add(o); return o; };
+  put(fit("cargoModule", [[0, 1, 0], [-1, 0, 0], [0, 0, 1]], [0.72, 0.9, 0.9], [15.46, 0, 0]), 4.05, PI / 8);
+  put(fit("lmBell", [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 1.7, [0, 1.12, 0], { color: 0x55524e, roughness: 0.55 }), 2.1); put(fit("lmThrusters", [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 0.86, [0, 3.36, 0]), 5.0, PI / 8);
+  put(fit("ring", [[0, 1, 0], [-1, 0, 0], [0, 0, 1]], 0.0085), 6.05);
   const legs = once("geo:legs", () => Array.from({ length: 4 }, (_, i) => {
     const a = i * PI / 2 + D, top = polar(a, 1.9, 3.5), foot = polar(a, 3.7, 0.12), d = V().subVectors(top, foot), len = d.length(), mid = V().addVectors(top, foot).multiplyScalar(0.5), q = new THREE.Quaternion().setFromUnitVectors(UP, d.normalize()), P = (u, o = 0) => foot.clone().addScaledVector(d, len * u).add(V(0, o, 0));
     const b = builder(1.8, 0.6); b.rod("metal", SILVER, P(0), P(0.5), 0.065, 14).rod("metal", STEEL, P(0.42), P(1), 0.1, 14).rod("metal", GUN, P(0.4), P(0.44), 0.125, 14).rod("metal", GUN, P(0.7), P(0.73), 0.12, 14).put("metal", STEEL, ball(0.13, 14), foot.x, 0.17, foot.z);
@@ -273,6 +259,8 @@ export function plant() {
     b.put("metal", GUN, turn([[1.5, -0.14], [1.6, -0.14], [1.6, 0.14], [1.5, 0.14]], 56)); ringAt(48, (a) => b.at("metal", GUN, box(0.1, 0.24, 0.1), a, 1.63, 0));
     ringAt(8, (a, i) => { for (const y of [-0.7, 0.7]) b.at("metal", i ? DARK : 0xe9e6e0, slab(0.1, 0.92, 0.13, 0.02), a, 1.52, y); for (const y of [-2.6, 2.6]) b.at("metal", DARK, slab(0.07, 0.3, 0.12, 0.02), a, 1.52, y); });
   }));
+  // Process module: Gateway's airlock laid beside the kiln.
+  const lab = fit("airlock", [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 0.95, [3.66, -3.41, 0]); lab.position.set(0.6, 0.1, -5.2); g.add(lab);
   drum.position.y = 2.4; drum.rotation.order = "ZYX"; drum.rotation.z = PI / 2 - 0.12; spin.add(drum); g.add(spin);
   const win = M(box(0.06, 0.5, 1.6), lit(PAL.power, 1.6), 4.98, 2.4, 0), hot = glow(PAL.fire, 4, 0.8); hot.position.set(-3.1, 2.8, 0); g.add(win, hot);
   g.userData = { run: (t) => { drum.rotation.y = t * 0.9; }, glow: (k) => { hot.material.opacity = k; } }; return g;
@@ -280,23 +268,10 @@ export function plant() {
 /** Slow electric tug, flies toward +y. userData.fold(1) tucks the wings away, userData.thrust(0..1) lights the engines. */
 export function tug() {
   const g = new THREE.Group(), cell = Object.assign(cellSkin(), { side: 2 }), wings = [], E = [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]];
-  dress(g, make("tug", (b) => {
-    b.put("paint", WHITE, slab(1.42, 2.5, 1.42, 0.04)); for (const x of [-1, 1]) for (const z of [-1, 1]) b.put("metal", STEEL, slab(0.11, 2.62, 0.11, 0.02), x * 0.7, 0, z * 0.7); for (const y of [-1.27, 0.1, 1.27]) for (const s of [-1, 1]) b.put("metal", STEEL, slab(1.5, 0.09, 0.09, 0.015), 0, y, s * 0.7).put("metal", STEEL, slab(0.09, 0.09, 1.5, 0.015), s * 0.7, y);
-    for (const s of [-1, 1]) {
-      // Radiator below, wrapped equipment bay above, on the two wide faces
-      b.put("paint", WHITE, slab(1.12, 1.1, 0.05, 0.015), 0, -0.6, s * 0.755); for (let i = 0; i < 9; i++) b.put("metal", SILVER, box(0.03, 1.04, 0.05), -0.48 + i * 0.12, -0.6, s * 0.79);
-      b.put("foil", GOLD, slab(1.14, 0.98, 0.08, 0.03), 0, 0.68, s * 0.74); b.put("foil", 0xd6dade, slab(0.42, 0.36, 0.2, 0.04), s * -0.25, 0.8, s * 0.83).put("metal", GUN, cyl(0.1, 0.12, 0.16, 18), s * 0.3, 0.92, s * 0.84, PI / 2).put("metal", 0x0b0f16, cyl(0.08, 0.08, 0.17, 18), s * 0.3, 0.92, s * 0.845, PI / 2).put("paint", DARK, slab(0.3, 0.12, 0.08, 0.02), s * 0.28, 0.5, s * 0.8);
-      // Wing drives
-      b.put("metal", GUN, cyl(0.26, 0.3, 0.12, 24), s * 0.76, 0, 0, 0, 0, PI / 2).put("metal", SILVER, cyl(0.16, 0.16, 0.2, 20), s * 0.88, 0, 0, 0, 0, PI / 2).put("metal", STEEL, slab(0.1, 3.0, 0.1, 0.02), s * 1.0, 0).put("foil", GOLD, slab(0.05, 0.8, 1.1, 0.02), s * 0.72, 0.68).put("foil", GOLD, slab(0.05, 0.8, 1.1, 0.02), s * 0.72, -0.72);
-      for (const e of [-1, 1]) { b.rod("metal", STEEL, V(s * 0.76, 0, e * 0.24), V(s * 1.0, e * 1.1, 0), 0.02, 6); b.put("paint", DARK, slab(0.15, 0.17, 0.15, 0.03), s * 0.72, 1.3, e * 0.72); b.put("metal", STEEL, cyl(0.03, 0.06, 0.11, 12, true), s * 0.72, 1.3, e * 0.85, e * -PI / 2).put("metal", STEEL, cyl(0.03, 0.06, 0.11, 12, true), s * 0.72, 1.43, e * 0.72, PI); }
-    }
-    // Docking collar, matching the load's ring
-    b.put("metal", STEEL, turn([[0.82, 1.29], [0.82, 1.35], [0.6, 1.76], [0.66, 1.76], [0.66, 1.84], [0.46, 1.84], [0.46, 1.6]], 40)).put("metal", SILVER, hoop(0.55, 0.06, 40, 10), 0, 1.86, 0, PI / 2).bolts(GUN, 20, 0.6, 1.845, 0.016); ringAt(4, (a) => b.at("metal", GUN, slab(0.2, 0.14, 0.16, 0.02), a, 0.64, 1.72).at("metal", SILVER, slab(0.06, 0.2, 0.12, 0.015), a, 0.7, 1.84, 0.25), PI / 4); b.put("metal", DARK, cyl(0.45, 0.45, 0.04, 28), 0, 1.62);
-    b.rod("metal", STEEL, V(0.5, 1.3, 0.72), V(0.62, 1.75, 0.95), 0.02, 6).put("metal", SILVER, new THREE.SphereGeometry(0.3, 20, 6, 0, 2 * PI, 0, 0.85), 0.62, 1.56, 1.02, -2.2).rod("metal", STEEL, V(-0.6, 1.3, -0.7), V(-0.75, 2.1, -0.9), 0.01, 5);
-    // Engine deck: four ion engines on gimbals
-    b.put("metal", GUN, slab(1.62, 0.2, 1.62, 0.04), 0, -1.4).bolts(SILVER, 12, 0.72, -1.3, 0.02); for (const [x, z] of E) { b.put("metal", STEEL, turn([[0.18, -0.02], [0.29, -0.02], [0.29, 0.03], [0.26, 0.03], [0.25, 0.22], [0.16, 0.32], [0, 0.32]], 28), x, -1.8, z).put("metal", GUN, turn([[0.225, -0.025], [0.25, -0.025], [0.25, 0.0], [0.225, 0.0], [0.225, -0.025]], 28), x, -1.8, z).put("metal", DARK, cyl(0.03, 0.04, 0.2, 8), x * 1.75, -1.72, z * 1.1); ringAt(6, (a) => b.put("metal", DARK, slab(0.03, 0.18, 0.05, 0.008), x + 0.265 * Math.cos(a), -1.68, z + 0.265 * Math.sin(a), 0, -a)); }
-    b.pipe("metal", SILVER, [V(0, -1.55, 0), V(0.15, -1.62, 0.15), V(0.32, -1.52, 0.32)], 0.025, 10).pipe("metal", SILVER, [V(0, -1.55, 0), V(-0.15, -1.62, -0.15), V(-0.32, -1.52, -0.32)], 0.025, 10);
-  }));
+  // Body: Gateway's Power and Propulsion Element, a real electric tug, with a docking ring on the nose.
+  g.add(fit("tugBody", [[0, 1, 0], [1, 0, 0], [0, 0, -1]], 0.46, [-2.74, 0.41, -0.4]));
+  const nose = fit("dock", [[0, 1, 0], [-1, 0, 0], [0, 0, 1]], 0.0065, [668, 0, -12]); nose.position.y = 1.55; g.add(nose);
+  dress(g, make("tug", (b) => { for (const s of [-1, 1]) b.put("metal", STEEL, cyl(0.14, 0.14, 0.5, 20), s * 0.86, 0, 0, 0, 0, PI / 2).put("metal", GUN, cyl(0.24, 0.24, 0.12, 24), s * 0.8, 0, 0, 0, 0, PI / 2); }));
   const each = (key, f) => once("geo:tug" + key, () => mergeGeometries(E.map(([x, z]) => f().translate(x, 0, z)))), c = new THREE.Mesh(each("fire", () => new THREE.ConeGeometry(0.34, 4.5, 18, 1, true).rotateX(PI).translate(0, -4, 0)), exhaust(0x5db7ff, 0.6)), fire = [c];
   g.add(c, new THREE.Mesh(each("grid", () => new THREE.CircleGeometry(0.22, 24).rotateX(PI / 2).translate(0, -1.81, 0)), lit(PAL.oxygen, 2))); for (const [x, z] of E) { const h = glow(0x7cc7ff, 1.8); h.position.set(x, -1.9, z); g.add(h); fire.push(h); }
   for (const s of [-1, 1]) { const root = new THREE.Group(); root.position.x = s * 0.8; g.add(root); let at = root; const set = []; for (let i = 0; i < 6; i++) { const j = new THREE.Group(); j.position.x = i ? s * 1.9 : s * 0.25; at.add(j); j.add(M(leaf(1.88, 3.4, true), cell, s * 0.95)); set.push(j); at = j; } wings.push([s, set]); }
@@ -346,6 +321,8 @@ export function tetherTip() {
     b.put("metal", GUN, cyl(0.26, 0.34, 0.2, 28), 0, 0.5).put("metal", 0x0b0f16, cyl(0.12, 0.14, 0.06, 24), 0, 0.39); ringAt(3, (a) => b.at("metal", SILVER, cyl(0.04, 0.05, 0.08, 14), a, 0.22, 0.38), 0.4);
     b.pipe("metal", DARK, [polar(0.8, 0.5, 1.36), polar(0.8, 0.7, 1.42), polar(0.8, 0.86, 1.28), polar(0.78, 0.86, 0.9), polar(0.7, 0.84, 0.62), polar(0.5, 0.66, 0.5)], 0.02, 24).pipe("metal", SILVER, [polar(3.9, 0.3, 1.8), polar(3.9, 0.44, 1.7), polar(3.9, 0.6, 1.42), polar(3.9, 0.72, 1.36)], 0.022, 18);
   }));
+  // A real docking ring round the drum, and thermal-blanketed joints from the station's arm over each claw.
+  const collar = fit("dock", [[0, 1, 0], [-1, 0, 0], [0, 0, 1]], 0.0088, [668, 0, -12]); collar.position.y = 1.22; g.add(collar); for (let i = 0; i < 4; i++) { const w = fit("wrist", [[0, 1, 0], [-1, 0, 0], [0, 0, 1]], 0.62), a = i * PI / 2 + PI / 4; w.position.set(0.78 * Math.cos(a), 0.8, 0.78 * Math.sin(a)); w.rotation.y = -a; g.add(w); }
   const seam = M(cyl(0.79, 0.79, 0.08, 40, true), lit(PAL.power, 1.8), 0, 0.95); seam.castShadow = false; g.add(seam);
   const claw = make("claw", (b) => {
     const s = new THREE.Shape(); s.moveTo(-0.06, 0.06); s.lineTo(0.1, 0.08); s.lineTo(0.22, -0.2); s.lineTo(0.2, -0.78); s.lineTo(0.08, -1.02); s.lineTo(-0.3, -1.02); s.lineTo(-0.33, -0.9); s.lineTo(-0.02, -0.88); s.lineTo(0.05, -0.74); s.lineTo(0.04, -0.2); s.closePath();
@@ -354,7 +331,7 @@ export function tetherTip() {
     b.put("metal", STEEL, slab(0.1, 0.5, 0.1, 0.015), 0.11, -0.45).put("metal", GUN, cyl(0.075, 0.075, 0.3, 18), 0.02, 0.0, 0, PI / 2).put("metal", GUN, slab(0.34, 0.09, 0.09, 0.015), -0.14, -0.95).put("paint", DARK, slab(0.24, 0.04, 0.2, 0.012), -0.2, -0.875);
     b.rod("metal", STEEL, V(0.02, 0.1, 0), V(0.24, -0.3, 0), 0.028, 10).rod("metal", SILVER, V(0.24, -0.3, 0), V(0.24, -0.62, 0), 0.018, 8).put("metal", GUN, slab(0.1, 0.06, 0.1, 0.012), 0.21, -0.64);
   });
-  for (let i = 0; i < 4; i++) { const p = new THREE.Group(); p.rotation.y = i * PI / 2; const c = dress(new THREE.Group(), claw); c.position.set(0.6, 0.6, 0); p.add(c); g.add(p); claws.push(c); }
+  for (let i = 0; i < 4; i++) { const p = new THREE.Group(); p.rotation.y = i * PI / 2; const c = dress(new THREE.Group(), claw), f = fit("finger", [[0, -1, 0], [1, 0, 0], [0, 0, 1]], 1.15); f.position.set(0.17, 0.02, -0.1); c.add(f); c.position.set(0.6, 0.6, 0); p.add(c); g.add(p); claws.push(c); }
   const beacon = glow(PAL.power, 3, 0.9); beacon.position.y = 1; g.add(beacon); g.userData = { beacon, grip: (k) => claws.forEach((c) => { c.rotation.z = lerp(0.95, -0.12, k); }) }; g.userData.grip(0); return g;
 }
 
@@ -362,18 +339,26 @@ export function tetherTip() {
 export function tetherHub() {
   const g = new THREE.Group();
   dress(g, make("hub", (b) => {
-    b.put("paint", WHITE, turn([[0, -2.6], [0.9, -2.6], [1.5, -2.1], [1.5, 2.1], [0.9, 2.6], [0, 2.6]], 40)).put("metal", GUN, cyl(1.62, 1.62, 0.3, 40), 0, 1.3).put("metal", GUN, cyl(1.62, 1.62, 0.3, 40), 0, -1.3);
+    // The hull between the reels is a real station module, added below.
     for (const s of [-1, 1]) {
       // Cable reel and guide at each end
       b.put("metal", SILVER, cyl(1.15, 1.15, 0.18, 32), 0, s * 3.7).put("metal", SILVER, cyl(1.15, 1.15, 0.18, 32), 0, s * 2.8).put("metal", DARK, cyl(0.8, 0.8, 0.8, 32), 0, s * 3.25).put("metal", STEEL, cyl(s > 0 ? 0.1 : 0.5, s > 0 ? 0.5 : 0.1, 1.5, 24), 0, s * 4.5);
-      ringAt(6, (a) => b.at("foil", GOLD, ball(0.55, 18), a, 1.75, s * 0.45), s > 0 ? 0 : PI / 6);
       // Truss out to the wing
       const c = [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4]]; for (const [y, z] of c) b.rod("metal", SILVER, V(s * 1.4, y, z), V(s * 12.6, y, z), 0.06, 6);
       for (let i = 0; i < 14; i++) for (let j = 0; j < 4; j++) { const [y, z] = c[(j + i % 2) % 4], [p, q] = c[(j + 1 + i % 2) % 4], x = 1.4 + i * 0.8; b.rod("metal", STEEL, V(s * x, y, z), V(s * (x + 0.8), p, q), 0.03, 5); }
       // Radiators, edge-on to the wings
-      b.rod("metal", STEEL, V(0, 0, s * 1.4), V(0, 0, s * 2.4), 0.12, 8); for (let i = 0; i < 3; i++) b.put("paint", WHITE, slab(0.08, 3.4, 1.5, 0.03), 0, 0, s * (3.1 + i * 1.6));
+      b.rod("metal", STEEL, V(0, 0, s * 1.4), V(0, 0, s * 2.4), 0.12, 8); for (let i = 0; i < 3; i++) b.put("paint", GREY, slab(0.08, 3.4, 1.5, 0.03), 0, 0, s * (3.1 + i * 1.6));
     }
   }));
-  const cells = cellSkin(); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) for (const y of [-1, 1]) { const p = M(leaf(1.75, 3.5, true), cells, s * (4.3 + i * 1.85), y * 2.3, 0); g.add(p); }
+  g.add(fit("halo", [[1, 0, 0], [0, 0, 1], [0, 1, 0]], 0.76, [0, 0, 3.71]), fit("bigArray", [[0, 0, 1], [1, 0, 0], [0, 1, 0]], 0.62)); for (const s of [-1, 1]) { const d = fit("dock", [[0, s, 0], [-1, 0, 0], [0, 0, 1]], 0.011, [668, 0, -12]); d.position.y = s * 2.7; g.add(d); }
   return g;
 }
+
+/** NASA's Space Exploration Vehicle, wheels at y = 0, facing +z. */
+export const rover = () => fit("rover", [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 1, [0, -2.24, -0.4]);
+/** NASA's RASSOR digging robot, a little over life size, wheels at y = 0 and the front drum dug into the soil, facing +z. */
+export const digger = () => fit("digger", [[1, 0, 0], [0, 1, 0], [0, 0, 1]], 1.5, [0, -0.36, 0.1], { color: 0x8a8378 });
+/** Gateway's habitation module lying on the ground along x, as a shelter. */
+export const shelter = () => { const g = new THREE.Group(), h = fit("halo", [[0, 0, 1], [0, 1, 0], [1, 0, 0]], 1, [0, -2.72, 3.7]); h.position.y = 0.35; g.add(h); dress(g, make("shelter", (b) => { for (const x of [-2.4, 0, 2.4]) b.put("metal", STEEL, box(0.16, 0.7, 3.4), x, 0.35).put("metal", GUN, box(0.6, 0.08, 4), x, 0.04); })); return g; };
+/** Any real part, for shots that build with them. */
+export { fit };

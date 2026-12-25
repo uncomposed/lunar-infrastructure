@@ -93,9 +93,9 @@ export function create(k) {
 
 /** Tank and folded tug, seated exactly as s05 leaves them. */
 function load(k, ship) {
-  const { THREE, PAL } = k, tank = k.tank(), tug = k.tug();
+  const { THREE, PAL } = k, tank = k.tank("tank-1"), tug = k.tug();
   tank.position.set(-1.1, 2.38, 0); tank.children.find((c) => c.isSprite).scale.setScalar(4.2);
-  tug.position.set(0.95, 2.47, 0.5); tug.scale.setScalar(0.85); tug.userData.fold(1); ship.add(tank, tug); ship.userData.tank = tank;
+  tug.position.set(0.95, 2.47, 0.5); tug.scale.setScalar(0.85); tug.userData.fold(1); ship.add(tank, tug); ship.userData.tank = tank; ship.userData.is = "shuttle";
   const c = document.createElement("canvas"); c.width = 128; c.height = 256; const g = c.getContext("2d"), grad = g.createLinearGradient(0, 0, 128, 256);
   grad.addColorStop(0, "#5f8fe0"); grad.addColorStop(0.55, "#284b98"); grad.addColorStop(1, "#1b3470"); g.fillStyle = grad; g.fillRect(0, 0, 128, 256); g.strokeStyle = "#0a1230"; g.lineWidth = 3;
   for (let x = 0; x <= 128; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); }

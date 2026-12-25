@@ -23,9 +23,9 @@ export function create(kit) {
   };
 
   // The same rocks as s04, cleared from under the feet.
-  const rock = new THREE.IcosahedronGeometry(1, 1), rr = kit.rng(41), rp = rock.attributes.position, dummy = new THREE.Object3D();
-  for (let i = 0; i < rp.count; i++) { const f = 0.75 + 0.5 * kit.noise(rp.getX(i) * 2 + 9, rp.getY(i) * 2 + rp.getZ(i) * 3 + 9, 4); rp.setXYZ(i, rp.getX(i) * f, rp.getY(i) * f * 0.7, rp.getZ(i) * f); } rock.computeVertexNormals();
-  const rocks = new THREE.InstancedMesh(rock, kit.std(0x77736d, { roughness: 1, metalness: 0, flatShading: true }), 420);
+  const rock = kit.boulder(5), rr = kit.rng(41), dummy = new THREE.Object3D();
+ 
+  const rocks = new THREE.InstancedMesh(rock, kit.rockSkin(), 420);
   for (let i = 0; i < 420; i++) {
     const a = rr() * 6.283, d = 5 + 110 * rr() ** 1.6, q = 0.05 + 0.75 * rr() ** 7, y = rr() * 6, x = d * Math.cos(a) - 2, z = d * Math.sin(a);
     dummy.position.set(x, H(x, z) + q * 0.15, z); dummy.rotation.y = y; dummy.scale.setScalar(Math.hypot(x - SITE_X, z - SITE_Z) < 5 ? 0 : q); dummy.updateMatrix(); rocks.setMatrixAt(i, dummy.matrix);
@@ -33,7 +33,7 @@ export function create(kit) {
   rocks.castShadow = rocks.receiveShadow = true; rocks.frustumCulled = false; scene.add(rocks);
 
   // Lander, with legs that can give. Feet stay put while the body sinks.
-  const ship = kit.lander(), pod = kit.cargoPod(); pod.position.y = ROOF; ship.add(pod); scene.add(ship);
+  const ship = kit.lander(), pod = kit.cargoPod("pod-0-0"); ship.userData.is = "lander-0-0"; pod.position.y = ROOF; ship.add(pod); scene.add(ship);
   const body = [], legs = [], pads = [];
   for (const o of [...ship.children]) {
     const q = o.geometry?.parameters;

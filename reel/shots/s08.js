@@ -1,6 +1,8 @@
 // s08: years 3 to 15 in seven seconds. Each tether dip sets off the next wave of building.
 // Crowds are InstancedMesh with a birth time per item; the vertex shader grows them, so nothing is updated per item.
-import { STAY } from "../landers.js";
+import { STAY, landerId } from "../ledger.js";
+import { base } from "../landers.js";
+import { clock } from "../timeline.js";
 const R = 300000, TANK_Y = 1.49, POD_Y = 1.13, RING = 0.45, CELL = 22;
 const DIP = [0.55, 1.85, 2.97, 3.92, 4.71, 5.36, 5.88, 6.28], LOAD = [1, 1, 1, 3, 3, 7, 7, 7];
 const FRONT = [0, 30, 60, 100, 150, 205, 260, 320], FIELD = [0, 0, 150, 240, 370, 560, 900, 1700];
@@ -16,15 +18,14 @@ export function create(k) {
   const H = (x, z) => land.userData.heightAt(x, z) - (x * x + z * z) / (2 * R), GU = land.userData.uniforms;
 
   // What is already here in year 3: the same base as the tether shot
-  const plant = add(k.plant(), -9, H(-9, -15), -15); plant.rotation.y = 0.35;
+  const site = base(scene, H), { plant, panels: first } = site, film = clock("s08");
   plant.traverse((o) => { if (o.material?.metalness > 0.7) { o.material.roughness = 0.62; o.material.metalness = 0.35; } }); // no mirror flash as the Sun swings past
-  const first = [[9, -17], [18, -20]].map(([x, z]) => add(k.panel(), x, H(x, z), z));
-  for (const [x, z] of STAY) add(k.lander(), x, H(x, z), z);
+  STAY.forEach(([x, z], n) => { add(k.lander(), x, H(x, z), z).userData.is = landerId(n, 0); });
 
-  const { crowd, part, T, yaw } = crowds(k, scene), r = k.rng(808);
+  const { crowd, real, part, T, yaw } = crowds(k, scene), r = k.rng(808);
   const box = (x, y, z, a = 0, b = 0, c = 0) => new THREE.BoxGeometry(x, y, z).translate(a, b, c);
   const cyl = (a, b, h, n, x = 0, y = 0, z = 0) => new THREE.CylinderGeometry(a, b, h, n).translate(x, y, z);
-  const S = 0xdde3ea, S2 = 0xb4bcc6, D = 0x3a4048, GOLD = PAL.power, HOT = 0xffa040;
+  const S = 0xb9bbbd, S2 = 0x8d9196, D = 0x33373d, GOLD = PAL.power, HOT = 0xffa040;
 
   const list = { plant: [], tank: [], smelter: [], beam: [], hall: [], vault: [], silo: [], tower: [], sphere: [], mast: [], panel: [], post: [] };
   // Camera: one climbing turn round the pad. Kept here because nothing may be built where it is about to fly.
@@ -82,6 +83,9 @@ export function create(k) {
     }
   }
 
+  // The nearest works are the real models, grown the same way. Beyond them the simpler shapes take over.
+  const split = (n, far) => { const f = (o) => Math.hypot(o.x, o.z) < far, near = list[n].filter(f); list[n] = list[n].filter((o) => !f(o)); return near; };
+  real(k.plant(), split("plant", 50)); real(k.shelter(), split("vault", 80).map((o) => ({ ...o, s: 1.5 })));
   const beams = [part(box(10, 0.14, 0.8, 0, 0.33), S), part(box(10, 0.14, 0.8, 0, -0.33), S), part(box(10, 0.6, 0.16), S)];
   crowd("beam", beams, list.beam);
   crowd("pop", [ // Lunar-made plant: the first plant's shape, in silver
@@ -90,23 +94,23 @@ export function create(k) {
   const tankParts = (y) => [part(new THREE.CapsuleGeometry(0.66, 1.4, 3, 10).translate(0, y, 0), PAL.oxygen, 1.15), part(cyl(0.8, 0.8, 0.14, 10, 0, y - 0.95), S), part(cyl(0.8, 0.8, 0.14, 10, 0, y + 0.95), S), part(cyl(0.3, 0.42, 0.3, 8, 0, y + 1.5), S), ...[0, 1, 2, 3].map((i) => part(box(0.1, 2.9, 0.1, 0.8 * Math.cos(i * 1.571 + 0.785), y, 0.8 * Math.sin(i * 1.571 + 0.785)), S))];
   crowd("pop", tankParts(TANK_Y), list.tank);
   crowd("pop", [ // Smelter: hall, furnace, a pouring stream and a glowing mould
-    part(box(15, 9, 7.5, 0, 1.6, -4.5), S), part(box(15.4, 0.5, 8, 0, 6.3, -4.5), S2), part(box(14, 1.1, 3, 0, 7, -4.5), S), part(cyl(2.3, 2.7, 11, 14, -4.6, 5.4, -2.2), S2), part(cyl(1.9, 1.9, 0.3, 14, -4.6, 11, -2.2), HOT, 1.5), part(cyl(0.5, 0.5, 14, 8, 5.5, 7, -7), S), part(cyl(0.5, 0.5, 12, 8, 3.8, 6, -7), S),
+    part(box(15, 9, 7.5, 0, 1.6, -4.5), S), part(box(15.4, 0.5, 8, 0, 6.3, -4.5), S2), part(box(14, 1.1, 3, 0, 7, -4.5), S), ...[-7, -4.7, -2.3, 0, 2.3, 4.7, 7].flatMap((x) => [part(box(0.34, 7.6, 0.3, x, 2.6, -0.62), S2), part(box(0.34, 7.6, 0.3, x, 2.6, -8.38), S2)]), ...[-5, -1.7, 1.7, 5].map((x) => part(box(1.5, 0.7, 1.7, x, 7.9, -4.5), D)), ...[2.2, 4.4, 6.6, 8.8].map((y) => part(cyl(2.75 - y * 0.04, 2.75 - y * 0.04, 0.22, 18, -4.6, y, -2.2), D)), part(cyl(0.28, 0.28, 9, 8).rotateZ(1.571).translate(1, 7.4, -1.6), S), part(cyl(0.18, 0.18, 9, 8).rotateZ(1.571).translate(1, 6.9, -1.2), S2), part(cyl(2.3, 2.7, 11, 14, -4.6, 5.4, -2.2), S2), part(cyl(1.9, 1.9, 0.3, 14, -4.6, 11, -2.2), HOT, 1.5), part(cyl(0.5, 0.5, 14, 8, 5.5, 7, -7), S), part(cyl(0.5, 0.5, 12, 8, 3.8, 6, -7), S),
     part(cyl(1.5, 1, 1.7, 10, -0.4, 6.6, 1.4), D), part(box(0.5, 5.4, 0.5, -0.4, 3.1, 1.9), HOT, 2), part(box(11.5, 0.8, 2.4, -0.4, 0.25, 2.4), D), part(box(10.6, 0.16, 1.3, -0.4, 0.68, 2.4), HOT, 1.6), part(box(10, 0.7, 0.08, 1.5, 4.4, -0.72), GOLD, 1.3)], list.smelter);
-  crowd("pop", [part(box(17, 10, 11, 0, 0), S), ...[-6, -2, 2, 6].flatMap((x) => [part(new THREE.CylinderGeometry(2.3, 2.3, 11, 3).rotateX(Math.PI / 2).translate(x, 5.6, 0), S2)]), ...[1, -1].map((s) => part(box(14.5, 0.8, 0.12, 0, 3.2, s * 5.53), GOLD, 1.5)), part(box(4, 3.4, 0.14, -4, 1.4, 5.55), D)], list.hall);
-  const vault = [part(new THREE.CylinderGeometry(3.7, 3.7, 17, 18).rotateZ(Math.PI / 2).translate(0, 0.6, 0), S), ...[-6, -2, 2, 6].map((x) => part(new THREE.CylinderGeometry(3.85, 3.85, 0.4, 18).rotateZ(Math.PI / 2).translate(x, 0.6, 0), S2))]; for (const s of [-1, 1]) vault.push(part(box(0.1, 0.9, 3.6, s * 8.53, 1.9), GOLD, 1.5));
+  crowd("pop", [part(box(17, 10, 11, 0, 0), S), ...[-6, -2, 2, 6].flatMap((x) => [part(new THREE.CylinderGeometry(2.3, 2.3, 11, 3).rotateX(Math.PI / 2).translate(x, 5.6, 0), S2)]), ...[1, -1].map((s) => part(box(14.5, 0.8, 0.12, 0, 3.2, s * 5.53), GOLD, 1.5)), part(box(4, 3.4, 0.14, -4, 1.4, 5.55), D), ...[-8.4, -5.6, -2.8, 0, 2.8, 5.6, 8.4].flatMap((x) => [part(box(0.3, 5.4, 0.36, x, 2.4, 5.6), S2), part(box(0.3, 5.4, 0.36, x, 2.4, -5.6), S2)]), ...[-6, -2, 2, 6].map((x) => part(box(1.2, 0.9, 2, x + 1.2, 7.2, 1.5), D)), part(cyl(0.22, 0.22, 17, 8).rotateZ(1.571).translate(0, 5.3, 5.9), S), part(cyl(0.22, 0.22, 17, 8).rotateZ(1.571).translate(0, 5.3, -5.9), S)], list.hall);
+  const vault = [part(new THREE.CylinderGeometry(3.7, 3.7, 17, 18).rotateZ(Math.PI / 2).translate(0, 0.6, 0), S), ...[-8.2, -6.2, -4.1, -2, 0, 2, 4.1, 6.2, 8.2].map((x) => part(new THREE.CylinderGeometry(3.85, 3.85, 0.26, 18).rotateZ(Math.PI / 2).translate(x, 0.6, 0), S2))]; for (const s of [-1, 1]) vault.push(part(box(0.1, 0.9, 3.6, s * 8.53, 1.9), GOLD, 1.5));
   crowd("pop", vault, list.vault);
   crowd("pop", [part(box(5.6, 26, 5.2, 0, 9), S), part(box(4, 2, 3.6, 0, 22.8), S2), ...[3, 7, 11, 15, 19].flatMap((y) => [part(box(5.7, 0.5, 3.6, 0, y), GOLD, 1.15), part(box(4, 0.5, 5.3, 0, y), GOLD, 1.15)])], list.tower);
-  crowd("pop", [part(cyl(3.3, 3.3, 17, 14, 0, 5.5), S), part(cyl(0.8, 3.3, 1.7, 14, 0, 14.8), S2), part(cyl(3.42, 3.42, 0.35, 14, 0, 5), S2), part(cyl(3.42, 3.42, 0.35, 14, 0, 10), S2), part(box(1, 16, 0.4, 0, 6, 3.4), D)], list.silo);
+  crowd("pop", [part(cyl(3.3, 3.3, 17, 14, 0, 5.5), S), part(cyl(0.8, 3.3, 1.7, 14, 0, 14.8), S2), part(cyl(3.42, 3.42, 0.35, 14, 0, 5), S2), part(cyl(3.42, 3.42, 0.35, 14, 0, 10), S2), part(box(0.7, 16, 0.3, 0, 6, 3.4), D), ...[1.2, 3, 6.7, 8.4, 11.6, 13.2].map((y) => part(cyl(3.36, 3.36, 0.14, 18, 0, y), D)), part(cyl(0.24, 0.24, 15, 8, 2.6, 6.5, 2.6), S), part(cyl(3.7, 3.7, 0.12, 18, 0, 13.9), D)], list.silo);
   crowd("pop", [part(new THREE.SphereGeometry(3.2, 16, 10).translate(0, 4.4, 0), S), part(cyl(3.27, 3.27, 0.5, 18, 0, 4.4), PAL.oxygen, 1.2), ...[0, 1, 2, 3].map((i) => part(cyl(0.2, 0.2, 8, 6, 2.5 * Math.cos(i * 1.571), 0.8, 2.5 * Math.sin(i * 1.571)), S2))], list.sphere);
   crowd("pop", [part(cyl(0.3, 0.7, 34, 6, 0, 14), S), part(box(17, 0.8, 0.8, 4, 29), S), part(box(2.4, 1.8, 1.6, -3.6, 28.4), S2), part(box(0.14, 9, 0.14, 11, 24.5), S2)], list.mast);
   const leaf = [part(box(7, 3.4, 0.1), 0x16377c, 0.1, 0.4), part(box(7.1, 0.12, 0.14, 0, 1.7), S), part(box(7.1, 0.12, 0.14, 0, -1.7), S)], legs = [part(cyl(0.12, 0.18, 6, 5, 0, -0.4), S2)];
   for (const near of [true, false]) { const f = (o) => (o.s < 2) === near; crowd("panel", near ? [...leaf, part(box(0.07, 3.4, 0.14, -1.17), S2), part(box(0.07, 3.4, 0.14, 1.17), S2)] : leaf, list.panel.filter(f), near); crowd("pop", legs, list.post.filter(f), near); }
 
   // Rocks and pad lamps, as in the tether shot
-  const dummy = new THREE.Object3D(), rock = new THREE.IcosahedronGeometry(1, 1), rr = k.rng(41), rp = rock.attributes.position;
-  for (let i = 0; i < rp.count; i++) { const f = 0.75 + 0.5 * noise(rp.getX(i) * 2 + 9, rp.getY(i) * 2 + rp.getZ(i) * 3 + 9, 4); rp.setXYZ(i, rp.getX(i) * f, rp.getY(i) * f * 0.7, rp.getZ(i) * f); } rock.computeVertexNormals();
+  const dummy = new THREE.Object3D(), rock = k.boulder(3), rr = k.rng(41);
+ 
   const fixed = (geo, mat, n, f, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); for (let i = 0; i < n; i++) { dummy.position.set(0, 0, 0); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); f(dummy, i); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); } m.castShadow = m.receiveShadow = shadow; m.frustumCulled = false; scene.add(m); return m; };
-  fixed(rock, k.std(0x77736d, { roughness: 1, metalness: 0, flatShading: true }), 420, (o) => { const a = rr() * 6.283, d = 5 + 110 * rr() ** 1.6, s = 0.05 + 0.75 * rr() ** 7, y = rr() * 6, x = d * Math.cos(a) - 2, z = d * Math.sin(a); o.position.set(x, H(x, z) + s * 0.15, z); o.rotation.y = y; o.scale.setScalar(s); }, true);
+  fixed(rock, k.rockSkin(), 420, (o) => { const a = rr() * 6.283, d = 5 + 110 * rr() ** 1.6, s = 0.05 + 0.75 * rr() ** 7, y = rr() * 6, x = d * Math.cos(a) - 2, z = d * Math.sin(a); o.position.set(x, H(x, z) + s * 0.15, z); o.rotation.y = y; o.scale.setScalar(s); }, true);
   fixed(new THREE.CylinderGeometry(0.06, 0.09, 0.22, 8), k.lit(PAL.power, 1.7), 24, (o, i) => { const a = i * Math.PI / 12, x = -3 + 9.5 * Math.cos(a), z = 7 * Math.sin(a); o.position.set(x, H(x, z) + 0.1, z); }, false);
 
   // Payloads. Every pod and tank the tether handles is one instance, placed from the clock.
@@ -190,7 +194,7 @@ export function create(k) {
       halo.material.depthTest = warm.material.depthTest = spark.material.depthTest = cd < 110; halo.scale.setScalar(Math.max(5.2 * sz, camera.position.distanceTo(halo.position) * lerp(0.05, 0.14, e))); halo.material.opacity = lerp(0.8, 1, e); warm.position.copy(P); warm.position.y -= 2; warm.scale.setScalar(Math.max(4, cd * 0.12)); warm.material.opacity = smooth(25, 90, cd);
       trailB.material.size = trailO.material.size = Math.max(1.4, cd * 0.024); trailB.userData.update(upBlue); trailO.userData.update(upOrange);
       lampP.material.size = lerp(1.6, 5.5, e); lampP.userData.update(upLamp); tankGlow.userData.update(upTank); cars.userData.update(upCar); weld.material.size = lerp(0.4, 2.2, e); weld.userData.update(upWeld);
-      plant.userData.run(t * 3); plant.userData.glow(0.8);
+      plant.userData.run(t * 3); site.update(film(t)); plant.userData.glow(0.8);
     },
   };
 }
@@ -212,16 +216,24 @@ function crowds({ THREE }, scene) {
   const vert = (s, kind) => {
     s.uniforms.T = T; s.uniforms.yaw = yaw;
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
-      attribute float born;attribute vec2 aM;uniform float T,yaw;varying vec2 vM;varying float vAge;
+      attribute float born;attribute vec2 aM;uniform float T,yaw;varying vec2 vM;varying float vAge;varying vec3 vO,vON;vec3 objectN(vec3 n){return n;}
       mat3 turn(){float a=sin(yaw),b=cos(yaw);return mat3(b,0.,-a,0.,1.,0.,a,0.,b)*mat3(1.,0.,0.,0.,.8776,-.4794,0.,.4794,.8776);}`)
       .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\n" + (kind === "panel" ? "objectNormal=turn()*objectNormal;" : ""))
-      .replace("#include <begin_vertex>", `#include <begin_vertex>\nfloat age=T-born;vAge=age;vM=aM;${GROW[kind].replace("TURN", "turn()")}`);
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\nfloat age=T-born;vAge=age;vM=aM;vO=position;vON=objectN(normal);${GROW[kind].replace("TURN", "turn()")}`);
   };
   const crowd = (kind, parts, list, shadow = true) => {
     const geo = merge(parts), n = list.length, born = new Float32Array(n), d = new THREE.Object3D();
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === "panel" ? 0.55 : 0.6, metalness: 0.28 });
     mat.onBeforeCompile = (s) => {
-      vert(s, kind); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vM;varying float vAge;")
+      vert(s, kind); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec2 vM;varying float vAge;varying vec3 vO,vON;
+      float ph(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}`)
+        // Plates with dark seams, each a slightly different grey, streaked, and dusty near the ground. Seams fade out before they are too fine to draw.
+        .replace("#include <color_fragment>", `#include <color_fragment>
+        float plate=.5;if(vM.x<.05){vec3 an=abs(vON);vec2 pq=an.y>.6?vO.xz:(an.x>an.z?vO.zy:vO.xy),g=pq/vec2(3.4,1.5);g.x+=.5*mod(floor(g.y),2.);vec2 w=fwidth(g),e=abs(fract(g)-.5);float near=1.-smoothstep(.18,.6,max(w.x,w.y));
+          vec2 ln=smoothstep(.5-.012-w,vec2(.494),e);plate=ph(floor(g)+7.);float st=ph(vec2(floor(pq.x*5.),3.));diffuseColor.rgb*=(1.-.34*max(ln.x,ln.y)*near)*mix(1.,.9+.16*plate,near)*(1.-.1*st*near);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.155,.14),.75*smoothstep(3.2,-.2,vO.y+.5*plate));}`)
+        .replace("#include <roughnessmap_fragment>", "float roughnessFactor=roughness*(.75+.45*plate);")
         .replace("#include <metalnessmap_fragment>", "float metalnessFactor=metalness*vM.y;")
         .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=vColor.rgb*vM.x;" + (kind === "beam" ? "float hot=exp(-max(0.,vAge)*4.);totalEmissiveRadiance+=mix(vec3(1.,.1,.01),vec3(1.,.5,.15),hot)*hot*1.7;" : ""));
     };
@@ -231,7 +243,17 @@ function crowds({ THREE }, scene) {
     list.forEach((o, i) => { d.position.set(o.x, o.y, o.z); d.rotation.y = o.r; d.scale.set(o.s, o.s * o.sy, o.s); d.updateMatrix(); m.setMatrixAt(i, d.matrix); born[i] = o.born; });
     geo.setAttribute("born", new THREE.InstancedBufferAttribute(born, 1)); m.customDepthMaterial = depth; m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
   };
-  return { crowd, part, T, yaw };
+  // A real model many times over: one instanced draw for each of its parts, keeping their own materials.
+  const real = (proto, list) => {
+    proto.updateMatrixWorld(true); const d = new THREE.Object3D(), n = list.length, born = new THREE.InstancedBufferAttribute(Float32Array.from(list, (o) => o.born), 1);
+    proto.traverseVisible((o) => {
+      if (!o.isMesh || o.material.transparent) return; const geo = o.geometry.clone().applyMatrix4(o.matrixWorld), mat = o.material, before = mat.onBeforeCompile, key = "real-" + mat.type + mat.customProgramCacheKey(); geo.setAttribute("born", born);
+      mat.onBeforeCompile = (s) => { before?.call(mat, s); vert(s, "pop"); }; mat.customProgramCacheKey = () => key;
+      const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = (s) => vert(s, "pop"); depth.customProgramCacheKey = () => "crowd-depth-pop";
+      const m = new THREE.InstancedMesh(geo, mat, n); list.forEach((q, i) => { d.position.set(q.x, q.y, q.z); d.rotation.y = q.r; d.scale.set(q.s, q.s * q.sy, q.s); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); m.customDepthMaterial = depth; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m);
+    });
+  };
+  return { crowd, real, part, T, yaw };
 }
 
 /** Straight line 400 km long that never gets thinner than about a pixel. */

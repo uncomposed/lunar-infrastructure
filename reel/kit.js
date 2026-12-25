@@ -2,6 +2,7 @@
 // appear throughout. Units are roughly metres. Everything is deterministic: no
 // Math.random, no clocks.
 import * as THREE from "three";
+import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 export { THREE };
 
 export const PAL = {
@@ -80,6 +81,7 @@ export function moonGround({ size = 900, seg = 260, seed = 3, craters = 70, reli
   const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 })); o.receiveShadow = true; o.heightAt = h; return o;
 }
 export { MAPS, GEO, loadMaps, place, earth, moon, realGround } from "./maps.js";
+import * as HW from "./hardware.js";
 export * from "./hardware.js";
 /** Glowing line through points, for flows and tethers. userData.draw(0..1) draws it on; userData.pulse(x) moves a bright spot along it. */
 export function flowLine(points, color = PAL.oxygen, radius = 0.1, { closed = false, seg = 260, strength = 1.6 } = {}) {
@@ -93,4 +95,33 @@ export function particles(n, color, size = 0.2, { seed = 5, additive = false, op
   g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("color", new THREE.BufferAttribute(c, 3));
   const o = new THREE.Points(g, new THREE.PointsMaterial({ size, map: glowTex, vertexColors: true, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending })); o.frustumCulled = false;
   o.userData.update = (fn) => { for (let i = 0; i < n; i++) { const b = fn(i, ...R[i], out) ?? 1; out.toArray(p, i * 3); c[i * 3] = base.r * b; c[i * 3 + 1] = base.g * b; c[i * 3 + 2] = base.b * b; } g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = true; }; return o;
+}
+
+/** Loads carry their kind, so ledger.mjs can find them. Give each one its name from ledger.js as the argument. */
+const loaded = (o, kind, load) => { Object.assign(o.userData, { kind, load }); return o; };
+export const tank = (load) => loaded(HW.tank(), "oxygen", load), cargoPod = (load) => loaded(HW.cargoPod(), "cargo", load);
+
+/** A broken boulder about 1 across its radius: lumpy, cut by a few flat breaks, softened at the edges. */
+export function boulder(detail = 6, seed = 5) {
+  const g = mergeVertices(new THREE.IcosahedronGeometry(1, detail).deleteAttribute("normal").deleteAttribute("uv")), p = g.attributes.position, r = rng(seed), v = new THREE.Vector3();
+  const cuts = Array.from({ length: 9 }, () => ({ n: new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize(), d: 0.62 + 0.25 * r() }));
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); const n = (f, o) => noise(v.x * f + o, v.y * f + v.z * f * 1.3 + o, 4) - 0.5; let k = 1 + 0.45 * n(1.6, 9) + 0.2 * n(4, 21) + 0.09 * n(9, 33);
+    for (const c of cuts) { const a = v.dot(c.n) * k; if (a > c.d) k *= lerp(1, c.d / a, 0.88); } p.setXYZ(i, v.x * k, v.y * k * 0.72, v.z * k);
+  }
+  g.computeVertexNormals(); return g;
+}
+/** Lunar rock: grain and pits in the surface, darker where dust sits. */
+export function rockSkin() {
+  const m = std(0x7d7972, { roughness: 1, metalness: 0 });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRock;varying mat3 vTurn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvTurn=mat3(modelViewMatrix)*mat3(instanceMatrix)/length(instanceMatrix[0].xyz);vRock=position*(1.+2.*length(instanceMatrix[0].xyz));");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec3 vRock;varying mat3 vTurn;float rh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+      float rn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(rh(i),rh(i+vec3(1,0,0)),f.x),mix(rh(i+vec3(0,1,0)),rh(i+vec3(1,1,0)),f.x),f.y),mix(mix(rh(i+vec3(0,0,1)),rh(i+vec3(1,0,1)),f.x),mix(rh(i+vec3(0,1,1)),rh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+      float rg(vec3 p){float w=length(fwidth(p));return rn(p*3.)*.5+rn(p*8.)*.28*smoothstep(.12,.04,w)+rn(p*21.)*.16*smoothstep(.05,.015,w);}`)
+      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb*=.55+.75*rg(vRock+7.);")
+      .replace("#include <normal_fragment_maps>", "vec3 re=vec3(.02,0.,0.);float rk=rg(vRock);vec3 rd=vTurn*vec3(rg(vRock+re.xyy)-rk,rg(vRock+re.yxy)-rk,rg(vRock+re.yyx)-rk)/.02;normal=normalize(normal-.1*(rd-dot(rd,normal)*normal));");
+  };
+  m.customProgramCacheKey = () => "rock"; return m;
 }

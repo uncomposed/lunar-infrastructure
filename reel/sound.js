@@ -1,15 +1,18 @@
+import { SHOTS, clock } from "./timeline.js";
 // The score, made in the browser: one low pulse per lap of the loop. It starts at shot 3, stops dead as
 // the tether comes down, returns, and becomes a full rhythm by shot 8. schedule() can start from any time, so scrubbing works.
+// All times are [shot, seconds on that shot's own clock], so the score moves with the picture when the timeline changes.
+const T = Object.fromEntries(SHOTS.map((s) => [s.id, clock(s.id)]));
 const BEATS = [
-  ...[[10.14, 0.55], [11.58, 0.55], [13.02, 0.55], [14.1, 0.5], [15, 0.5], [15.95, 0.6], [16.85, 0.7], [17.75, 0.8], [21.7, 1], [23.13, 0.6], [24.57, 0.6], [25.92, 0.7], [27.44, 0.9], [29.02, 0.4], [30.46, 0.4], [31.9, 0.85], [32.73, 0.85], [33.47, 0.85], [34.11, 0.85], [34.67, 0.85], [35.13, 0.85], [35.5, 0.85], [37.8, 0.7], [38.8, 0.7], [39.8, 0.7], [40.63, 0.8], [41.47, 0.9], [42.13, 0.9]],
-  ...Array.from({ length: 14 }, (_, i) => [42.8 + i * 0.45, 0.8 + i * 0.015]),
-  ...Array.from({ length: 11 }, (_, i) => [49.1 + i * 0.5, 0.9]),
-  [56.13, 0.9], [57.3, 0.7], [58.47, 0.5], [59.37, 0.3],
-];
-// [start, end, root note in Hz, loudness]: slow chords, silent for the tether's last drop to the ground and for nightfall.
-const PADS = [[0.2, 5.0, 55, 0.8], [5.0, 9.6, 49, 0.7], [9.6, 14.3, 55, 0.7], [14.1, 18.9, 58.3, 0.7], [21.61, 28.86, 65.4, 0.8], [28.7, 31.9, 82.4, 0.6], [31.9, 35.86, 41.2, 0.7], [35.86, 37.97, 98, 0.7], [37.8, 42.8, 55, 0.6], [42.8, 49.1, 65.4, 0.8], [49.1, 54.96, 73.4, 0.9], [56.13, 59.91, 55, 0.8]];
-// Filtered noise: [start, end, low Hz, high Hz, loudness]. Rocket, landing, aerobraking. All are heard from inside or on Earth.
-const RUSH = [[9.6, 11.4, 380, 90, 0.7], [15.7, 17.6, 90, 480, 0.7], [0.0, 2.6, 420, 90, 2.2], [5.0, 7.99, 160, 420, 1.1], [21.61, 24.7, 120, 900, 0.25], [32.64, 35.94, 180, 1100, 1.2], [49.1, 50.93, 200, 1500, 0.3]];
+  ...[["s03", 0.59, 0.55], ["s03", 2.18, 0.55], ["s03", 3.76, 0.55], ["s03", 4.95, 0.5], ["s03", 5.93, 0.5], ["s03", 6.98, 0.6], ["s03", 7.97, 0.7], ["s03", 8.96, 0.8], ["s04", 3.45, 1], ["s04", 5.09, 0.6], ["s04", 6.75, 0.6], ["s04", 8.3, 0.7], ["s04", 9.28, 1], ["s04", 12.2, 0.9], ["s05", 0.4, 0.4], ["s05", 2.2, 0.4], ["s06", 0.0, 0.85], ["s06", 0.9, 0.85], ["s06", 1.7, 0.85], ["s06", 2.4, 0.85], ["s06", 3.0, 0.85], ["s06", 3.5, 0.85], ["s06", 3.91, 0.85], ["s07", 0.0, 0.7], ["s07", 1.2, 0.7], ["s07", 2.4, 0.7], ["s07", 3.4, 0.8], ["s07", 4.4, 0.9], ["s07", 5.2, 0.9]],
+  ...Array.from({ length: 14 }, (_, i) => ["s08", i * 0.5, 0.8 + i * 0.015]),
+  ...Array.from({ length: 10 }, (_, i) => ["s09", 0.6 + i * 0.54, 0.9]),
+  ["s10", 1.7, 0.9], ["s10", 3, 0.7], ["s10", 4.3, 0.5], ["s10", 5.3, 0.3],
+].map(([s, t, v]) => [T[s](t), v]);
+// [from, to, root note in Hz, loudness]: slow chords, silent for the tether's last drop to the ground and for nightfall.
+const PADS = [["s01", 0.2, "s01", 5.0, 55, 0.8], ["s02", 0.0, "s02", 5.0, 49, 0.7], ["s03", 0.0, "s03", 5.16, 55, 0.7], ["s03", 4.95, "s03", 10.22, 58.3, 0.7], ["s04", 3.35, "s04", 11.68, 65.4, 0.8], ["s05", 0.0, "s05", 4.0, 82.4, 0.6], ["s06", 0.0, "s06", 4.3, 41.2, 0.7], ["s06", 4.3, "s06", 6.58, 98, 0.7], ["s07", 0.0, "s07", 6.0, 55, 0.6], ["s08", 0.0, "s08", 7.0, 65.4, 0.8], ["s09", 0.0, "s09", 6.39, 73.4, 0.9], ["s10", 1.7, "s10", 5.9, 55, 0.8]].map(([a, t, b, u, ...x]) => [T[a](t), T[b](u), ...x]);
+// Filtered noise: [from, to, low Hz, high Hz, loudness]. Rocket, landing, aerobraking. All are heard from inside or on Earth.
+const RUSH = [["s03", 0.0, "s03", 1.98, 380, 90, 0.7], ["s03", 6.7, "s03", 8.79, 90, 480, 0.7], ["s01", 0.0, "s01", 2.6, 420, 90, 2.2], ["s02", 0.0, "s02", 3.25, 160, 420, 1.1], ["s04", 3.35, "s04", 6.9, 120, 900, 0.25], ["s06", 0.8, "s06", 4.38, 180, 1100, 1.2], ["s09", 0.0, "s09", 2.0, 200, 1500, 0.3]].map(([a, t, b, u, ...x]) => [T[a](t), T[b](u), ...x]);
 
 export function schedule(ctx, out, from) {
   const t0 = ctx.currentTime + 0.05 - from, live = [];

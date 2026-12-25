@@ -1,6 +1,7 @@
 // s03: the base grows round the first lander. More land and stay, panels open, grey soil rides into the plant.
 // Then oxygen runs: newer landers refill for their own next trip while blue fills the first tank. Ends where s04 begins.
-import { landers, nearPad } from "../landers.js";
+import { landers, base, nearPad } from "../landers.js";
+import { clock } from "../timeline.js";
 const R = 300000;
 
 export function create(kit) {
@@ -18,10 +19,7 @@ export function create(kit) {
   const add = (o, x, y, z) => { o.position.set(x, y, z); scene.add(o); return o; };
   const d = new THREE.Object3D();
 
-  const plant = add(kit.plant(), -9, H(-9, -15), -15); plant.rotation.y = 0.35;
-  const fleet = landers(scene, H, [[{ down: -1, up: 99 }], [{ down: 0.9, up: 99 }], [{ down: 1.9, up: 99 }],
-    [{ down: 3.1, up: 6.7, fill: [4.9, 6.2] }, { down: 9.3, up: 99 }], [{ down: 4.2, up: 7.9, fill: [5.9, 7.3] }]]);
-  const panels = [[9, -17, 0.2], [18, -20, 0.2]].map(([x, z, a]) => { const p = add(kit.panel(), x, H(x, z), z); p.rotation.y = a - 0.9; return p; });
+  const fleet = landers(scene, H), film = clock("s03"), site = base(scene, H), { plant, panels } = site;
 
   // The base dressing from s04: panel farm, landing lamps, rocks. Same placements.
   const inst = (geo, mat, list, shadow = true) => { const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((f, i) => { d.position.set(0, 0, 0); d.rotation.set(0, 0, 0); d.scale.set(1, 1, 1); f(d); d.updateMatrix(); m.setMatrixAt(i, d.matrix); }); m.castShadow = m.receiveShadow = shadow; m.frustumCulled = false; scene.add(m); return m; };
@@ -30,38 +28,23 @@ export function create(kit) {
   inst(new THREE.CylinderGeometry(0.1, 0.15, 2.6, 6), kit.std(PAL.metal), farm.map(([x, y, z]) => (o) => o.position.set(x, y + 1.3, z)));
   const lamps = []; for (const cx of [-4.6, 0]) for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; lamps.push([cx + 2.05 * Math.cos(a), 2.05 * Math.sin(a)]); }
   inst(new THREE.CylinderGeometry(0.06, 0.09, 0.22, 8), kit.lit(PAL.power, 1.7), lamps.map(([x, z]) => (o) => o.position.set(x, H(x, z) + 0.1, z)), false);
-  const stone = new THREE.IcosahedronGeometry(1, 1), rr = kit.rng(41), rp = stone.attributes.position;
-  for (let i = 0; i < rp.count; i++) { const f = 0.75 + 0.5 * kit.noise(rp.getX(i) * 2 + 9, rp.getY(i) * 2 + rp.getZ(i) * 3 + 9, 4); rp.setXYZ(i, rp.getX(i) * f, rp.getY(i) * f * 0.7, rp.getZ(i) * f); } stone.computeVertexNormals();
-  inst(stone, kit.std(0x77736d, { roughness: 1, metalness: 0, flatShading: true }), Array.from({ length: 420 }, () => { const a = rr() * 6.283, q = 5 + 110 * rr() ** 1.6, s = 0.05 + 0.75 * rr() ** 7, y = rr() * 6; return (o) => { const x = q * Math.cos(a) - 2, z = q * Math.sin(a); o.position.set(x, H(x, z) + s * 0.15, z); o.rotation.y = y; o.scale.setScalar(nearPad(x, z) ? 0 : s); }; }));
+  const stone = kit.boulder(5), rr = kit.rng(41);
+ 
+  inst(stone, kit.rockSkin(), Array.from({ length: 420 }, () => { const a = rr() * 6.283, q = 5 + 110 * rr() ** 1.6, s = 0.05 + 0.75 * rr() ** 7, y = rr() * 6; return (o) => { const x = q * Math.cos(a) - 2, z = q * Math.sin(a); o.position.set(x, H(x, z) + s * 0.15, z); o.rotation.y = y; o.scale.setScalar(nearPad(x, z) ? 0 : s); }; }));
   // Sun glints: one per farm column, one on each near panel.
   const glint = (x, y, z, at, size) => { const g = add(kit.glow(PAL.power, size, 1.3), x, y, z); return { g, at }; };
   const glints = [...Array.from({ length: 9 }, (_, i) => { const [x, y, z] = farm[i * 6]; return glint(x - 1, y + 3.2, z + 1.2, 0.2 + i * 0.11, 8); }),
     ...panels.map((p, i) => glint(p.position.x - 1.2, p.position.y + 3.3, p.position.z + 0.8, 1.2 + i * 0.15, 5))];
   const leaf = new THREE.Object3D(); leaf.rotation.order = "YXZ";
 
-  // Soil conveyor, in the plant's own coordinates.
-  const frame = kit.std(PAL.metal, { metalness: 0.6, roughness: 0.5 }), belt = kit.std(0x23262c, { roughness: 0.9, metalness: 0.05 });
-  const A = V(-10, 0.6, 0), B = V(-4.7, 6.3, 0), span = V().subVectors(B, A), len = span.length(), slope = Math.atan2(span.y, span.x);
-  const bed = kit.mesh(new THREE.BoxGeometry(len, 0.16, 1.25), belt); bed.position.copy(A).addScaledVector(span, 0.5); bed.rotation.z = slope; plant.add(bed);
-  for (const z of [-0.7, 0.7]) plant.add(kit.strut(V(A.x, A.y + 0.15, z), V(B.x, B.y + 0.15, z), 0.09, frame));
-  for (const u of [0.35, 0.7]) for (const z of [-0.6, 0.6]) plant.add(kit.strut(V(A.x + span.x * u, 0, z * 1.8), V(A.x + span.x * u, A.y + span.y * u, z), 0.08, frame));
-  const soil = new THREE.MeshStandardMaterial({ color: 0x5d564e, roughness: 1, flatShading: true });
-  const rock = new THREE.IcosahedronGeometry(1, 0);
-  const N = 90, clods = new THREE.InstancedMesh(rock, soil, N); clods.castShadow = true; clods.frustumCulled = false; plant.add(clods);
-  const r = kit.rng(31), R = Array.from({ length: N }, () => [r(), r(), r()]);
-  // Heap at the foot of the belt, waiting to go in.
-  const heap = new THREE.InstancedMesh(rock, soil, 110); heap.castShadow = heap.receiveShadow = true; plant.add(heap);
-  for (let i = 0; i < 110; i++) {
-    const a = r() * 6.2832, q = Math.sqrt(r()) * 1.9, s = 0.2 + 0.28 * r();
-    d.position.set(-10.7 + q * Math.cos(a), Math.max(0.05, (1.9 - q) * 0.62 * r() + 0.1), q * Math.sin(a)); d.rotation.set(r() * 6, r() * 6, 0); d.scale.setScalar(s); d.updateMatrix(); heap.setMatrixAt(i, d.matrix);
-  }
+  const frame = kit.std(PAL.metal, { metalness: 0.6, roughness: 0.5 });
   // Furnace mouth that warms up.
   const ember = kit.mesh(new THREE.TorusGeometry(1.53, 0.14, 10, 48), new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false }), -2.55, 2.4, 0);
   ember.rotation.set(0, Math.PI / 2, 0); ember.castShadow = false; plant.add(ember);
   const fire = kit.glow(PAL.fire, 6, 0.9); fire.position.set(-2.7, 2.4, 1.7); plant.add(fire);
 
   const TY = 1.49;
-  const tank = kit.tank(); tank.position.set(0, TY, 0); scene.add(tank);
+  const tank = kit.tank("tank-1"); tank.position.set(0, TY, 0); scene.add(tank);
   const [glass, core] = tank.children, halo = tank.children.find((c) => c.isSprite), lamp = tank.children.find((c) => c.isPointLight);
   const emptyGlass = new THREE.Color(0x0a0f18), fullGlass = glass.material.color.clone();
 
@@ -96,7 +79,7 @@ export function create(kit) {
 
   function update(T) {
     // T is the shot's clock. The base wakes about a second in; the hose pops off in the last half second.
-    fleet(T); let t = Math.max(0, T - 0.8);
+    fleet(film(T)); let t = Math.max(0, T - 0.8);
     for (let i = 0; i < farm.length; i++) {
       const [x, y, z] = farm[i], k = easeOut((t - 0.05 - (x + 72) / 80) / 0.6);
       leaf.position.set(x, y + 2.6, z); leaf.rotation.set(lerp(0.85, -0.6, k), -0.9 * k, 0); leaf.scale.set(lerp(0.08, 1, k), 1, 1); leaf.updateMatrix(); leaves.setMatrixAt(i, leaf.matrix);
@@ -113,13 +96,7 @@ export function create(kit) {
     ember.material.color.set(PAL.fire).multiplyScalar(0.03 + 1.6 * heat);
     fire.material.opacity = heat * (1 - 0.6 * cool) * (0.85 + 0.15 * Math.sin(t * 9));
 
-    for (let i = 0; i < N; i++) {
-      const [a, b, c] = R[i], u = ((i / N + run * 0.24) % 1) * 1.14;
-      if (u < 1) d.position.set(A.x + span.x * u, A.y + span.y * u + 0.28, (a - 0.5) * 0.8);
-      else { const f = (u - 1) / 0.14; d.position.set(lerp(B.x, -3.6 + (b - 0.5), f), B.y + 0.28 + 0.5 * f - 2 * f * f, (a - 0.5) * (0.8 + f)); }
-      d.rotation.set(b * 6 + u * 3, c * 6, 0); d.scale.setScalar(0.19 + 0.18 * c); d.updateMatrix(); clods.setMatrixAt(i, d.matrix);
-    }
-    clods.instanceMatrix.needsUpdate = true;
+    site.update(film(T), run);
 
     // Tank level.
     t = T - 5; now = t;

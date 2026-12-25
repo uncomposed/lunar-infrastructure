@@ -13,7 +13,9 @@ One file, `shots/<name>.js`, exporting `create(kit)` which returns `{ scene, cam
   everything from `t` alone: no state carried between calls, no clocks, no Math.random (use `kit.rng`).
 - `kit.js` re-exports `hardware.js` (the props) and `maps.js` (the real Moon and Earth, built by `maps/make_maps.py`). `node order.mjs` checks that no shot depends on what was shown before it.
 - Look: match the Artemis II crew photographs. Dim, warm grey Moon; bright, pale, cloudy Earth with a thin edge; near-black shadows; almost no stars.
-- `landers.js` holds the base landers: three stay for good, two pads refill and refly. `counter.py` gives the counter its numbers.
+- `ledger.js` is the one record of what is where: every load, every lander visit, and everything that stands at the base. Shots take their times and places from it. `node ledger.mjs` fails if the picture disagrees. Tag anything new that carries over between shots.
+- `landers.js` builds the base (`base()`) and its landers: three stay for good, two pads refill and refly. Never place a second copy of these by hand. `counter.py --write` writes the model's numbers to `counter.json`, which the counter reads.
+- `models.js` loads real parts cut from NASA's public 3D library by `models/make_models.mjs`. Build machines from them with `kit.fit`. Take no insignia, logos or flags.
 - Read `kit.js` first. Use its props, lights, ground, planets and helpers so shots match. You may build extra
   things inside your own file. Get THREE from `kit.THREE`. Do not import anything.
 - Do not edit any other file. If the kit has a bug or lacks something, say so in your report.
@@ -32,7 +34,7 @@ six rounds. Write images only to the scratch folder you are given.
 What the shot shows, what you are not happy with, any kit problems, and how many rounds you took.
 
 ## Facts every shot shares
-- The base: plant at the origin's left (-13, 0, -4), first lander at the right (13, 0, -6), panels behind. Sun from
+- The base: see `SITE` and `PADS` in `ledger.js`. Sun from
   `kit.sun(scene)` at its default direction. The tank waits near (-1.5, 1.6, 6). `alternates/s04_simple.js` is a finished example.
 - Earth is always partly lit by the same Sun. No sound and no visible blast in vacuum; dust flies in low, flat arcs and drops fast.
 - `kit.moon` craters look stamped when close. Keep it distant, or see how `alternates/s04_simple.js` replaces it.

@@ -44,7 +44,7 @@ export function create(k) {
   for (let i = 0; i <= 4; i++) ship.add(M(cyl(3.12, 3.12, 0.34, S0 + SEG * i), dark));
   const level = M(cyl(3.03, 3.03, 1, 0.5), frost); level.position.y = S0; ship.add(level);
   const top = S0 + SEG * 4 + 1.6, lander = k.lander(); lander.position.y = top - 0.9; lander.scale.setScalar(1.02); ship.add(lander);
-  const pod = k.cargoPod(); pod.scale.setScalar(1.02); pod.position.y = top - 0.9 + 1.02 * ROOF; ship.add(pod);
+  ship.userData.is = "ship-1"; const pod = k.cargoPod("pod-0-0"); pod.scale.setScalar(1.02); pod.position.y = top - 0.9 + 1.02 * ROOF; ship.add(pod);
   const rim = std(PAL.white, { metalness: 0.1 }); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ship.add(k.strut(V(2 * Math.cos(a), top - 0.2, 2 * Math.sin(a)), V(1.8 * Math.cos(a), top + 1.6, 1.8 * Math.sin(a)), 0.12, rim)); }
 
   // Fire, smoke, tower

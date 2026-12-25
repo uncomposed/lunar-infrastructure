@@ -51,7 +51,7 @@ export function create(k) {
       m.castShadow = m.receiveShadow = true; m.frustumCulled = false; town.add(m);
     });
   };
-  const silver = patch(k.std(PAL.metal, { metalness: 0.55, roughness: 0.36 })), white = patch(k.std(PAL.white, { metalness: 0.1 })), dark = patch(k.std(0x2d3138));
+  const silver = patch(k.std(0x9a9ea3, { metalness: 0.5, roughness: 0.45 })), white = patch(k.std(0xa3a5a7, { metalness: 0.15 })), dark = patch(k.std(0x2d3138));
   const plants = [], vaults = [], ribs = [], tanks = [], caps = [], halls = [], roofs = [], domes = [], collars = [], posts = [], bars = [], hulls = [], win = [], lamps = [], tops = [];
   const tower = (x, z, h, w = 7) => { for (const a of [-1, 1]) for (const b of [-1, 1]) posts.push(at(x + a * w, h / 2, z + b * w, 0, 0.45, h, 0.45)); for (let y = 6; y <= h; y += 8) { for (const s of [-1, 1]) { bars.push(at(x, y, z + s * w, 0, 2 * w, 0.4, 0.4), at(x + s * w, y, z, 0, 0.4, 0.4, 2 * w)); } } tops.push([x, h + 1.5, z]); };
   for (let i = TOWN.x0; i <= TOWN.x1; i++) for (let j = TOWN.z0; j <= TOWN.z1; j++) {
@@ -77,8 +77,8 @@ export function create(k) {
   put(new THREE.BoxGeometry(9.6, 6.4, 0.16), patch(k.std(0x0c1730, { metalness: 0.5, roughness: 0.3 }), 1), cells.map(([x, z]) => (o) => { o.position.set(x, H(x, z) + 4.2, z); o.rotation.set(-0.85, 0, 0, "YXZ"); }));
   put(new THREE.BoxGeometry(10.3, 7.1, 0.1), silver, cells.map(([x, z]) => (o) => { o.position.set(x, H(x, z) + 4.13, z - 0.06); o.rotation.set(-0.85, 0, 0, "YXZ"); }));
   put(new THREE.CylinderGeometry(0.2, 0.3, 4, 6), silver, cells.map(([x, z]) => at(x, 2, z)));
-  const rock = new THREE.IcosahedronGeometry(1, 1), rp = rock.attributes.position; for (let i = 0; i < rp.count; i++) { const f = 0.75 + 0.5 * k.noise(rp.getX(i) * 2 + 9, rp.getY(i) * 2 + rp.getZ(i) * 3 + 9, 4); rp.setXYZ(i, rp.getX(i) * f, rp.getY(i) * f * 0.7, rp.getZ(i) * f); } rock.computeVertexNormals();
-  put(rock, patch(k.std(0x77736d, { roughness: 1, metalness: 0, flatShading: true })), Array.from({ length: 500 }, () => { const a = r() * 6.283, d = 190 + 700 * r(), s = 0.4 + 5 * r() ** 6, y = r() * 6; return at(d * Math.cos(a), s * 0.1, d * Math.sin(a) + 40, y, s); }));
+  const rock = k.boulder(3);
+  put(rock, patch(k.std(0x77736d, { roughness: 1, metalness: 0 })), Array.from({ length: 500 }, () => { const a = r() * 6.283, d = 190 + 700 * r(), s = 0.4 + 5 * r() ** 6, y = r() * 6; return at(d * Math.cos(a), s * 0.1, d * Math.sin(a) + 40, y, s); }));
 
   // Windows and lamps share one on/off rule, so the light spreads the same way everywhere
   put(cube, new THREE.ShaderMaterial({ uniforms: U, vertexShader: `varying float vOn;${LIGHTS}void main(){vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);vec4 c=modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.);vOn=lampOn(c.xz);gl_Position=projectionMatrix*viewMatrix*w;}`,

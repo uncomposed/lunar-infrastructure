@@ -47,7 +47,7 @@ export function create(k) {
   const depot = station(k); depot.position.set(-10, -4.5, -9); depot.rotation.set(0.1, 0.35, 0.06); near.add(depot);
 
   // The tug tows the empty shuttle home, cargo riding where the tank was. The shuttle's ring faces the tug.
-  const tug = k.tug(), pod = k.cargoPod(), ferry = k.shuttle(), bar = k.std(PAL.metal, { metalness: 0.6 }); ferry.rotation.x = Math.PI; ferry.position.y = 6.5; pod.position.y = 4.5; tug.add(pod, ferry); scene.add(tug);
+  const tug = k.tug(), pod = k.cargoPod("pod-tug"), ferry = k.shuttle(), bar = k.std(PAL.metal, { metalness: 0.6 }); ferry.rotation.x = Math.PI; ferry.position.y = 6.5; pod.position.y = 4.5; tug.userData.is = "tug"; tug.add(pod, ferry); scene.add(tug);
   for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 2; tug.add(k.strut(V(0.6 * Math.cos(a), 1.75, 0.6 * Math.sin(a)), V(2.45 * Math.cos(a), 2.3, 2.45 * Math.sin(a)), 0.07, bar)); }
   const qTug = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(R, X, W.clone().negate())).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -1));
   const jet = k.glow(0x9fd2ff, 9, 1); jet.position.y = -2.6; tug.add(jet);
@@ -151,11 +151,11 @@ function station(k) {
   const inst = new THREE.InstancedMesh(cyl(1, 1, 1, 8), m, seg.length), o = new THREE.Object3D(), Y = V(0, 1, 0), dv = V(0, 0, 0);
   seg.forEach(([a, b, r], i) => { dv.subVectors(b, a); o.position.copy(a).addScaledVector(dv, 0.5); o.scale.set(r, dv.length(), r); o.quaternion.setFromUnitVectors(Y, dv.normalize()); o.updateMatrix(); inst.setMatrixAt(i, o.matrix); }); inst.castShadow = inst.receiveShadow = true; inst.frustumCulled = false; g.add(inst);
   const hub = k.mesh(cyl(1.5, 1.5, 4, 32), w, 4.6, 0, 0); hub.rotation.z = Math.PI / 2; g.add(hub); for (const x of [2.7, 6.5]) { const c = k.mesh(cyl(1.58, 1.58, 0.18, 32), d, x, 0, 0); c.rotation.z = Math.PI / 2; g.add(c); }
-  const cradle = k.mesh(cyl(1, 1.2, 0.5, 24), d, 0, 0.9, 0), tank = k.tank(); tank.position.set(0, 2.65, 0); g.add(cradle, tank);
+  const cradle = k.mesh(cyl(1, 1.2, 0.5, 24), d, 0, 0.9, 0), tank = k.tank("tank-1"); g.userData.is = "depot"; tank.position.set(0, 2.65, 0); g.add(cradle, tank);
   // The ship is the one from s01 without the lander: the tether will take this pod down. Frost shows how full it is.
   const ship = new THREE.Group(), L = 8.8, r = 1.6, frost = k.std(0xeef2f6, { roughness: 0.9 }); ship.position.set(-8.2, 0, 0); ship.rotation.z = Math.PI / 2; g.add(ship);
   ship.add(k.mesh(cyl(r, r, L, 48), k.std(0x474c55, { roughness: 0.5 }), 0, L / 2, 0), k.mesh(cyl(1.15, r, 1, 48), w, 0, L + 0.5, 0)); for (let i = 0; i <= 4; i++) ship.add(k.mesh(cyl(r * 1.06, r * 1.06, 0.2, 48), d, 0, L * i / 4, 0));
-  const ice = k.mesh(cyl(r * 1.03, r * 1.03, 1, 48), frost), load = k.cargoPod(); load.position.y = L + 2.15; ship.add(ice, load);
+  const ice = k.mesh(cyl(r * 1.03, r * 1.03, 1, 48), frost), load = k.cargoPod("pod-ship-2"); ship.userData.is = "ship-2";  load.position.y = L + 2.15; ship.add(ice, load);
   const hose = k.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.8, 2.2, 0.3), V(-3, 2.9, 1.2), V(-6, 2, 1.3), V(-8.4, 1.5, 0.7)]), 40, 0.13, 8), k.lit(PAL.oxygen, 1.3)); g.add(hose);
   g.userData.fill = (q) => { ice.scale.y = L * q; ice.position.y = L * q / 2; };
   return g;

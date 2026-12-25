@@ -7,6 +7,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import * as kit from "./kit.js";
 import { SHOTS, LENGTH, counterAt, shotAt } from "./timeline.js";
 import { schedule } from "./sound.js";
+import { loadModels } from "./models.js";
 import { MODULES } from "virtual:shots";
 
 const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), stage = $("stage");
@@ -36,7 +37,7 @@ function size() {
 }
 export function frame(t) {
   t = Math.min(Math.max(t, 0), LENGTH - 1e-4); const d = shotAt(t), s = shot(d.id), local = t - d.start, len = d.end - d.start;
-  s.camera.aspect = 16 / 9; s.update(local * (d.plays ?? len) / len, local / len); s.camera.updateProjectionMatrix();
+  s.camera.aspect = 16 / 9; s.update((d.from ?? 0) + local * (d.plays ?? len) / len, local / len); s.camera.updateProjectionMatrix();
   pass.scene = s.scene; pass.camera = s.camera; bloom.strength = 0.6 * (s.bloom ?? 0.55); finish.uniforms.T.value = Math.floor(t * 24) % 997; renderer.info.reset(); composer.render();
   const lines = Array.isArray(d.say) ? d.say : [[d.sayAt ?? 0.5, len, d.say]], [at, until, words] = lines.find((x) => local < x[1]) ?? lines.at(-1);
   $("say").textContent = words; $("say").style.opacity = words ? Math.min(kit.smooth(at, at + 0.4, local), 1 - kit.smooth(until - 0.35, until, local)) : 0;
@@ -46,7 +47,17 @@ export function frame(t) {
 addEventListener("resize", () => { size(); if (!kit.MAPS.night) return; frame(document.body.classList.contains("poster") ? 59.2 : now); if (document.body.classList.contains("poster")) $("fade").style.opacity = 0; }); size();
 let now = +(q.get("t") ?? 0), playing = false, last = 0;
 renderer.info.autoReset = false;
-window.reel = { seek(t) { now = t; frame(t); }, info: () => ({ ...renderer.info.render }) };
+// For ledger.mjs: every load and lander on screen at t, who holds it (an ancestor, or something touching it, or for landers within the crane's reach) and its height.
+function things(t) {
+  const d = shotAt(t), S = shot(d.id), local = t - d.start, len = d.end - d.start; S.update((d.from ?? 0) + local * (d.plays ?? len) / len, local / len); const all = [], parts = [], v = new THREE.Vector3(), w = new THREE.Vector3(), q = new THREE.Vector3(); S.scene.updateMatrixWorld(true);
+  S.scene.traverseVisible((o) => { const u = o.userData; if (u.kind || u.is) all.push(o); if (u.fixture) parts.push({ fixture: u.fixture, x: o.getWorldPosition(v).x, z: v.z }); });
+  return all.filter((o) => o.userData.kind || o.userData.is.startsWith("lander")).map((o) => {
+    o.getWorldPosition(v); const by = [], size = o.getWorldScale(q).x; for (let p = o.parent; p; p = p.parent) if (p.userData.is) by.push(p.userData.is);
+    if (o.userData.kind) for (const h of all) if (h.userData.is && h !== o && !by.includes(h.userData.is) && (h.getWorldPosition(w), h.userData.is.startsWith("lander") ? Math.hypot(w.x - v.x, w.z - v.z) < 5 && v.y - w.y < 9 : w.distanceTo(v) < 2.8 * size)) by.push(h.userData.is);
+    return { kind: o.userData.kind, load: o.userData.load, lander: !o.userData.kind, by, x: v.x, z: v.z, up: v.y };
+  }).concat(parts);
+}
+window.reel = { things, seek(t) { now = t; frame(t); }, info: () => ({ ...renderer.info.render }) };
 let audio, hush, muted = false;
 function sound(on) {
   hush?.(); hush = null; if (!on || muted) return;
@@ -66,6 +77,6 @@ async function load() {
   for (const [i, t] of jobs.entries()) { go.textContent = `Loading ${Math.round(i / jobs.length * 100)}%`; await new Promise((r) => setTimeout(r)); frame(t); }
   frame(59.2); $("fade").style.opacity = 0; $("bar").value = 0; document.body.classList.add("loaded"); go.disabled = false; go.textContent = "Play, 60 seconds";
 }
-await kit.loadMaps().catch((e) => { $("go").textContent = "The maps did not load"; throw e; });
+await Promise.all([kit.loadMaps(), loadModels(kit.sky)]).catch((e) => { $("go").textContent = "The maps did not load"; throw e; });
 if (q.has("still")) { document.body.classList.add("still"); document.body.classList.remove("poster"); frame(now); document.body.dataset.ready = "1"; }
 else load().then(() => { document.body.dataset.ready = "1"; }, (e) => { $("go").textContent = "This device can't draw the film"; console.error(e); });

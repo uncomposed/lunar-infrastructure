@@ -37,9 +37,9 @@ export function create(k) {
   inst(track0, new THREE.BoxGeometry(8, 4, 0.08), k.std(0x122a5c, { metalness: 0.6, roughness: 0.22, emissive: 0x06112e }), farm.map(([x, z]) => (o) => { o.position.set(x, H(x, z) - AXIS + 2.9, z); o.rotation.set(-0.7, -1.2, 0, "YXZ"); }));
   inst(track0, new THREE.CylinderGeometry(0.1, 0.15, 3, 6), metal, farm.map(([x, z]) => (o) => o.position.set(x, H(x, z) - AXIS + 1.4, z)));
   const plant = k.plant(); plant.position.set(-19, H(-19, 90) - AXIS, 90); plant.rotation.y = 0.35; track0.add(plant);
-  const rock = new THREE.IcosahedronGeometry(1, 1), rr = k.rng(41), rp = rock.attributes.position;
-  for (let i = 0; i < rp.count; i++) { const f = 0.75 + 0.5 * k.noise(rp.getX(i) * 2 + 9, rp.getY(i) * 2 + rp.getZ(i) * 3 + 9, 4); rp.setXYZ(i, rp.getX(i) * f, rp.getY(i) * f * 0.7, rp.getZ(i) * f); } rock.computeVertexNormals();
-  inst(track0, rock, k.std(0x77736d, { roughness: 1, metalness: 0, flatShading: true }), Array.from({ length: 700 }, () => { const x = (rr() < 0.5 ? -1 : 1) * (5 + 70 * rr() ** 1.7), z = rr() * 420 - 25, s = 0.08 + 1.1 * rr() ** 6, y = rr() * 6; return (o) => { o.position.set(x, H(x, z) - AXIS + s * 0.15, z); o.rotation.y = y; o.scale.setScalar(s); }; }));
+  const rock = k.boulder(5), rr = k.rng(41);
+ 
+  inst(track0, rock, k.rockSkin(), Array.from({ length: 700 }, () => { const x = (rr() < 0.5 ? -1 : 1) * (5 + 70 * rr() ** 1.7), z = rr() * 420 - 25, s = 0.08 + 1.1 * rr() ** 6, y = rr() * 6; return (o) => { o.position.set(x, H(x, z) - AXIS + s * 0.15, z); o.rotation.y = y; o.scale.setScalar(s); }; }));
 
   plant.userData.glow(0.15);
 

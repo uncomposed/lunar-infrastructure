@@ -1,13 +1,16 @@
 // s04: a rotating orbital tether sets down cargo, grabs the oxygen tank and carries it off the Moon.
 // The ground is one continuous curved surface from the plant to the limb, so there is no swap to hide:
 // the camera really does climb about 60 km above a (shrunken) Moon.
-import { landers, nearPad } from "../landers.js";
+import { landers, base, nearPad } from "../landers.js";
+import { clock } from "../timeline.js";
 const R = 300000, TANK_Y = 1.49, POD_X = -4.6, POD_Y = 1.13, RING = 0.45;
 const T_POD = 2.9, T_LIFT = 4.45;
 // The whole tether, from the model: a hub about 50 km up, 45 km of cable below it and 21 km above.
 // It turns as it orbits, like a wheel rolling on the ground, so its lower end stops for a moment where it touches.
 const ARM = 45000, UPPER = 21300;
-const RATE = 0.8, T_TURN = 3.5, LET_GO = 3.2; // turning speed for the pull-back (radians a second), when it takes over, and the angle where it throws the tank
+// Turning speed for the pull-back (radians a second), when it takes over, the angle where it throws the tank, and the angle
+// a moment later where it catches the next cargo, which it carries down to its next touch at a full turn.
+const RATE = 1.05, T_TURN = 3.5, LET_GO = 3.2, CATCH = 3.42;
 
 export function create(k) {
   const { THREE, PAL, clamp, lerp, smooth } = k, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -21,9 +24,7 @@ export function create(k) {
   const H = land.userData.heightAt;
 
   // The base
-  const plant = add(k.plant(), -9, H(-9, -15), -15); plant.rotation.y = 0.35;
-  for (const [x, z, r] of [[9, -17, 0.2], [18, -20, 0.2]]) { const p = add(k.panel(), x, H(x, z), z); p.rotation.y = r - 0.9; }
-  const stay = [{ down: -1, up: 99 }], fleet = landers(scene, H, [stay, stay, stay, [{ down: -9, up: -5 }, { down: -2, up: 2.5, fill: [0.2, 1.9] }, { down: 6.2, up: 99 }], [{ down: -9, up: -5 }, { down: 3.4, up: 99, fill: [5, 5.8] }]]); // still coming and going below
+  const fleet = landers(scene, H), film = clock("s04"), site = base(scene, H), { plant } = site; // still coming and going below
   const dummy = new THREE.Object3D();
   const inst = (geo, mat, list, shadow = true) => { const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((f, i) => { dummy.position.set(0, 0, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); f(dummy); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); }); m.castShadow = m.receiveShadow = shadow; m.frustumCulled = false; scene.add(m); return m; };
   const farm = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) farm.push([-62 + i * 9 - j * 2, -52 - j * 10]);
@@ -32,13 +33,13 @@ export function create(k) {
   // Gold marker lamps round the two landing spots
   const lamps = []; for (const cx of [POD_X, 0]) for (let i = 0; i < 8; i++) { const a = (i + 0.5) * Math.PI / 4; lamps.push([cx + 2.05 * Math.cos(a), 2.05 * Math.sin(a)]); }
   inst(new THREE.CylinderGeometry(0.06, 0.09, 0.22, 8), k.lit(PAL.power, 1.7), lamps.map(([x, z]) => (o) => o.position.set(x, H(x, z) + 0.1, z)), false);
-  const rock = new THREE.IcosahedronGeometry(1, 1), rr = k.rng(41), rp = rock.attributes.position;
-  for (let i = 0; i < rp.count; i++) { const f = 0.75 + 0.5 * k.noise(rp.getX(i) * 2 + 9, rp.getY(i) * 2 + rp.getZ(i) * 3 + 9, 4); rp.setXYZ(i, rp.getX(i) * f, rp.getY(i) * f * 0.7, rp.getZ(i) * f); } rock.computeVertexNormals();
-  inst(rock, k.std(0x77736d, { roughness: 1, metalness: 0, flatShading: true }), Array.from({ length: 420 }, () => { const a = rr() * 6.283, d = 5 + 110 * rr() ** 1.6, s = 0.05 + 0.75 * rr() ** 7, y = rr() * 6; return (o) => { const x = d * Math.cos(a) - 2, z = d * Math.sin(a); o.position.set(x, H(x, z) + s * 0.15, z); o.rotation.y = y; o.scale.setScalar(nearPad(x, z) ? 0 : s); }; }));
+  const rock = k.boulder(5), rr = k.rng(41);
+ 
+  inst(rock, k.rockSkin(), Array.from({ length: 420 }, () => { const a = rr() * 6.283, d = 5 + 110 * rr() ** 1.6, s = 0.05 + 0.75 * rr() ** 7, y = rr() * 6; return (o) => { const x = d * Math.cos(a) - 2, z = d * Math.sin(a); o.position.set(x, H(x, z) + s * 0.15, z); o.rotation.y = y; o.scale.setScalar(nearPad(x, z) ? 0 : s); }; }));
   const dot = k.glow(PAL.power, 1, 2.2); dot.position.set(-4, 3, -12); scene.add(dot);
 
   // Moving parts
-  const tank = add(k.tank()), pod = add(k.cargoPod()), tip = add(k.tetherTip()), spark = k.glow(PAL.power, 1, 1.5); scene.add(spark);
+  const tank = add(k.tank("tank-1")), pod = add(k.cargoPod("pod-t1")), next = add(k.cargoPod("pod-t2")), tip = add(k.tetherTip()), spark = k.glow(PAL.power, 1, 1.5); scene.add(spark);
   const flash = k.glow(PAL.power, 3.5, 1); scene.add(flash);
   const line = tether(k); scene.add(line);
   const beads = Array.from({ length: 9 }, () => { const s = k.glow(PAL.power, 1, 0.8); scene.add(s); return s; });
@@ -49,7 +50,7 @@ export function create(k) {
 
   // The rest of the tether: hub with wings, far end, and the looping path the lower end follows. Drawn far larger than life so they can be seen.
   const hub = k.tetherHub(), far2 = k.tetherTip(); scene.add(hub, far2);
-  const load = k.glow(PAL.oxygen, 1, 0.9); scene.add(load);
+  const load = k.glow(PAL.oxygen, 1, 0.9), warm = k.glow(PAL.cargo, 1, 0.9), land2 = k.glow(PAL.power, 1, 1); scene.add(load, warm, land2); tip.userData.is = "tether";
   // Position on the wheel at turn a: rolling without slipping on a round Moon. Zero is the touch at the base.
   const roll = (a, tipOut, hubOut, upOut) => { const f = ARM * a / (R + ARM); hubOut.set((R + ARM) * Math.sin(f), (R + ARM) * Math.cos(f) - R, 0); upOut.set(Math.sin(a), Math.cos(a), 0); tipOut.copy(hubOut).addScaledVector(upOut, -ARM); };
   const loops = []; for (let i = 0; i <= 360; i++) { const p = V(), h = V(), n = V(); roll((i / 180 - 1) * 2 * Math.PI, p, h, n); loops.push(p); }
@@ -113,10 +114,10 @@ export function create(k) {
       camera.rotation.set(c[4] + shake * Math.sin(t * 31) * 0.4, c[3] + shake * Math.sin(t * 23 + 1) * 0.4, 0); camera.fov = c[5];
       camera.near = lerp(0.3, 2.5, smooth(5, 6.5, t));
       // Pull back by a steady factor until the whole tether is in view. 
-      const g = smooth(5.95, 9.3, t), d0 = 8, d1 = 185000, dist = d0 * (d1 / d0) ** g, far01 = smooth(3000, 60000, dist), spot = smooth(25, 300, dist);
+      const g = smooth(5.95, 9.3, t), d0 = 8, d1 = 185000, dist = d0 * (d1 / d0) ** g * lerp(1, 1.24, smooth(9.3, 13.2, t)), far01 = smooth(3000, 60000, dist), spot = smooth(25, 300, dist);
       if (g > 0) {
         qa.copy(camera.quaternion); eul.set(-0.1, 0, 0); qb.setFromEuler(eul); tmp.set(0, 0, -d0).applyQuaternion(qa); aim.copy(camera.position).add(tmp);
-        const w = (dist - d0) / (d1 - d0); aim.lerp(aimOut.set(lerp(45000, 84000, smooth(8.6, 12.5, t)), 32000, 0), clamp(w));
+        const w = (dist - d0) / (d1 - d0), on = smooth(8.4, 13.2, t); aim.lerp(aimOut.set(lerp(45000, 128000, on), lerp(32000, 6000, on), 0), clamp(w));
         camera.quaternion.slerpQuaternions(qa, qb, smooth(5.95, 8.2, t)); tmp.set(0, 0, dist).applyQuaternion(camera.quaternion); camera.position.copy(aim).add(tmp);
         camera.fov = lerp(c[5], 44, g); camera.near = Math.max(camera.near, dist * 0.02);
       }
@@ -130,8 +131,17 @@ export function create(k) {
       const big = Math.max(1, dist * 0.0085), hubBig = Math.max(1, dist * 0.0085) * far01 + 0.01; tip.scale.setScalar(big); tank.scale.setScalar(big);
       if (big > 1) {
         tank.position.sub(P).multiplyScalar(big).add(P);
-        const loose = (turn - LET_GO) / RATE; if (loose > 0) { roll(LET_GO, gone, hubAt, tmp); roll(LET_GO + 0.01, speed, hubAt, tmp); speed.sub(gone).multiplyScalar(100 * RATE); tmp.set(Math.sin(LET_GO), Math.cos(LET_GO), 0); tank.position.copy(gone).addScaledVector(tmp, -2.27 * big).addScaledVector(speed, loose); tip.userData.grip(1 - smooth(0, 0.15, loose)); }
+        const loose = (turn - LET_GO) / RATE; if (loose > 0) { roll(LET_GO, gone, hubAt, tmp); roll(LET_GO + 0.01, speed, hubAt, tmp); speed.sub(gone).multiplyScalar(100 * RATE); tmp.set(Math.sin(LET_GO), Math.cos(LET_GO), 0); tank.position.copy(gone).addScaledVector(tmp, -2.27 * big).addScaledVector(speed, loose); }
       }
+      // The next cargo flies in along the same line the tank leaves on, is caught at the top, and rides down.
+      const wait = (turn - CATCH) / RATE; next.visible = warm.visible = wait > -2.4 && far01 > 0; next.scale.setScalar(big);
+      if (turn > LET_GO) tip.userData.grip(1 - smooth(0, 0.08, (turn - LET_GO) / RATE) + smooth(-0.05, 0.05, wait));
+      if (next.visible) {
+        const a = Math.max(turn, CATCH); roll(a, gone, hubAt, tmp); next.position.copy(gone).addScaledVector(tmp, -2.05 * big); next.quaternion.setFromUnitVectors(Y, tmp);
+        if (wait < 0) { roll(CATCH + 0.01, speed, hubAt, tmp); speed.sub(gone).multiplyScalar(100 * RATE); next.position.addScaledVector(speed, wait); }
+        warm.position.copy(next.position); warm.scale.setScalar(dist * 0.06); warm.material.opacity = 0.9 * smooth(-2.4, -1.8, wait);
+      }
+      const down2 = (turn - 2 * Math.PI) / RATE; land2.visible = down2 > -0.35; if (land2.visible) { roll(2 * Math.PI, gone, hubAt, tmp); land2.position.copy(gone); land2.scale.setScalar(dist * 0.12); land2.material.opacity = smooth(-0.35, 0.05, down2) * (1 - 0.6 * smooth(0.05, 0.5, down2)); }
       if (far01 > 0) { const b = hubBig * 15; light.target.position.copy(P).addScaledVector(up, ARM); light.position.copy(light.target.position).addScaledVector(dir, b * 3); sc.left = sc.bottom = -b; sc.right = sc.top = b; sc.near = b; sc.far = b * 5; sc.updateProjectionMatrix(); light.shadow.normalBias = b * 0.0014; }
 
       // Line and lights
@@ -147,7 +157,7 @@ export function create(k) {
       flash.position.copy(P); flash.position.y -= 0.35; flash.material.opacity = 0.9 * smooth(4.2, 4.3, t) * (1 - smooth(4.3, 4.75, t));
       tip.userData.beacon.material.opacity = 0.35 + 0.3 * smooth(4.25, 4.35, t);
       const cd = Math.hypot(camera.position.x, camera.position.y, camera.position.z); dot.scale.setScalar(cd * 0.05); dot.position.y = 3 + cd * 0.02; dot.material.opacity = 1 * smooth(250, 1200, cd);
-      plant.userData.run(t); plant.userData.glow(0.8 + 0.2 * Math.sin(t * 9)); fleet(local, cd < 9000);
+      plant.userData.run(t); plant.userData.glow(0.8 + 0.2 * Math.sin(t * 9)); fleet(film(local), cd < 9000); site.update(film(local));
 
       // A little dust, thrown in clean arcs because there is no air
       dust.visible = t > 2.6 && t < 6;

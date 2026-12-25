@@ -21,7 +21,7 @@ export function create(kit) {
 
   // The tank stands on the deck (the kit's nominal bay height would sink it through).
   const TANK = V(-1.1, 2.38, 0);
-  const tank = kit.tank(); ship.add(tank);
+  const tank = kit.tank("tank-1"); ship.add(tank); ship.userData.is = "shuttle";
   const halo = tank.children.find((c) => c.isSprite); halo.scale.setScalar(4.2);
 
   // The tug is slightly reduced so the folded stack passes inside the ring.

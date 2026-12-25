@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "step": "rockets and landers alone",
+   "launched_per_landed": 4.9,
+   "exact": 4.869,
+   "landed_t": 7573,
+   "tether_year": null
+  },
+  {
+   "step": "+ landers refill for their own trips",
+   "launched_per_landed": 3.4,
+   "exact": 3.425,
+   "landed_t": 10765,
+   "tether_year": null
+  },
+  {
+   "step": "+ tether",
+   "launched_per_landed": 2.1,
+   "exact": 2.068,
+   "landed_t": 17833,
+   "tether_year": 1.0
+  },
+  {
+   "step": "+ shuttle",
+   "launched_per_landed": 1.7,
+   "exact": 1.702,
+   "landed_t": 21664,
+   "tether_year": 1.0
+  },
+  {
+   "step": "+ argon tugs",
+   "launched_per_landed": 1.5,
+   "exact": 1.536,
+   "landed_t": 24012,
+   "tether_year": 1.5
+  }
+ ],
+ "tether_year": 1.0
+}

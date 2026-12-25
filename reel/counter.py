@@ -1,10 +1,10 @@
 """Where the film's counter comes from: tonnes launched to low orbit per tonne landed over 15 years.
 
-python reel/counter.py   (about a minute, from the repository root, with the project's environment)
+python reel/counter.py [--write]   (about a minute, from the repository root, with the project's environment)
 
 Uses lunar_trade.bootstrap_sequence with one extra rule: a lander may lift no more oxygen than landers need
 for their next descents, so the tether carries the first export. The rule is added here, not in the model."""
-import math, pathlib, sys, types
+import json, math, pathlib, sys, types
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 
@@ -30,8 +30,12 @@ def run(name):
     exec(compile(source.replace(mark, RULE + mark), "bootstrap_sequence+rule", "exec"), m.__dict__)
     change = STEPS[name]; change = dict(tug=m.TUG_PROPELLANTS["argon, tested"]) if change == "tug" else change
     p = m.best_sequence(replace(m.BootstrapAssumptions(), **change)); launched = sum(v.sum() for v in p.launched.values())
-    return f"{launched / p.landed_cargo[-1]:.2f}  {p.landed_cargo[-1]:8,.0f} t landed  {name}"
+    return dict(step=name, launched_per_landed=round(launched / p.landed_cargo[-1], 1), exact=round(launched / p.landed_cargo[-1], 3), landed_t=round(p.landed_cargo[-1]), tether_year=None if math.isinf(p.tether_year) else p.tether_year)
 
 if __name__ == "__main__":
     with ProcessPoolExecutor(4) as pool:
-        for line in pool.map(run, STEPS): print(line, flush=True)
+        steps = list(pool.map(run, STEPS))
+    for s in steps: print(f"{s['exact']:.2f}  {s['landed_t']:8,} t landed  {s['step']}")
+    out = json.dumps(dict(steps=steps, tether_year=steps[2]["tether_year"]), indent=1) + "\n"; path = ROOT / "reel/counter.json"
+    if "--write" in sys.argv: path.write_text(out)
+    elif path.read_text() != out: sys.exit("counter.json is out of date: run with --write")
