@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { fit } from "./models.js";
+import { fit, calm } from "./models.js";
 import { PAL, std, lit, lerp, smooth, rng, noise, glow, mesh as M, SUN } from "./kit.js";
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, UP = V(0, 1, 0), memo = {}, once = (k, f) => memo[k] ??= f();
 const box = (x, y, z, sy = 1) => new THREE.BoxGeometry(x, y, z, 1, sy, 1), slab = (x, y, z, r = 0.02) => new RoundedBoxGeometry(x, y, z, 1, r);
@@ -94,7 +94,7 @@ const SKIN = {
   metal: () => std(0xffffff, { ...metalMaps(), metalness: 0.85, roughness: 0.5, envMapIntensity: 0.9 }),
   foil: () => std(0xffffff, { ...foilMaps(), metalness: 0.85, roughness: 0.42, envMapIntensity: 0.9 }),
 };
-const skin = (k) => Object.assign(SKIN[k](), { vertexColors: true, envMap: sky() }), TILE = { paint: 2, metal: 1, foil: 0.8 };
+const skin = (k) => calm(Object.assign(SKIN[k](), { vertexColors: true, envMap: sky() })), TILE = { paint: 2, metal: 1, foil: 0.8 };
 const cellSkin = () => std(0xffffff, { map: cellMap(), metalness: 0.4, roughness: 0.36, emissive: 0x06112e, emissiveIntensity: 0.6, envMap: sky(), envMapIntensity: 0.7 });
 
 // ---- Building ----------------------------------------------------------------------------------------------------------

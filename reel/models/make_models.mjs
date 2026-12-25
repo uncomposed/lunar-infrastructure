@@ -33,7 +33,12 @@ function part(name, list, { keep = 1, error = 0.004, world = false, only, paint,
 }
 const pictures = async (d, names) => { for (const m of d.getRoot().listMaterials()) if (names.includes(m.getName())) {
   const id = m.getName().replace(/\W/g, "_"), save = async (t, kind, size, q) => t && writeFileSync(`${out}/${id}.${kind}.webp`, await sharp(t.getImage()).resize(size).webp({ quality: q, smartSubsample: true }).toBuffer());
-  await save(m.getBaseColorTexture(), "color", 1024, 72); await save(m.getNormalTexture(), "normal", 1024, 72); await save(m.getMetallicRoughnessTexture(), "orm", 512, 70);
+  await save(m.getBaseColorTexture(), "color", 1024, 72); if (m.getNormalTexture()) {
+    // Mirror tiles (the smoothest areas) are each tilted at random in the source, which glitters like a disco ball. Lay them nearly flat.
+    const raw = async (t) => sharp(t.getImage()).resize(1024).removeAlpha().raw().toBuffer(), n = await raw(m.getNormalTexture()), r = m.getMetallicRoughnessTexture() && await raw(m.getMetallicRoughnessTexture()); let flat = 0;
+    if (r) for (let i = 0; i < n.length; i += 3) { const k = Math.min(1, Math.max(0, (90 - r[i + 1]) / 40)) * (r[i + 2] > 128 ? 0.94 : 0); if (k) flat++; for (let c = 0; c < 3; c++) n[i + c] += ([128, 128, 255][c] - n[i + c]) * k; }
+    console.log(id, "mirror area", (300 * flat / n.length).toFixed(1) + "%"); writeFileSync(`${out}/${id}.normal.webp`, await sharp(n, { raw: { width: 1024, height: 1024, channels: 3 } }).webp({ quality: 72, smartSubsample: true }).toBuffer());
+  } await save(m.getMetallicRoughnessTexture(), "orm", 512, 70);
 } };
 const by = (d, f) => d.getRoot().listNodes().filter((n) => n.getMesh() && f(n.getName())), one = (d, name) => by(d, (n) => n === name);
 

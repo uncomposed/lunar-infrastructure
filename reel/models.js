@@ -47,6 +47,22 @@ const PICTURES = {
   PPE_aux: { color: PPE_aux_color, normal: PPE_aux_normal, orm: PPE_aux_orm },
   PPE_main: { color: PPE_main_color, normal: PPE_main_normal, orm: PPE_main_orm },
 };
+/** Stops metal from sparkling. Bumps too fine to draw become roughness, so a glint spreads out instead of jumping between pixels,
+ *  and no glint is bright enough to set off the glow by itself. */
+export function calm(m) {
+  m.onBeforeCompile = (s) => {
+    const soft = (chunk, map, uv) => THREE.ShaderChunk[chunk].replace(new RegExp(`texture2D\\( ${map}, ${uv} \\)`), `texture2D( ${map}, ${uv}, 1.6 )`);
+    s.fragmentShader = s.fragmentShader.replace("#include <roughnessmap_fragment>", soft("roughnessmap_fragment", "roughnessMap", "vRoughnessMapUv")).replace("#include <metalnessmap_fragment>", soft("metalnessmap_fragment", "metalnessMap", "vMetalnessMapUv"))
+      .replace("#include <normal_fragment_maps>", `${soft("normal_fragment_maps", "normalMap", "vNormalMapUv")}
+      {float cv=0.;
+      #ifdef USE_NORMALMAP_TANGENTSPACE
+      float cl=clamp(length(texture2D(normalMap,vNormalMapUv,1.6).xyz*2.-1.),.5,1.);cv=2.*(1.-cl)/cl;
+      #endif
+      float cr=max(roughnessFactor,.42);cr*=cr;roughnessFactor=sqrt(sqrt(clamp(cr*cr+min(cv,.5),0.,1.)));}`)
+      .replace("#include <opaque_fragment>", "outgoingLight*=min(1.,1.6/max(1e-4,max(outgoingLight.r,max(outgoingLight.g,outgoingLight.b))));\n#include <opaque_fragment>");
+  };
+  return m;
+}
 const PARTS = {}, SKINS = {};
 /** The file packs numbers as small integers, which would clip when scaled up. Back to plain floats. */
 function plain(geo) {
@@ -57,7 +73,7 @@ function plain(geo) {
 export async function loadModels(sky) {
   const load = new THREE.TextureLoader(), bytes = await new Response(new Blob([shapes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(), made = {};
   await Promise.all(Object.entries(PICTURES).flatMap(([id, set]) => Object.entries(set).map(async ([kind, url]) => { const t = await load.loadAsync(url); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (kind === "color") t.colorSpace = THREE.SRGBColorSpace; (made[id] ??= {})[kind] = t; })));
-  for (const [id, { color, normal, orm }] of Object.entries(made)) SKINS[id] = { color: 0xc2c2c2, map: color, normalMap: normal, roughnessMap: orm, metalnessMap: orm, aoMap: orm, roughness: orm ? 1 : 0.5, metalness: orm ? 1 : 0.1, alphaTest: 0.5, envMap: sky(), envMapIntensity: 0.8 };
+  for (const [id, { color, normal, orm }] of Object.entries(made)) SKINS[id] = { color: 0xc2c2c2, map: color, normalMap: normal, normalScale: new THREE.Vector2(0.55, 0.55), roughnessMap: orm, metalnessMap: orm, aoMap: orm, roughness: orm ? 1 : 0.5, metalness: orm ? 1 : 0.1, alphaTest: 0.5, envMap: sky(), envMapIntensity: 0.8 };
   SKINS.paint = { vertexColors: true, roughness: 0.42, metalness: 0.45, envMap: sky(), envMapIntensity: 0.8 }; SKINS.Default = { color: 0xb8bcc2, roughness: 0.5, metalness: 0.7, envMap: sky(), envMapIntensity: 0.8 };
   const { scene } = await new Promise((ok, no) => new GLTFLoader().parse(bytes, "", ok, no));
   for (const node of scene.children) { const list = []; node.updateMatrix(); node.traverse((o) => { if (!o.isMesh) return; o.updateWorldMatrix(true, false); list.push({ geo: plain(o.geometry).applyMatrix4(o.matrixWorld), id: o.material.name.replace(/\W/g, "_") }); }); PARTS[node.name] = list; }
@@ -65,7 +81,7 @@ export async function loadModels(sky) {
 /** A real part as a group of meshes, in its own axes and metres. look changes the material, e.g. { color }. */
 export function part(name, look = {}) {
   const g = new THREE.Group();
-  for (const { geo, id } of PARTS[name]) { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ ...SKINS[id], ...look })); m.castShadow = m.receiveShadow = true; g.add(m); }
+  for (const { geo, id } of PARTS[name]) { const m = new THREE.Mesh(geo, calm(new THREE.MeshStandardMaterial({ ...SKINS[id], ...look }))); m.castShadow = m.receiveShadow = true; g.add(m); }
   return g;
 }
 /** The same, turned and placed: m is the part's x, y and z axes in the machine's frame, then the scale and the point that lands on (0, 0, 0). */
