@@ -56,12 +56,15 @@ export function stars(radius = 5000, n = 2600, seed = 7, bright = 0.1) {
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
   const o = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false })); o.frustumCulled = false; return o;
 }
-/** Hard sunlight with shadows plus a weak fill. dir points from the ground to the Sun. */
-export function sun(scene, dir = [-0.8, 0.35, 0.45], { power = 3.4, fill = 0.1, reach = 60 } = {}) {
+/** Landing pads at the base, [x, z]. */
+export const PADS = [[44, -48], [61, -41], [56, -64], [74, -55]];
+export const SUN = [-0.84, 0.35, 0.3];
+/** Hard sunlight and near-black shadows. The sky gives no light; the little fill there is comes up off the sunlit ground. dir points from the ground to the Sun. */
+export function sun(scene, dir = SUN, { power = 5.2, fill = 0.1, reach = 60 } = {}) {
   const d = new THREE.Vector3(...dir).normalize(), l = new THREE.DirectionalLight(0xfff4e6, power);
   l.position.copy(d).multiplyScalar(reach * 3); l.castShadow = true; l.shadow.mapSize.set(2048, 2048);
   Object.assign(l.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: reach * 7 }); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.05;
-  const h = new THREE.HemisphereLight(0x9db8e0, 0x3a342e, fill * 4); scene.add(l, l.target, h); return { light: l, fill: h, dir: d };
+  const h = new THREE.HemisphereLight(0x0c0f16, 0x3a342e, fill * 4); scene.add(l, l.target, h); return { light: l, fill: h, dir: d };
 }
 /** Cratered ground. mesh.heightAt(x, z) gives the surface height. The middle is flat enough to build on. */
 export function moonGround({ size = 900, seg = 260, seed = 3, craters = 70, relief = 1, flat = 22 } = {}) {

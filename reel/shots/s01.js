@@ -90,8 +90,8 @@ export function create(k) {
 
       suns(t, s3); d.set(s3[0], s3[1], s3[2]).normalize(); const up = smooth(0.08, 0.4, d.y);
       light.target.position.set(lerp(0, 5, smooth(2, 2.6, t)), lerp(-22, 0, smooth(1.6, 2.4, t)), 0); light.position.copy(light.target.position).addScaledVector(d, 300);
-      light.color.copy(warm).lerp(day, up); light.intensity = lerp(2.6, 3.5, up);
-      fill.color.setHex(0x7f93c4); fill.groundColor.setHex(0x8fb0d8); fill.intensity = lerp(0.55, 0.95, air);
+      light.color.copy(warm).lerp(day, up); light.intensity = lerp(2.6, 5, up);
+      fill.color.setHex(0x7f93c4); fill.groundColor.setHex(0x8fb0d8); fill.intensity = lerp(0.22, 0.95, air);
       const u = sky.material.uniforms; u.S.value.copy(d); u.h.value = h; u.off.value.set(26 * t, 4 * t); u.fire.value = air * smooth(0, 0.3, t);
       stars.position.copy(camera.position); stars.material.opacity = smooth(60, 260, h);
 

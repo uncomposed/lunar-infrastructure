@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { PAL, std, lit, lerp, smooth, rng, noise, glow, mesh as M } from "./kit.js";
+import { PAL, std, lit, lerp, smooth, rng, noise, glow, mesh as M, SUN } from "./kit.js";
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PI = Math.PI, UP = V(0, 1, 0), memo = {}, once = (k, f) => memo[k] ??= f();
 const box = (x, y, z, sy = 1) => new THREE.BoxGeometry(x, y, z, 1, sy, 1), slab = (x, y, z, r = 0.02) => new RoundedBoxGeometry(x, y, z, 1, r);
 const cyl = (a, b, h, n = 28, open = false, sy = 1) => new THREE.CylinderGeometry(a, b, h, n, sy, open), hoop = (R, r, n = 48, m = 8) => new THREE.TorusGeometry(R, r, m, n), ball = (r, n = 16) => new THREE.SphereGeometry(r, n, n / 2);
@@ -33,10 +33,10 @@ function inked(n, draw) { const c = document.createElement("canvas"); c.width = 
 
 /** What metal sees: black sky, a soft bright patch round the Sun, sunlit ground below. */
 const sky = () => once("sky", () => {
-  const w = 512, h = 256, d = new Uint16Array(w * h * 4), S = V(-0.8, 0.35, 0.45).normalize(), f = THREE.DataUtils.toHalfFloat, one = f(1), p = V();
+  const w = 512, h = 256, d = new Uint16Array(w * h * 4), S = V(...SUN).normalize(), f = THREE.DataUtils.toHalfFloat, one = f(1), p = V();
   for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i += 4) {
     const e = (j + 0.5) / h * PI - PI / 2, a = ((k + 0.5) / w - 0.5) * 2 * PI; p.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a));
-    const s = Math.max(0, p.dot(S)), low = smooth(0.02, -0.06, p.y), sun = 5 * s ** 160 + 0.35 * s ** 6, land = (0.3 + 0.22 * noise(a * 5 + 20, e * 9 + 20, 3)) * (0.75 + 0.25 * p.dot(S)) * lerp(1, 0.55, -Math.min(0, p.y));
+    const s = Math.max(0, p.dot(S)), low = smooth(0.02, -0.06, p.y), sun = 16 * s ** 500 + 0.05 * s ** 6, land = (0.1 + 0.12 * noise(a * 5 + 20, e * 9 + 20, 3)) * (0.75 + 0.25 * p.dot(S)) * lerp(1, 0.55, -Math.min(0, p.y));
     d[i] = f(low * land + sun + 0.012); d[i + 1] = f(low * land * 0.97 + sun * 0.95 + 0.014); d[i + 2] = f(low * land * 0.92 + sun * 0.88 + 0.02); d[i + 3] = one;
   }
   const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.HalfFloatType); t.mapping = THREE.EquirectangularReflectionMapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
@@ -160,7 +160,7 @@ function grab(b, y, base) { b.put("metal", SILVER, hoop(0.24, 0.05, 48, 12), 0, 
 export function tank() {
   const g = new THREE.Group();
   const glass = M(new THREE.CapsuleGeometry(0.7, 1.4, 12, 40), new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, roughness: 0.06, transparent: true, opacity: 0.22, depthWrite: false, envMap: sky(), envMapIntensity: 1.6 })); glass.castShadow = false;
-  const core = new THREE.Mesh(new THREE.CapsuleGeometry(0.58, 1.4, 12, 32), liquid(PAL.oxygen, 1.5)), halo = glow(PAL.oxygen, 5.2, 0.55), lamp = new THREE.PointLight(PAL.oxygen, 14, 16, 1.8);
+  const core = new THREE.Mesh(new THREE.CapsuleGeometry(0.58, 1.4, 12, 32), liquid(PAL.oxygen, 1.5)), halo = glow(PAL.oxygen, 4.4, 0.28), lamp = new THREE.PointLight(PAL.oxygen, 4, 9, 1.8);
   g.add(glass, core, halo, lamp);
   dress(g, make("tank", (b) => {
     const D = PI / 4; // the four uprights stand on the diagonals
@@ -356,4 +356,24 @@ export function tetherTip() {
   });
   for (let i = 0; i < 4; i++) { const p = new THREE.Group(); p.rotation.y = i * PI / 2; const c = dress(new THREE.Group(), claw); c.position.set(0.6, 0.6, 0); p.add(c); g.add(p); claws.push(c); }
   const beacon = glow(PAL.power, 3, 0.9); beacon.position.y = 1; g.add(beacon); g.userData = { beacon, grip: (k) => claws.forEach((c) => { c.rotation.z = lerp(0.95, -0.12, k); }) }; g.userData.grip(0); return g;
+}
+
+/** The tether's hub: cable reels, two solar wings on trusses, radiators and tanks. The cable runs along y. About 25 across. */
+export function tetherHub() {
+  const g = new THREE.Group();
+  dress(g, make("hub", (b) => {
+    b.put("paint", WHITE, turn([[0, -2.6], [0.9, -2.6], [1.5, -2.1], [1.5, 2.1], [0.9, 2.6], [0, 2.6]], 40)).put("metal", GUN, cyl(1.62, 1.62, 0.3, 40), 0, 1.3).put("metal", GUN, cyl(1.62, 1.62, 0.3, 40), 0, -1.3);
+    for (const s of [-1, 1]) {
+      // Cable reel and guide at each end
+      b.put("metal", SILVER, cyl(1.15, 1.15, 0.18, 32), 0, s * 3.7).put("metal", SILVER, cyl(1.15, 1.15, 0.18, 32), 0, s * 2.8).put("metal", DARK, cyl(0.8, 0.8, 0.8, 32), 0, s * 3.25).put("metal", STEEL, cyl(s > 0 ? 0.1 : 0.5, s > 0 ? 0.5 : 0.1, 1.5, 24), 0, s * 4.5);
+      ringAt(6, (a) => b.at("foil", GOLD, ball(0.55, 18), a, 1.75, s * 0.45), s > 0 ? 0 : PI / 6);
+      // Truss out to the wing
+      const c = [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4]]; for (const [y, z] of c) b.rod("metal", SILVER, V(s * 1.4, y, z), V(s * 12.6, y, z), 0.06, 6);
+      for (let i = 0; i < 14; i++) for (let j = 0; j < 4; j++) { const [y, z] = c[(j + i % 2) % 4], [p, q] = c[(j + 1 + i % 2) % 4], x = 1.4 + i * 0.8; b.rod("metal", STEEL, V(s * x, y, z), V(s * (x + 0.8), p, q), 0.03, 5); }
+      // Radiators, edge-on to the wings
+      b.rod("metal", STEEL, V(0, 0, s * 1.4), V(0, 0, s * 2.4), 0.12, 8); for (let i = 0; i < 3; i++) b.put("paint", WHITE, slab(0.08, 3.4, 1.5, 0.03), 0, 0, s * (3.1 + i * 1.6));
+    }
+  }));
+  const cells = cellSkin(); for (const s of [-1, 1]) for (let i = 0; i < 5; i++) for (const y of [-1, 1]) { const p = M(leaf(1.75, 3.5, true), cells, s * (4.3 + i * 1.85), y * 2.3, 0); g.add(p); }
+  return g;
 }

@@ -74,7 +74,7 @@ export function realGround(m, R, lat = 14, lon = 47, { relief = 1.7 } = {}) {
     swap("float mare=", `vec3 rd=normalize(vReal),mo=realM*rd,mc=pow(geo(mM,mo).rgb,vec3(1.7))*1.25;float rl=dot(mc,vec3(.33,.4,.27));realTint=mix(vec3(1.,.98,.95),mc/max(rl,.01),.8);
         float away=smoothstep(600.,7000.,length(vQ));vec2 rs=geoSlope(mS,mo)*${relief.toFixed(2)}*away;vec3 re=normalize(cross(vec3(0.,1.,0.),mo)),rn=cross(mo,re);realG=(re*rs.x+rn*rs.y)*realM;
         float mare=`);
-    swap(/mix\(\.36,\.\d+,mare\*smoothstep\([^)]*\)\)\)/, "mix(.3,rl*1.15,.35+.65*away)"); swap("vec3(1.,.98,.95)*max(al", "vec3(.66,.615,.585)*mix(1.,.72,away)*realTint*max(al");
+    swap(/mix\(\.36,\.\d+,mare\*smoothstep\([^)]*\)\)\)/, "mix(.3,rl*1.15,.35+.65*away)"); swap("vec3(1.,.98,.95)*max(al", "vec3(.47,.44,.418)*mix(1.,.72,away)*realTint*max(al");
     swap("normal=normalize(normal-(viewMatrix*vec4(", "normal=normalize(normal-(viewMatrix*vec4(realG,0.)).xyz);normal=normalize(normal-(viewMatrix*vec4(");
     s.fragmentShader = f;
   };

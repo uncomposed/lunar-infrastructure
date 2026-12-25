@@ -157,7 +157,7 @@ export function create(k) {
       sunDisc.position.copy(camera.position).addScaledVector(dir, 5e5); sunDisc.scale.setScalar(5.5e4);
 
       const reach = lerp(40, 330, e ** 1.6), sc = light.shadow.camera; light.target.position.set(-Math.cos(ca) * far * 0.15, 0, -Math.sin(ca) * far * 0.15); light.position.copy(light.target.position).addScaledVector(dir, 900);
-      sc.left = sc.bottom = -reach; sc.right = sc.top = reach; sc.near = 200; sc.far = 1700; sc.updateProjectionMatrix(); light.shadow.normalBias = 0.03 + reach * 0.0009; light.intensity = 3.5; fill.intensity = lerp(0.6, 1.1, e);
+      sc.left = sc.bottom = -reach; sc.right = sc.top = reach; sc.near = 200; sc.far = 1700; sc.updateProjectionMatrix(); light.shadow.normalBias = 0.03 + reach * 0.0009; light.intensity = 5; fill.intensity = lerp(0.3, 0.5, e);
 
       let g = 0; for (let i = 0; i < 8; i++) { const n = (DIP[i + 1] ?? 7) - DIP[i]; g += (FRONT[i] - (FRONT[i - 1] ?? 0)) * smooth(DIP[i], DIP[i] + n * 0.85, t); } GU.town.value = g;
       let l = 7; while (l > 0 && t < DIP[l]) l--; const s = t - DIP[l]; GU.ring.value.set(12 + s * lerp(60, 700, l / 7), s > 0 ? Math.exp(-s * 2.6) * smooth(0, 0.08, s) : 0, lerp(5, 45, l / 7));
@@ -272,7 +272,7 @@ function ground({ THREE, moonGround, noise, fbm, smooth, realGround }) {
       vec3 lunar(vec2 p,float px){vec2 g=vec2(0.);float al=0.;float k=max(log(px*7.)/log(2.6),.4),k0=floor(k),f=k-k0;
         for(int i=0;i<6;i++){float L=pow(2.6,k0+float(i));if(L>90000.)break;float w=i==0?1.-f:(i==5?f:1.);if(L<60.)w*=.4+.6*smoothstep(4.,18.+L,length(p+vec2(2.,0.))+14.*(nn(p*.13)-.5));
           vec2 u=p/L+17.3*(k0+float(i)),c=floor(u);
-          for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 b=c+vec2(x,y);float r=hh(b+3.1);if(r<.45)continue;vec2 o=u-b-.5-.6*(vec2(hh(b),hh(b+7.7))-.5);r=.08+.36*pow((r-.45)/.55,2.5);float d=length(o)/r;if(d<1.7){float fr=.4+.6*hh(b+21.);g+=w*fr*o/(r*max(d,.01))*(d<1.?.62*d*smoothstep(1.03,.9,d):-.26*(1.-smoothstep(1.,1.7,d)));al+=w*.05*fr*(1.-smoothstep(.8,1.7,d));}}
+          for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 b=c+vec2(x,y);float r=hh(b+3.1);if(r<.45)continue;vec2 o=u-b-.5-.6*(vec2(hh(b),hh(b+7.7))-.5);r=.08+.36*pow((r-.45)/.55,2.5);float d=length(o)/r;if(d<1.7){float fr=.4+.6*hh(b+21.);g+=w*fr*o/(r*max(d,.01))*(d<1.?.62*d*smoothstep(1.03,.9,d):-.26*smoothstep(1.,1.16,d)*(1.-smoothstep(1.1,1.7,d)));al+=w*.05*fr*(1.-smoothstep(.8,1.7,d));}}
           al+=w*.085*(nn(u*1.7)-.5);}
         return vec3(g,al);}
       vec3 moonV;`)

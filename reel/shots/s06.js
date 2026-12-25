@@ -84,7 +84,7 @@ export function create(k) {
       core.material.color.lerpColors(blue, deep, air); glass.material.opacity = lerp(0.22, 0.07, air);
       bow.material.opacity = 0.07 * air * flick; bow.visible = air > 0.01;
       for (const l of embers) l.intensity = 9 * air * flick;
-      light.intensity = 3.4 - 2.3 * air; fill.intensity = 0.4 + 0.35 * smooth(4.3, 5.5, t); fill.groundColor.setRGB(0.16, 0.26, 0.42);
+      light.intensity = 5 - 3.9 * air; fill.intensity = 0.4 + 0.35 * smooth(4.3, 5.5, t); fill.groundColor.setRGB(0.16, 0.26, 0.42);
       shine.intensity = 0.9 * smooth(4.2, 5.4, t); planet.userData.expose(1 - 0.8 * air); shot.bloom = lerp(0.45, 0.24, air);
     },
   };

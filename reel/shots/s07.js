@@ -35,7 +35,7 @@ export function create(k) {
   const { THREE, PAL, clamp, lerp, smooth } = k, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), D = (a) => V(...a).multiplyScalar(U);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.5, 1.2e6);
   const stars = k.stars(5e5); scene.add(stars);
-  const { light, fill, dir } = k.sun(scene, undefined, { reach: 26, fill: 0.16 });
+  const { light, fill, dir } = k.sun(scene, [-0.62, 0.35, 0.7], { reach: 26, fill: 0.16 });
 
   const earth = k.earth(LOOP.earth.r * U, dir); earth.position.copy(D(LOOP.earth.pos)); earth.rotation.set(0.25, -1.0, 0.1); scene.add(earth);
   earth.userData.expose = 0.8;
@@ -102,7 +102,7 @@ export function create(k) {
       aim.copy(start).lerp(pos, 1 - smooth(2000, 11000, dist)).addScaledVector(shift, 1 - smooth(1.2, 2, t)).lerp(aim1, w);
       camera.quaternion.slerpQuaternions(q0, q1, smooth(1.45, 2.75, t)); back.set(0, 0, dist).applyQuaternion(camera.quaternion);
       camera.position.copy(aim).add(back); camera.fov = lerp(42, LOOP.camera.fov, smooth(1.4, 2.95, t)); camera.near = Math.max(0.5, dist * 0.02);
-      stars.position.copy(camera.position); earth.userData.drift = t * 0.01; fill.intensity = 1.1;
+      stars.position.copy(camera.position); earth.userData.drift = t * 0.01; fill.intensity = 0.5;
 
       this.bloom = lerp(0.18, 0.5, smooth(300, 30000, dist)); // the bright limb fills the frame up close
 

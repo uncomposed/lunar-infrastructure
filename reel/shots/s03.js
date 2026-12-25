@@ -17,7 +17,7 @@ export function create(kit) {
   const d = new THREE.Object3D();
 
   const plant = add(kit.plant(), -9, H(-9, -15), -15); plant.rotation.y = 0.35;
-  add(kit.lander(), 44, H(44, -48), -48);
+  { const [x, z] = kit.PADS[0]; add(kit.lander(), x, H(x, z), z); }
   const panels = [[9, -17, 0.2], [18, -20, 0.2]].map(([x, z, a]) => { const p = add(kit.panel(), x, H(x, z), z); p.rotation.y = a - 0.9; return p; });
 
   // The base dressing from s04: panel farm, landing lamps, rocks. Same placements.
@@ -123,7 +123,7 @@ export function create(kit) {
     core.visible = f > 0.004;
     halo.visible = f > 0.004; halo.position.y = core.position.y; halo.material.opacity = f;
     halo.scale.setScalar(5.2 + 1.2 * full);
-    lamp.intensity = 14 * f + 10 * full;
+    lamp.intensity = 4 * f + 8 * full;
     glass.material.color.lerpColors(emptyGlass, fullGlass, f); glass.material.opacity = lerp(0.72, 0.22, f);
 
     // The hose pops off the full tank, falls, and is dragged out of the bottom left.
@@ -161,7 +161,7 @@ export function create(kit) {
 }
 
 /** One curved surface: the kit's cratered ground in the middle, hills beyond, a sphere at large scale. Fine relief is in the shader. */
-function ground({ THREE, moonGround, noise, fbm, smooth, realGround }) {
+export function ground({ THREE, moonGround, noise, fbm, smooth, realGround }) {
   const base = moonGround({ size: 900, seg: 1, seed: 3 }).heightAt, rings = 330, seg = 420, A = 1.25 * R, pos = [0, 0, 0], qs = [0, 0], ix = [];
   const h = (x, z) => {
     const d = Math.hypot(x, z); let y = d < 520 ? base(x, z) * (1 - smooth(380, 520, d)) : 0;
@@ -184,7 +184,7 @@ function ground({ THREE, moonGround, noise, fbm, smooth, realGround }) {
       vec3 lunar(vec2 p,float px){vec2 g=vec2(0.);float al=0.;float k=max(log(px*7.)/log(2.6),.4),k0=floor(k),f=k-k0;
         for(int i=0;i<6;i++){float L=pow(2.6,k0+float(i));if(L>90000.)break;float w=i==0?1.-f:(i==5?f:1.);if(L<60.)w*=.4+.6*smoothstep(4.,18.+L,length(p+vec2(2.,0.))+14.*(nn(p*.13)-.5));
           vec2 u=p/L+17.3*(k0+float(i)),c=floor(u);
-          for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 b=c+vec2(x,y);float r=hh(b+3.1);if(r<.45)continue;vec2 o=u-b-.5-.6*(vec2(hh(b),hh(b+7.7))-.5);r=.08+.36*pow((r-.45)/.55,2.5);float d=length(o)/r;if(d<1.7){float fr=.4+.6*hh(b+21.);g+=w*fr*o/(r*max(d,.01))*(d<1.?.62*d*smoothstep(1.03,.9,d):-.26*(1.-smoothstep(1.,1.7,d)));al+=w*.05*fr*(1.-smoothstep(.8,1.7,d));}}
+          for(int x=-1;x<2;x++)for(int y=-1;y<2;y++){vec2 b=c+vec2(x,y);float r=hh(b+3.1);if(r<.45)continue;vec2 o=u-b-.5-.6*(vec2(hh(b),hh(b+7.7))-.5);r=.08+.36*pow((r-.45)/.55,2.5);float d=length(o)/r;if(d<1.7){float fr=.4+.6*hh(b+21.);g+=w*fr*o/(r*max(d,.01))*(d<1.?.62*d*smoothstep(1.03,.9,d):-.26*smoothstep(1.,1.16,d)*(1.-smoothstep(1.1,1.7,d)));al+=w*.05*fr*(1.-smoothstep(.8,1.7,d));}}
           al+=w*.085*(nn(u*1.7)-.5);}
         return vec3(g,al);}
       vec3 moonV;`)
