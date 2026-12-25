@@ -28,7 +28,8 @@ def run(name):
     assert source.count(mark) == 1, "the model changed: place the rule again"
     m = types.ModuleType("lunar_trade.sequence_with_rule"); m.__package__ = "lunar_trade"; sys.modules[m.__name__] = m
     exec(compile(source.replace(mark, RULE + mark), "bootstrap_sequence+rule", "exec"), m.__dict__)
-    change = STEPS[name]; change = dict(tug=m.TUG_PROPELLANTS["argon, tested"]) if change == "tug" else change
+    change = STEPS[name]; change = dict(_tug=True) if change == "tug" else dict(change)
+    if change.pop("_tug", False): change["tug"] = m.TUG_PROPELLANTS["argon, tested"]
     p = m.best_sequence(replace(m.BootstrapAssumptions(), **change)); launched = sum(v.sum() for v in p.launched.values())
     return dict(step=name, launched_per_landed=round(launched / p.landed_cargo[-1], 1), exact=round(launched / p.landed_cargo[-1], 3), landed_t=round(p.landed_cargo[-1]), tether_year=None if math.isinf(p.tether_year) else p.tether_year)
 

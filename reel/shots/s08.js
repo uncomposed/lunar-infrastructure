@@ -85,7 +85,7 @@ export function create(k) {
 
   // The nearest works are the real models, grown the same way. Beyond them the simpler shapes take over.
   const split = (n, far) => { const f = (o) => Math.hypot(o.x, o.z) < far, near = list[n].filter(f); list[n] = list[n].filter((o) => !f(o)); return near; };
-  real(k.plant(), split("plant", 50)); real(k.shelter(), split("vault", 80).map((o) => ({ ...o, s: 1.5 })));
+  split.plants = split("plant", 50); split.vaults = split("vault", 80); real(k.plant(), split.plants); real(k.shelter(), split.vaults.map((o) => ({ ...o, s: 1.5 })));
   const beams = [part(box(10, 0.14, 0.8, 0, 0.33), S), part(box(10, 0.14, 0.8, 0, -0.33), S), part(box(10, 0.6, 0.16), S)];
   crowd("beam", beams, list.beam);
   crowd("pop", [ // Lunar-made plant: the first plant's shape, in silver
@@ -147,7 +147,10 @@ export function create(k) {
   const upBlue = (i, a, b, c, o) => { const dt = now - DIP[idx] - i * 0.0006; if (dt < hold[idx]) { o.set(0, -50, 0); return 0; } path(idx, dt, o); o.y -= 2; return (1 - i / 90) ** 2; };
   const upOrange = (i, a, b, c, o) => { const dt = now - DIP[idx] - i * 0.0006; if (now - DIP[idx] > 0 || dt > -hold[idx]) { o.set(0, -50, 0); return 0; } path(idx, dt, o); o.y -= 2; return 0.6 * (1 - i / 90) ** 2; };
 
+  // Crowds are single meshes, so a paused film gets the place of every piece that is up: [card, place, radius]
+  const near = { plant: split.plants, vault: split.vaults }, CROWD = [["plant", [...list.plant, ...near.plant], 5], ["tank", list.tank, 1.6], ["smelter", list.smelter, 8], ["hall", list.hall, 8], ["vault", [...list.vault, ...near.vault], 6], ["silo", list.silo, 6], ["silo", list.sphere, 4], ["tower", list.tower, 9], ["mast", list.mast, 9], ["panel", list.panel, 3.6]];
   return {
+    marks(t) { const out = []; for (const [c, items, size] of CROWD) for (const o of items) if (o.born + 0.35 < t) out.push([c, V(o.x, c === "panel" ? o.y : o.y + size * 0.7, o.z), size * o.s]); return out; },
     scene, camera, bloom: 0.3,
     update(t, p) {
       now = t; T.value = t; idx = nearest(t);

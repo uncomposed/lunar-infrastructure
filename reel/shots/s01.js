@@ -83,6 +83,13 @@ export function create(k) {
 
   return {
     scene, camera, bloom: 0.45,
+    // What a paused film can point at besides the tagged models: [card, place, radius]
+    marks(t) {
+      train.updateWorldMatrix(true, true); if (t < 1.95) return [["rocket", train.localToWorld(V(0, -30, 0)), 16], ["earth", camera.localToWorld(V(75, -18, -140)), 30]];
+      const out = [["ship", train.localToWorld(V(0, ship.position.y + S0 + SEG * 2, 0)), 7]];
+      for (let j = 0; j < QUEUE; j++) { skins.getMatrixAt(j, o.matrix); if (o.matrix.elements[0] ** 2 + o.matrix.elements[1] ** 2 > 0.01) out.push(["tanker", train.localToWorld(V().setFromMatrixPosition(o.matrix)), 8]); }
+      return out;
+    },
     update(t) {
       now = t; alt(t, a1); const h = 10 ** a1[0], pitch = Math.PI / 2 * smooth(1.25, 2.45, t), air = Math.exp(-h / 12);
       train.rotation.z = -pitch;

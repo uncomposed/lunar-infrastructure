@@ -14,7 +14,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SEG = 120, RAD = 
 
 /** The soil conveyor and its heap, on the plant's hopper side. Returns update(how far the belt has run). */
 function feed(plant) {
-  const d = new THREE.Object3D(), g = new THREE.Group(), frame = std(PAL.metal, { metalness: 0.6, roughness: 0.5 }), belt = std(0x23262c, { roughness: 0.9, metalness: 0.05 }); g.userData.fixture = "belt"; plant.add(g);
+  const d = new THREE.Object3D(), g = new THREE.Group(), frame = std(PAL.metal, { metalness: 0.6, roughness: 0.5 }), belt = std(0x23262c, { roughness: 0.9, metalness: 0.05 }); g.userData.fixture = g.userData.card = "belt"; plant.add(g);
   const A = V(-10, 0.6, 0), B = V(-4.7, 6.3, 0), span = V().subVectors(B, A), len = span.length(), at = (u, z, y = 0) => V(A.x + span.x * u, A.y + span.y * u + y, z);
   const bed = mesh(new THREE.BoxGeometry(len, 0.1, 1.15), belt); bed.position.copy(at(0.5, 0)); bed.rotation.z = Math.atan2(span.y, span.x); g.add(bed);
   // A trussed boom: two side rails with a lower chord and lacing, rollers under the belt, a pair of legs, drums at each end.
@@ -67,7 +67,7 @@ export function landers(scene, H, source = [-3.5, -20]) {
     s.halo = glow(PAL.oxygen, 8, 0.2); s.band.position.y = 2.15; s.halo.position.y = 3; ship.add(s.band, s.halo);
     const [sx, sz] = source, a = Math.atan2(sz - z, sx - x), side = (R, h) => V(x + R * Math.cos(a), g + h, z + R * Math.sin(a)), at = (u, off) => { const px = lerp(sx, x, u) + off * Math.sin(a), pz = lerp(sz, z, u) - off * Math.cos(a); return V(px, H(px, pz) + 0.18, pz); };
     const path = new THREE.CatmullRomCurve3([at(0, 0).setY(H(sx, sz) + 0.9), at(0.12, 0.3), at(0.45, 1.6), at(0.75, -0.8), side(3.6, 0.25), side(2.05, 2.4)], false, "centripetal");
-    const geo = new THREE.TubeGeometry(path, SEG, 0.14, RAD); s.hose = mesh(geo, steel); s.hose.frustumCulled = false; scene.add(s.hose);
+    const geo = new THREE.TubeGeometry(path, SEG, 0.14, RAD); s.hose = mesh(geo, steel); s.hose.userData.card = "hose"; s.hose.frustumCulled = false; scene.add(s.hose);
     return Object.assign(s, { hp: geo.attributes.position, rest: geo.attributes.position.array.slice(), pts: path.getSpacedPoints(SEG), out: side(3.9, 0.15) });
   });
   const pulses = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.22, 1.1, 10), lit(PAL.oxygen, 1.7), PULSE * REFILL.length); pulses.frustumCulled = false; scene.add(pulses);

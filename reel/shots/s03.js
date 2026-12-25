@@ -140,7 +140,7 @@ export function create(kit) {
     camera.updateProjectionMatrix();
     stars.position.copy(camera.position); E.position.copy(camera.position).addScaledVector(eDir, 600000);
   }
-  return { scene, camera, update, bloom: 0.36 };
+  hose.userData.card = "hose"; return { scene, camera, update, bloom: 0.36 };
 }
 
 /** One curved surface: the kit's cratered ground in the middle, hills beyond, a sphere at large scale. Fine relief is in the shader. */

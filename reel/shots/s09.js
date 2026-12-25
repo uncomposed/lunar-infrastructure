@@ -79,6 +79,12 @@ export function create(k) {
   const tmp = V(), st = V(), y0 = V();
 
   return {
+    marks(t) {
+      const out = packs.filter((p) => p.gone > 0.5).flatMap((p) => { const at = V(p.x, p.y, p.z); return p.T > 0.5 ? [["sail", at.clone().add(V(p.n ? 2 : 5 * Math.cos(p.th + 0.5), p.n ? 2 : 5 * Math.sin(p.th + 0.5), 0)), p.n ? 4 : 7], ["packet", at, 0.8]] : [["packet", at, 0.8]]; });
+      if (track0.visible) out.push(...coilZ.map((z) => ["driver", site.localToWorld(V(-1.2, 1.9, z)), 1.6]), ...farm.map(([x, z]) => ["panel", site.localToWorld(V(x, H(x, z) - AXIS + 2.9, z)), 3.5]));
+      if (station.visible && station.material.opacity > 0.3) out.push(["light", station.position.clone(), station.scale.x * 0.4]);
+      if (yard.visible) out.push(["catcher", yard.localToWorld(V(0, 0, 6)), 40], ["hull", yard.localToWorld(V(-96, 14, -58)), 45], ["yard", yard.localToWorld(V(50, 55, -62)), 20]); return out;
+    },
     scene, camera, bloom: 0.42,
     update(t) {
       cam(t, c); camera.position.set(c[0], c[1], c[2]); camera.rotation.set(c[4], c[3], c[6]); camera.fov = c[5];

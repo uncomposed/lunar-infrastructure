@@ -1,0 +1,82 @@
+{
+ "": {
+  "ratio": 4.869,
+  "landed": 7573,
+  "tether_year": null
+ },
+ "g": {
+  "ratio": 2.853,
+  "landed": 12924,
+  "tether_year": null
+ },
+ "s": {
+  "ratio": 4.738,
+  "landed": 7783,
+  "tether_year": null
+ },
+ "sg": {
+  "ratio": 2.83,
+  "landed": 13030,
+  "tether_year": null
+ },
+ "t": {
+  "ratio": 3.499,
+  "landed": 10539,
+  "tether_year": 1.0
+ },
+ "tg": {
+  "ratio": 2.059,
+  "landed": 17908,
+  "tether_year": 1.5
+ },
+ "ts": {
+  "ratio": 3.404,
+  "landed": 10832,
+  "tether_year": 1.0
+ },
+ "tsg": {
+  "ratio": 2.043,
+  "landed": 18052,
+  "tether_year": 1.5
+ },
+ "p": {
+  "ratio": 3.425,
+  "landed": 10765,
+  "tether_year": null
+ },
+ "pg": {
+  "ratio": 2.02,
+  "landed": 18257,
+  "tether_year": null
+ },
+ "ps": {
+  "ratio": 3.333,
+  "landed": 11064,
+  "tether_year": null
+ },
+ "psg": {
+  "ratio": 1.993,
+  "landed": 18498,
+  "tether_year": null
+ },
+ "pt": {
+  "ratio": 2.068,
+  "landed": 17833,
+  "tether_year": 1.0
+ },
+ "ptg": {
+  "ratio": 1.634,
+  "landed": 22574,
+  "tether_year": 1.5
+ },
+ "pts": {
+  "ratio": 1.702,
+  "landed": 21664,
+  "tether_year": 1.0
+ },
+ "ptsg": {
+  "ratio": 1.536,
+  "landed": 24012,
+  "tether_year": 1.5
+ }
+}

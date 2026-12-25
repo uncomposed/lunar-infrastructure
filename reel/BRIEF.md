@@ -14,6 +14,7 @@ One file, `shots/<name>.js`, exporting `create(kit)` which returns `{ scene, cam
 - `kit.js` re-exports `hardware.js` (the props) and `maps.js` (the real Moon and Earth, built by `maps/make_maps.py`). `node order.mjs` checks that no shot depends on what was shown before it.
 - Look: match the Artemis II crew photographs. Dim, warm grey Moon; bright, pale, cloudy Earth with a thin edge; near-black shadows; almost no stars.
 - `ledger.js` is the one record of what is where: every load, every lander visit, and everything that stands at the base. Shots take their times and places from it. `node ledger.mjs` fails if the picture disagrees. Tag anything new that carries over between shots.
+- The clickable version is `node build.mjs --explore`. Its words are in `cards.js`; `kit.js` tags each model with its card, and a shot can add `marks(t)` for anything that is not a tagged model. `node explore.mjs` fails if a stop, card or story step does not match what is on screen. `whatif.py` makes the numbers for taking a piece away.
 - `landers.js` builds the base (`base()`) and its landers: three stay for good, two pads refill and refly. Never place a second copy of these by hand. `counter.py --write` writes the model's numbers to `counter.json`, which the counter reads.
 - `models.js` loads real parts cut from NASA's public 3D library by `models/make_models.mjs`. Build machines from them with `kit.fit`. Take no insignia, logos or flags.
 - Read `kit.js` first. Use its props, lights, ground, planets and helpers so shots match. You may build extra

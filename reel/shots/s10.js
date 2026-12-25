@@ -53,9 +53,11 @@ export function create(k) {
   };
   const silver = patch(k.std(0x9a9ea3, { metalness: 0.5, roughness: 0.45 })), white = patch(k.std(0xa3a5a7, { metalness: 0.15 })), dark = patch(k.std(0x2d3138));
   const plants = [], vaults = [], ribs = [], tanks = [], caps = [], halls = [], roofs = [], domes = [], collars = [], posts = [], bars = [], hulls = [], win = [], lamps = [], tops = [];
+  const seen = [];
   const tower = (x, z, h, w = 7) => { for (const a of [-1, 1]) for (const b of [-1, 1]) posts.push(at(x + a * w, h / 2, z + b * w, 0, 0.45, h, 0.45)); for (let y = 6; y <= h; y += 8) { for (const s of [-1, 1]) { bars.push(at(x, y, z + s * w, 0, 2 * w, 0.4, 0.4), at(x + s * w, y, z, 0, 0.4, 0.4, 2 * w)); } } tops.push([x, h + 1.5, z]); };
   for (let i = TOWN.x0; i <= TOWN.x1; i++) for (let j = TOWN.z0; j <= TOWN.z1; j++) {
     const x = i * PITCH, z = j * PITCH, q = r(), e = r();
+    seen.push([q < 0.22 ? "plant" : q < 0.42 ? "vault" : q < 0.56 ? "silo" : q < 0.78 ? "hall" : q < 0.9 ? "home" : "tower", x, z, q < 0.9 ? 7 : 25, 13]);
     if (q < 0.22) { plants.push(at(x, 0, z, e < 0.5 ? 0.0 : Math.PI, 2.1)); win.push([x + (e < 0.5 ? 9.8 : -9.8), 5, z, 0.3, 1.2, 4]); }
     else if (q < 0.42) { for (const s of [-1, 1]) { vaults.push(at(x + s * 8.6, 0, z, 0, 7.4, 7.4, 30)); for (let n = -3; n <= 3; n++) ribs.push(at(x + s * 8.6, 0, z + n * 4.8, 0, 7.6)); win.push([x + s * 8.6, 2.4, z + 15.1, 7, 2.6, 0.3], [x + s * 8.6 + s * 7.5, 1.6, z, 0.3, 0.8, 22]); } }
     else if (q < 0.56) { for (let n = 0; n < 6; n++) { const a = x - 10 + (n % 3) * 10, b = z - 6 + (n > 2 ? 12 : 0), h = 9 + 5 * r(); tanks.push(at(a, h / 2, b, 0, 4.2, h, 4.2)); caps.push(at(a, h, b, 0, 4.2, 1.8, 4.2)); } win.push([x, 1.6, z, 22, 0.5, 0.4]); }
@@ -121,6 +123,11 @@ export function create(k) {
 
   const q = new THREE.Quaternion(), tmp = V(), o3 = V();
   const shot = {
+    marks(t) {
+      if (town.visible && camera.position.length() < 9000) { const out = seen.map(([c, x, z, y, s]) => [c, V(x, H(x, z) + y, z), s]); for (const z of rail) if (z > -500) out.push(["driver", V(rx, H(rx, z) + 5, z), 6]); for (const [x, z, s] of FIELDS) out.push([t > 1.95 ? "field" : "panel", V(x, H(x, z) + 5, z), s * 0.7]);
+        if (t > 2) FIELDS.forEach(([x, z], i) => { const a = V(x, H(x, z), z), b = spots[[1, 2, 0][i]].p; out.push(["light", a.addScaledVector(b.clone().sub(a).normalize(), 190), 30]); }); return out; }
+      const out = [["town", V(0, 0, 0), D7 * 1.2], ["l1", L1.clone(), D7 * 2.4], ["earth", E.position.clone(), EARTH_R], ["moon", V(0, -R, 0), R]]; if (t > 4.6) { const mid = (p, k) => place(F(p[Math.floor(k * (p.length - 1))])); out.push(["wheel", rotor.position.clone(), D7 * 4], ["wayout", mid(loop.out, 0.86), D7 * 2], ["wayback", mid(loop.back, 0.45), D7 * 2]); } return out;
+    },
     scene, camera, bloom: 0.38,
     update(t) {
       const dayPart = t < T_SUN;

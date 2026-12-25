@@ -47,6 +47,10 @@ export function create(k) {
   const at = V(), rad = Math.PI / 180, up = V(), side = V(0, 0, 1), fwd = V();
 
   const shot = {
+    marks(t) {
+      const out = [["shield", body.localToWorld(V(0, -0.5, 3)), 2.5], ["earth", camera.localToWorld(V(68, -42, -130)), 30]];
+      if (t > 1.5 && t < 4.3) out.push(["fire", rig.localToWorld(V(0, -2.4, 0)), 5]); return out;
+    },
     scene, camera, bloom: 0.5,
     update(t) {
       const F = smooth(1.0, 1.75, t) * (1 - 0.75 * smooth(3.85, 4.5, t)), air = smooth(1.0, 1.6, t) * (1 - smooth(3.9, 4.6, t));

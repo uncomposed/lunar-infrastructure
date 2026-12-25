@@ -80,7 +80,8 @@ export function moonGround({ size = 900, seg = 260, seed = 3, craters = 70, reli
   g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals();
   const o = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 })); o.receiveShadow = true; o.heightAt = h; return o;
 }
-export { MAPS, GEO, loadMaps, place, earth, moon, realGround } from "./maps.js";
+export { MAPS, GEO, loadMaps, place, realGround } from "./maps.js";
+import * as MAP from "./maps.js";
 import * as HW from "./hardware.js";
 export * from "./hardware.js";
 /** Glowing line through points, for flows and tethers. userData.draw(0..1) draws it on; userData.pulse(x) moves a bright spot along it. */
@@ -99,7 +100,10 @@ export function particles(n, color, size = 0.2, { seed = 5, additive = false, op
 
 /** Loads carry their kind, so ledger.mjs can find them. Give each one its name from ledger.js as the argument. */
 const loaded = (o, kind, load) => { Object.assign(o.userData, { kind, load }); return o; };
-export const tank = (load) => loaded(HW.tank(), "oxygen", load), cargoPod = (load) => loaded(HW.cargoPod(), "cargo", load);
+// Each thing also says which explanation card it has (cards.js), so that a paused film can be clicked.
+const named = (card, make) => (...a) => { const o = make(...a); o.userData.card = card; return o; };
+export const tank = named("tank", (load) => loaded(HW.tank(), "oxygen", load)), cargoPod = named("pod", (load) => loaded(HW.cargoPod(), "cargo", load));
+export const lander = named("lander", HW.lander), panel = named("panel", HW.panel), plant = named("plant", HW.plant), tug = named("tug", HW.tug), shuttle = named("shuttle", HW.shuttle), tetherTip = named("claw", HW.tetherTip), tetherHub = named("hub", HW.tetherHub), rover = named("rover", HW.rover), digger = named("digger", HW.digger), shelter = named("shelter", HW.shelter), earth = named("earth", MAP.earth), moon = named("moon", MAP.moon);
 
 /** A broken boulder about 1 across its radius: lumpy, cut by a few flat breaks, softened at the edges. */
 export function boulder(detail = 6, seed = 5) {

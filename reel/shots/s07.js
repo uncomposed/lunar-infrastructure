@@ -88,7 +88,13 @@ export function create(k) {
     return lerp(0, sL1 + 0.35 * (sCatch - sL1), ((t - T.leo) / (6 - T.leo)) ** 1.1);
   };
 
+  const mid = (a, b, k) => { const s = lerp(a, b, k); return at(s, V()).clone(); };
   return {
+    marks(t) {
+      if (rotor.visible) { const s = flown(t), lap = t >= T.leo, out = [["wheel", rotor.position.clone(), rr], ["l1", l1.position.clone(), 1.6 * U]];
+        if (lap || s > sSpiral) out.push(["wayout", mid(sSpiral, sL1, 0.45), 2 * U]); if (lap || s > sL1b) out.push(["wayback", mid(sL1b, sAir, 0.4), 2 * U]); if (lap || s > sAir) out.push(["brake", pts[nOut + m.iAir].clone(), 2 * U]); return out; }
+      return near.visible ? [["ship", depot.localToWorld(V(-12.5, 0, 0)), 3], ["depot", depot.localToWorld(V(4.6, 0, 0)), 2.4]] : [];
+    },
     scene, camera, bloom: 0.2,
     update(t) {
       const s = flown(t), lap = t >= T.leo; at(s, pos);

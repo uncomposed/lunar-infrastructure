@@ -78,7 +78,13 @@ export function create(k) {
   const FLIP = new THREE.Quaternion().setFromAxisAngle(Z, Math.PI);
   const podTop = POD_Y + 1.6 + RING, tankTop = TANK_Y + 1.82 + RING;
 
+  const wide = V(), mid = V();
   return {
+    marks() {
+      if (!hub.visible) return tip.visible ? [["line", mid.copy(tip.position).addScaledVector(wide.set(0, 1, 0).applyQuaternion(tip.quaternion), 7 * tip.scale.x).clone(), 2]] : [];
+      const d = camera.position.distanceTo(hub.position), at = (k) => tip.position.clone().lerp(hub.position, k);
+      return [["line", at(0.5), d * 0.02], ["end", far2.position.clone(), d * 0.03], ["dip", V(0, 0, 0), d * 0.03]];
+    },
     scene, camera, bloom: 0.5,
     update(t) {
       const local = t; t += 1; // starts with the tip already falling
