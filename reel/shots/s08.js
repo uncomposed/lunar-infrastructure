@@ -1,5 +1,6 @@
 // s08: years 3 to 15 in seven seconds. Each tether dip sets off the next wave of building.
 // Crowds are InstancedMesh with a birth time per item; the vertex shader grows them, so nothing is updated per item.
+import { STAY } from "../landers.js";
 const R = 300000, TANK_Y = 1.49, POD_Y = 1.13, RING = 0.45, CELL = 22;
 const DIP = [0.55, 1.85, 2.97, 3.92, 4.71, 5.36, 5.88, 6.28], LOAD = [1, 1, 1, 3, 3, 7, 7, 7];
 const FRONT = [0, 30, 60, 100, 150, 205, 260, 320], FIELD = [0, 0, 150, 240, 370, 560, 900, 1700];
@@ -18,7 +19,7 @@ export function create(k) {
   const plant = add(k.plant(), -9, H(-9, -15), -15); plant.rotation.y = 0.35;
   plant.traverse((o) => { if (o.material?.metalness > 0.7) { o.material.roughness = 0.62; o.material.metalness = 0.35; } }); // no mirror flash as the Sun swings past
   const first = [[9, -17], [18, -20]].map(([x, z]) => add(k.panel(), x, H(x, z), z));
-  add(k.lander(), 44, H(44, -48), -48);
+  for (const [x, z] of STAY) add(k.lander(), x, H(x, z), z);
 
   const { crowd, part, T, yaw } = crowds(k, scene), r = k.rng(808);
   const box = (x, y, z, a = 0, b = 0, c = 0) => new THREE.BoxGeometry(x, y, z).translate(a, b, c);
@@ -34,7 +35,7 @@ export function create(k) {
   const rough = (x, z, d) => { const a = H(x, z), b = [H(x - d, z - d), H(x + d, z - d), H(x - d, z + d), H(x + d, z + d), a]; return Math.max(...b) - Math.min(...b); };
   // Birth: the wave leaves the pad when the tank leaves, and reaches this item's distance a moment later.
   const wave = (i, d) => { const a = FRONT[i - 1] ?? 0, b = FRONT[i], next = (DIP[i + 1] ?? 7.0) - DIP[i]; return DIP[i] + 0.06 + clamp((d - a) / Math.max(1, b - a)) * next * 0.75; };
-  const lamps = [], taken = [[0, 0], [0, -1], [1, -1], [2, -2], [1, 0], [2, 0]];
+  const lamps = [], taken = [[0, 0], [0, -1], [1, -1], [2, -2], [1, 0], [2, 0], [1, -3], [3, -2]];
   const tankRow = (x, z, born, n = 6) => { for (let i = 0; i < n; i++) put("tank", x + (i - (n - 1) / 2) * 2.3, z, born + 0.12 + i * 0.05); };
   const smelt = (x, z, born) => { put("smelter", x, z, born); for (let l = 0; l < 4; l++) for (let i = 0; i < 5; i++) put("beam", x - 0.5, z + 5.4 + i * 1.15, born + 0.3 + (l * 5 + i) * 0.075, { y: H(x, z + 7) + 0.45 + l * 0.85 }); };
   const oxygen = (x, z, born) => { put("plant", x, z - 3, born, { r: 0 }); tankRow(x, z + 4.6, born, 7); };

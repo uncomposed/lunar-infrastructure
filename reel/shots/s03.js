@@ -1,5 +1,6 @@
-// s03: the base wakes. Panels open, grey soil rides into the plant, and blue
-// fills the first tank. Ground, layout and light match s04.
+// s03: the base grows round the first lander. More land and stay, panels open, grey soil rides into the plant.
+// Then oxygen runs: newer landers refill for their own next trip while blue fills the first tank. Ends where s04 begins.
+import { landers, nearPad } from "../landers.js";
 const R = 300000;
 
 export function create(kit) {
@@ -8,7 +9,7 @@ export function create(kit) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 2e6);
   const { light, fill, dir } = kit.sun(scene, undefined, { reach: 34, fill: 0.07 });
   fill.intensity = 0.28;
-  light.target.position.set(-2, 0, -5); light.position.copy(light.target.position).addScaledVector(dir, 300); light.shadow.camera.far = 700;
+  light.target.position.set(-2, 0, -5); light.position.copy(light.target.position).addScaledVector(dir, 300); light.shadow.camera.far = 700; light.shadow.mapSize.set(4096, 4096);
   const stars = kit.stars(1.2e6); scene.add(stars);
 
   const land = ground(kit); scene.add(land);
@@ -17,7 +18,8 @@ export function create(kit) {
   const d = new THREE.Object3D();
 
   const plant = add(kit.plant(), -9, H(-9, -15), -15); plant.rotation.y = 0.35;
-  { const [x, z] = kit.PADS[0]; add(kit.lander(), x, H(x, z), z); }
+  const fleet = landers(scene, H, [[{ down: -1, up: 99 }], [{ down: 0.9, up: 99 }], [{ down: 1.9, up: 99 }],
+    [{ down: 3.1, up: 6.7, fill: [4.9, 6.2] }, { down: 9.3, up: 99 }], [{ down: 4.2, up: 7.9, fill: [5.9, 7.3] }]]);
   const panels = [[9, -17, 0.2], [18, -20, 0.2]].map(([x, z, a]) => { const p = add(kit.panel(), x, H(x, z), z); p.rotation.y = a - 0.9; return p; });
 
   // The base dressing from s04: panel farm, landing lamps, rocks. Same placements.
@@ -29,7 +31,7 @@ export function create(kit) {
   inst(new THREE.CylinderGeometry(0.06, 0.09, 0.22, 8), kit.lit(PAL.power, 1.7), lamps.map(([x, z]) => (o) => o.position.set(x, H(x, z) + 0.1, z)), false);
   const stone = new THREE.IcosahedronGeometry(1, 1), rr = kit.rng(41), rp = stone.attributes.position;
   for (let i = 0; i < rp.count; i++) { const f = 0.75 + 0.5 * kit.noise(rp.getX(i) * 2 + 9, rp.getY(i) * 2 + rp.getZ(i) * 3 + 9, 4); rp.setXYZ(i, rp.getX(i) * f, rp.getY(i) * f * 0.7, rp.getZ(i) * f); } stone.computeVertexNormals();
-  inst(stone, kit.std(0x77736d, { roughness: 1, metalness: 0, flatShading: true }), Array.from({ length: 420 }, () => { const a = rr() * 6.283, q = 5 + 110 * rr() ** 1.6, s = 0.05 + 0.75 * rr() ** 7, y = rr() * 6; return (o) => { const x = q * Math.cos(a) - 2, z = q * Math.sin(a); o.position.set(x, H(x, z) + s * 0.15, z); o.rotation.y = y; o.scale.setScalar(s); }; }));
+  inst(stone, kit.std(0x77736d, { roughness: 1, metalness: 0, flatShading: true }), Array.from({ length: 420 }, () => { const a = rr() * 6.283, q = 5 + 110 * rr() ** 1.6, s = 0.05 + 0.75 * rr() ** 7, y = rr() * 6; return (o) => { const x = q * Math.cos(a) - 2, z = q * Math.sin(a); o.position.set(x, H(x, z) + s * 0.15, z); o.rotation.y = y; o.scale.setScalar(nearPad(x, z) ? 0 : s); }; }));
   // Sun glints: one per farm column, one on each near panel.
   const glint = (x, y, z, at, size) => { const g = add(kit.glow(PAL.power, size, 1.3), x, y, z); return { g, at }; };
   const glints = [...Array.from({ length: 9 }, (_, i) => { const [x, y, z] = farm[i * 6]; return glint(x - 1, y + 3.2, z + 1.2, 0.2 + i * 0.11, 8); }),
@@ -86,13 +88,14 @@ export function create(kit) {
 
   // Camera: wide on the waking plant, then one push to the tank. It ends on s04's
   // heading with the tank right of centre, so s04 reads as a tilt up to the sky.
-  const p0 = V(-15.5, 11, 13), p0b = V(-14.5, 10.4, 12), p1 = V(0.65, 0.8, 8.55);
-  const l0 = V(-9.5, 2.6, -15), look = V(), from = V();
+  const p0 = V(-11, 12.5, 32), p0b = V(-8, 10.5, 26), p1 = V(0.65, 0.8, 8.55);
+  const l0 = V(4, 2, -24), look = V(), from = V();
   const l1 = V(p1.x - 10 * Math.sin(0.24) * Math.cos(0.128), p1.y + 10 * Math.sin(0.128), p1.z - 10 * Math.cos(0.24) * Math.cos(0.128));
   const ease = (x) => { const u = clamp(x); return u * u * u * (u * (u * 6 - 15) + 10); };
 
-  function update(t) {
-    now = t;
+  function update(T) {
+    // T is the shot's clock. The base wakes about a second in; the hose pops off in the last half second.
+    fleet(T); let t = Math.max(0, T - 0.8);
     for (let i = 0; i < farm.length; i++) {
       const [x, y, z] = farm[i], k = easeOut((t - 0.05 - (x + 72) / 80) / 0.6);
       leaf.position.set(x, y + 2.6, z); leaf.rotation.set(lerp(0.85, -0.6, k), -0.9 * k, 0); leaf.scale.set(lerp(0.08, 1, k), 1, 1); leaf.updateMatrix(); leaves.setMatrixAt(i, leaf.matrix);
@@ -118,7 +121,8 @@ export function create(kit) {
     clods.instanceMatrix.needsUpdate = true;
 
     // Tank level.
-    const x = clamp((t - 2.3) / 2.2), f = lerp(x, x * x * (3 - 2 * x), 0.6), full = smooth(4.3, 4.5, t) * (1 - smooth(4.5, 4.9, t));
+    t = T - 5; now = t;
+    const x = clamp((t - 0.2) / 4.3), f = lerp(x, x * x * (3 - 2 * x), 0.6), full = smooth(4.3, 4.5, t) * (1 - smooth(4.5, 4.9, t));
     tank.userData.fill(f);
     core.visible = f > 0.004;
     halo.visible = f > 0.004; halo.position.y = core.position.y; halo.material.opacity = f;
@@ -140,7 +144,7 @@ export function create(kit) {
 
     // Blue packets: the first one reaches the tank as filling starts.
     for (let i = 0; i < P; i++) {
-      const s = (t - 1.6) * 1.4 - i / P, on = s > 0 && t < 4.48, u = s % 1, k = Math.min(SEG - 1, Math.max(1, Math.floor(u * SEG)));
+      const s = (t + 0.5) * 1.1 - i / P, on = s > 0 && t < 4.48, u = s % 1, k = Math.min(SEG - 1, Math.max(1, Math.floor(u * SEG)));
       if (on) { d.position.lerpVectors(pts[k], pts[k + 1], clamp(u * SEG - k)); d.quaternion.setFromUnitVectors(Y, tan.subVectors(pts[k + 1], pts[k - 1]).normalize()); d.scale.setScalar(1); }
       else d.scale.setScalar(0);
       d.updateMatrix(); pulses.setMatrixAt(i, d.matrix);
@@ -148,16 +152,17 @@ export function create(kit) {
     }
     pulses.instanceMatrix.needsUpdate = true;
 
-    from.lerpVectors(p0, p0b, smooth(0, 1.8, t));
-    camera.position.lerpVectors(from, p1, ease((t - 1.5) / 3.5));
-    look.lerpVectors(l0, l1, ease((t - 1.3) / 3));
-    const reach = lerp(40, 26, smooth(2, 4.5, t)), sc = light.shadow.camera; sc.left = sc.bottom = -reach; sc.right = sc.top = reach; sc.updateProjectionMatrix(); light.shadow.normalBias = reach * 0.0014;
+    from.lerpVectors(p0, p0b, smooth(0, 6, T));
+    camera.position.lerpVectors(from, p1, ease((T - 4.4) / 5.6));
+    look.lerpVectors(l0, l1, ease((T - 4.2) / 5.2));
+    light.target.position.set(10, 0, -28).lerp(d.position.set(-2, 0, -14), smooth(6, 9.5, T)); light.position.copy(light.target.position).addScaledVector(dir, 300);
+    const reach = lerp(72, 45, smooth(6, 9.5, T)), sc = light.shadow.camera; sc.left = sc.bottom = -reach; sc.right = sc.top = reach; sc.updateProjectionMatrix(); light.shadow.normalBias = reach * 0.0014;
     camera.lookAt(look);
-    camera.fov = lerp(46, 50, ease((t - 1.5) / 3.5));
+    camera.fov = lerp(46, 50, ease((T - 4.4) / 5.6));
     camera.updateProjectionMatrix();
     stars.position.copy(camera.position);
   }
-  return { scene, camera, update, bloom: 0.5 };
+  return { scene, camera, update, bloom: 0.36 };
 }
 
 /** One curved surface: the kit's cratered ground in the middle, hills beyond, a sphere at large scale. Fine relief is in the shader. */

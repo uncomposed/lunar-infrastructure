@@ -1,6 +1,7 @@
 // s04: a rotating orbital tether sets down cargo, grabs the oxygen tank and carries it off the Moon.
 // The ground is one continuous curved surface from the plant to the limb, so there is no swap to hide:
 // the camera really does climb about 60 km above a (shrunken) Moon.
+import { landers, nearPad } from "../landers.js";
 const R = 300000, TANK_Y = 1.49, POD_X = -4.6, POD_Y = 1.13, RING = 0.45;
 const T_POD = 2.9, T_LIFT = 4.45;
 // The whole tether, from the model: a hub about 50 km up, 45 km of cable below it and 21 km above.
@@ -13,6 +14,7 @@ export function create(k) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.3, 2e6); camera.rotation.order = "YXZ";
   const stars = k.stars(1.2e6); scene.add(stars);
   const { light, fill, dir } = k.sun(scene, undefined, { reach: 34, fill: 0.07 });
+  light.shadow.mapSize.set(4096, 4096);
   const add = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); scene.add(o); return o; };
 
   const land = ground(k); scene.add(land);
@@ -21,7 +23,7 @@ export function create(k) {
   // The base
   const plant = add(k.plant(), -9, H(-9, -15), -15); plant.rotation.y = 0.35;
   for (const [x, z, r] of [[9, -17, 0.2], [18, -20, 0.2]]) { const p = add(k.panel(), x, H(x, z), z); p.rotation.y = r - 0.9; }
-  const ships = k.PADS.slice(0, 3).map(([x, z]) => add(k.lander(), x, H(x, z), z)); // refilled and waiting
+  const stay = [{ down: -1, up: 99 }], fleet = landers(scene, H, [stay, stay, stay, [{ down: -1, up: 2.5, fill: [0.2, 1.9] }, { down: 6.2, up: 99 }], [{ down: 3.4, up: 99, fill: [4.2, 5.2] }]]); // still coming and going below
   const dummy = new THREE.Object3D();
   const inst = (geo, mat, list, shadow = true) => { const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((f, i) => { dummy.position.set(0, 0, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); f(dummy); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); }); m.castShadow = m.receiveShadow = shadow; m.frustumCulled = false; scene.add(m); return m; };
   const farm = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) farm.push([-62 + i * 9 - j * 2, -52 - j * 10]);
@@ -32,7 +34,7 @@ export function create(k) {
   inst(new THREE.CylinderGeometry(0.06, 0.09, 0.22, 8), k.lit(PAL.power, 1.7), lamps.map(([x, z]) => (o) => o.position.set(x, H(x, z) + 0.1, z)), false);
   const rock = new THREE.IcosahedronGeometry(1, 1), rr = k.rng(41), rp = rock.attributes.position;
   for (let i = 0; i < rp.count; i++) { const f = 0.75 + 0.5 * k.noise(rp.getX(i) * 2 + 9, rp.getY(i) * 2 + rp.getZ(i) * 3 + 9, 4); rp.setXYZ(i, rp.getX(i) * f, rp.getY(i) * f * 0.7, rp.getZ(i) * f); } rock.computeVertexNormals();
-  inst(rock, k.std(0x77736d, { roughness: 1, metalness: 0, flatShading: true }), Array.from({ length: 420 }, () => { const a = rr() * 6.283, d = 5 + 110 * rr() ** 1.6, s = 0.05 + 0.75 * rr() ** 7, y = rr() * 6; return (o) => { const x = d * Math.cos(a) - 2, z = d * Math.sin(a); o.position.set(x, H(x, z) + s * 0.15, z); o.rotation.y = y; o.scale.setScalar(s); }; }));
+  inst(rock, k.std(0x77736d, { roughness: 1, metalness: 0, flatShading: true }), Array.from({ length: 420 }, () => { const a = rr() * 6.283, d = 5 + 110 * rr() ** 1.6, s = 0.05 + 0.75 * rr() ** 7, y = rr() * 6; return (o) => { const x = d * Math.cos(a) - 2, z = d * Math.sin(a); o.position.set(x, H(x, z) + s * 0.15, z); o.rotation.y = y; o.scale.setScalar(nearPad(x, z) ? 0 : s); }; }));
   const dot = k.glow(PAL.power, 1, 2.2); dot.position.set(-4, 3, -12); scene.add(dot);
 
   // Moving parts
@@ -78,7 +80,7 @@ export function create(k) {
   return {
     scene, camera, bloom: 0.5,
     update(t) {
-      t += 1; // starts with the tip already falling
+      const local = t; t += 1; // starts with the tip already falling
       // Tip path. Down and up follow the same shape: fast high up, nearly still at the ground.
       const down = Math.max(0, T_POD - t), rise = Math.max(0, t - T_LIFT);
       let x, y, z;
@@ -121,8 +123,8 @@ export function create(k) {
       camera.updateMatrixWorld();
       stars.position.copy(camera.position); E.position.copy(camera.position).addScaledVector(earthLeft, 600000); E.userData.drift = t * 0.004;
 
-      light.target.position.copy(t < T_LIFT ? tmp.set(-2, 0, -5) : tmp.set(-2, 0, -5).lerp(tank.position, smooth(20, 60, y))); light.position.copy(light.target.position).addScaledVector(dir, 300);
-      const reach = lerp(26, 120, smooth(4.6, 5.6, t)), sc = light.shadow.camera; sc.left = sc.bottom = -reach; sc.right = sc.top = reach; sc.near = 1; sc.far = 700; sc.updateProjectionMatrix(); light.shadow.normalBias = reach * 0.0014;
+      light.target.position.copy(t < T_LIFT ? tmp.set(-2, 0, -14) : tmp.set(-2, 0, -14).lerp(tank.position, smooth(20, 60, y))); light.position.copy(light.target.position).addScaledVector(dir, 300);
+      const reach = lerp(45, 120, smooth(4.6, 5.6, t)), sc = light.shadow.camera; sc.left = sc.bottom = -reach; sc.right = sc.top = reach; sc.near = 1; sc.far = 700; sc.updateProjectionMatrix(); light.shadow.normalBias = reach * 0.0014;
       fill.intensity = 0.28;
       // Far away, the tip, its load and the hub are drawn larger than life so they stay in sight, and the sun's shadows move to the hub.
       const big = Math.max(1, dist * 0.0085), hubBig = Math.max(1, dist * 0.0085) * far01 + 0.01; tip.scale.setScalar(big); tank.scale.setScalar(big);
@@ -145,7 +147,7 @@ export function create(k) {
       flash.position.copy(P); flash.position.y -= 0.35; flash.material.opacity = 0.9 * smooth(4.2, 4.3, t) * (1 - smooth(4.3, 4.75, t));
       tip.userData.beacon.material.opacity = 0.35 + 0.3 * smooth(4.25, 4.35, t);
       const cd = Math.hypot(camera.position.x, camera.position.y, camera.position.z); dot.scale.setScalar(cd * 0.05); dot.position.y = 3 + cd * 0.02; dot.material.opacity = 1 * smooth(250, 1200, cd);
-      plant.userData.run(t); plant.userData.glow(0.8 + 0.2 * Math.sin(t * 9)); for (const s of ships) s.visible = cd < 9000;
+      plant.userData.run(t); plant.userData.glow(0.8 + 0.2 * Math.sin(t * 9)); fleet(local, cd < 9000);
 
       // A little dust, thrown in clean arcs because there is no air
       dust.visible = t > 2.6 && t < 6;

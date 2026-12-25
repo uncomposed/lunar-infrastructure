@@ -3,7 +3,7 @@ export function create(kit) {
   const { THREE, PAL, clamp, lerp, smooth } = kit;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.3, 2e6);
-  const T = 3.2, SITE_X = 13, SITE_Z = -6, R = 300000;
+  const T = 3.2, SITE_X = 44, SITE_Z = -48, R = 300000;
   const { light, fill, dir } = kit.sun(scene, undefined, { reach: 62, fill: 0.07 });
   fill.intensity = 0.24;
   light.shadow.mapSize.set(4096, 4096);

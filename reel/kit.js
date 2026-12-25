@@ -56,8 +56,6 @@ export function stars(radius = 5000, n = 2600, seed = 7, bright = 0.1) {
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
   const o = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.7, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false })); o.frustumCulled = false; return o;
 }
-/** Landing pads at the base, [x, z]. */
-export const PADS = [[44, -48], [61, -41], [56, -64], [74, -55]];
 export const SUN = [-0.84, 0.35, 0.3];
 /** Hard sunlight and near-black shadows. The sky gives no light; the little fill there is comes up off the sunlit ground. dir points from the ground to the Sun. */
 export function sun(scene, dir = SUN, { power = 5.2, fill = 0.1, reach = 60 } = {}) {
