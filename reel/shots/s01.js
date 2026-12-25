@@ -1,3 +1,4 @@
+import { ROOF } from "../landers.js";
 // s01: a rocket climbs out of dawn, its upper stage tips over into orbit and turns out to be the first
 // in a very long queue of propellant tankers, all waiting to fill one ship with one small orange cargo.
 // Nothing cuts: the tanker we follow stays at the origin, and Earth and sky are ray-traced behind it
@@ -43,7 +44,7 @@ export function create(k) {
   for (let i = 0; i <= 4; i++) ship.add(M(cyl(3.12, 3.12, 0.34, S0 + SEG * i), dark));
   const level = M(cyl(3.03, 3.03, 1, 0.5), frost); level.position.y = S0; ship.add(level);
   const top = S0 + SEG * 4 + 1.6, lander = k.lander(); lander.position.y = top - 0.9; lander.scale.setScalar(1.02); ship.add(lander);
-  const pod = k.cargoPod(); pod.scale.setScalar(1.5); pod.position.y = top + 7.4; ship.add(pod);
+  const pod = k.cargoPod(); pod.scale.setScalar(1.02); pod.position.y = top - 0.9 + 1.02 * ROOF; ship.add(pod);
   const rim = std(PAL.white, { metalness: 0.1 }); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; ship.add(k.strut(V(2 * Math.cos(a), top - 0.2, 2 * Math.sin(a)), V(1.8 * Math.cos(a), top + 1.6, 1.8 * Math.sin(a)), 0.12, rim)); }
 
   // Fire, smoke, tower

@@ -23,7 +23,7 @@ export function create(k) {
   // The base
   const plant = add(k.plant(), -9, H(-9, -15), -15); plant.rotation.y = 0.35;
   for (const [x, z, r] of [[9, -17, 0.2], [18, -20, 0.2]]) { const p = add(k.panel(), x, H(x, z), z); p.rotation.y = r - 0.9; }
-  const stay = [{ down: -1, up: 99 }], fleet = landers(scene, H, [stay, stay, stay, [{ down: -1, up: 2.5, fill: [0.2, 1.9] }, { down: 6.2, up: 99 }], [{ down: 3.4, up: 99, fill: [4.2, 5.2] }]]); // still coming and going below
+  const stay = [{ down: -1, up: 99 }], fleet = landers(scene, H, [stay, stay, stay, [{ down: -9, up: -5 }, { down: -2, up: 2.5, fill: [0.2, 1.9] }, { down: 6.2, up: 99 }], [{ down: -9, up: -5 }, { down: 3.4, up: 99, fill: [5, 5.8] }]]); // still coming and going below
   const dummy = new THREE.Object3D();
   const inst = (geo, mat, list, shadow = true) => { const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((f, i) => { dummy.position.set(0, 0, 0); dummy.rotation.set(0, 0, 0); dummy.scale.set(1, 1, 1); f(dummy); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); }); m.castShadow = m.receiveShadow = shadow; m.frustumCulled = false; scene.add(m); return m; };
   const farm = []; for (let i = 0; i < 9; i++) for (let j = 0; j < 6; j++) farm.push([-62 + i * 9 - j * 2, -52 - j * 10]);

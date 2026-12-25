@@ -1,8 +1,13 @@
 // The landers of the base, shared by the shots that show it. Three came early and stay for good. The two pads
 // by the plant are for newer ones, which refill with lunar oxygen for their own next trip and fly again.
+// Every lander arrives with an orange pod on its roof, swings it down to the ground, and leaves without it.
 import * as THREE from "three";
-import { PAL, lerp, clamp, smooth, glow, lit, std, mesh, particles, lander } from "./kit.js";
+import { PAL, lerp, clamp, smooth, glow, lit, std, mesh, particles, lander, cargoPod } from "./kit.js";
 export const STAY = [[44, -48], [30, -62], [62, -36]], REFILL = [[6, -42], [24, -37]], PADS = [...STAY, ...REFILL];
+/** Height of a pod's middle: on a lander's roof, and on the ground. */
+export const ROOF = 7.45, FLOOR = 1.1;
+/** The first pod, which held the plant, stands beside it. */
+const FIRST_POD = [-2.5, -19];
 export const nearPad = (x, z, d = 5.5) => PADS.some(([a, b]) => Math.hypot(x - a, z - b) < d);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), SEG = 120, RAD = 8, PULSE = 7, Y = V(0, 1, 0);
 
@@ -25,6 +30,12 @@ export function landers(scene, H, plan, source = [-3.5, -20]) {
   const pulses = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.22, 1.1, 10), lit(PAL.oxygen, 1.7), PULSE * REFILL.length); pulses.frustumCulled = false; scene.add(pulses);
   const events = ships.flatMap((s, n) => s.plan.flatMap((v) => [...(v.down > 0 ? [[n, v.down - 0.35]] : []), ...(v.up < 90 ? [[n, v.up]] : [])]));
   const dust = events.length ? particles(400 * events.length, 0xb5b0a8, 0.3, { seed: 23, opacity: 0.4 }) : null; if (dust) scene.add(dust);
+  // Cargo: one pod a visit, with the small crane that sets it down.
+  const cargo = [], beam = std(0x9aa3ad, { metalness: 0.6, roughness: 0.45 }); { const [x, z] = FIRST_POD, o = cargoPod(); o.position.set(x, H(x, z) + FLOOR, z); o.rotation.y = 0.5; scene.add(o); cargo.push({ o }); }
+  ships.forEach((s, n) => s.plan.forEach((v, i) => {
+    const o = cargoPod(), arm = mesh(new THREE.BoxGeometry(1, 0.16, 0.16), beam), line = mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 6), beam), a = [2.2, 0.75, 1.5, 1.35, 1.35][n] + i * 0.55, x = s.x + 4.5 * Math.cos(a), z = s.z + 4.5 * Math.sin(a);
+    arm.rotation.y = -a; o.rotation.y = a; scene.add(o, arm, line); cargo.push({ o, arm, line, s, v, a, floor: H(x, z) + FLOOR });
+  }));
   let now = 0;
   const blow = (i, a, b, c, o) => { const [n, at] = events[i % events.length], s = now - at - c * 0.5, p = ships[n], q = a * 6.283, R = 1.5 + (6 + 16 * b) * s; o.set(p.x + R * Math.cos(q), p.g + 0.1 + 1.6 * c * s, p.z + R * Math.sin(q)); return s > 0 && s < 0.7 ? 0.7 * (1 - s / 0.7) : 0; };
   return (t, seen = true) => {
@@ -44,6 +55,13 @@ export function landers(scene, H, plan, source = [-3.5, -20]) {
         d.updateMatrix(); pulses.setMatrixAt((n - STAY.length) * PULSE + i, d.matrix);
       }
     });
+    for (const { o, arm, line, s, v, a, floor } of cargo) {
+      o.visible = seen; if (!s) continue;
+      const w = t - v.down, out = 4.5 * smooth(0.25, 0.7, w), y = lerp(s.g + ROOF + 0.25 * smooth(0.1, 0.3, w), floor, smooth(0.65, 1.3, w)), hook = s.g + ROOF + 2.4, busy = seen && w > 0.1 && w < 1.6;
+      if (w < 0) { o.visible = seen && s.ship.visible && t > v.down - 2; o.position.copy(s.ship.position); o.position.y += ROOF; } else o.position.set(s.x + out * Math.cos(a), y, s.z + out * Math.sin(a));
+      arm.visible = line.visible = busy; if (!busy) continue;
+      arm.scale.x = Math.max(0.3, out); arm.position.set(s.x + out / 2 * Math.cos(a), hook, s.z + out / 2 * Math.sin(a)); line.scale.y = hook - y - 1.6; line.position.set(o.position.x, (hook + y + 1.6) / 2, o.position.z);
+    }
     pulses.instanceMatrix.needsUpdate = true; d.quaternion.identity(); d.scale.setScalar(1);
   };
 }

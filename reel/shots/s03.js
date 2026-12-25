@@ -11,6 +11,7 @@ export function create(kit) {
   fill.intensity = 0.28;
   light.target.position.set(-2, 0, -5); light.position.copy(light.target.position).addScaledVector(dir, 300); light.shadow.camera.far = 700; light.shadow.mapSize.set(4096, 4096);
   const stars = kit.stars(1.2e6); scene.add(stars);
+  const E = kit.earth(72000, kit.SUN_DIR ?? new THREE.Vector3(...kit.SUN).normalize()), eDir = new THREE.Vector3(-0.5, 0.02, -1).normalize(); E.rotation.set(0.35, 3.6, 0.1); scene.add(E); // as in s04
 
   const land = ground(kit); scene.add(land);
   const H = land.userData.heightAt;
@@ -160,7 +161,7 @@ export function create(kit) {
     camera.lookAt(look);
     camera.fov = lerp(46, 50, ease((T - 4.4) / 5.6));
     camera.updateProjectionMatrix();
-    stars.position.copy(camera.position);
+    stars.position.copy(camera.position); E.position.copy(camera.position).addScaledVector(eDir, 600000);
   }
   return { scene, camera, update, bloom: 0.36 };
 }

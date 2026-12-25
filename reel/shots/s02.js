@@ -1,3 +1,4 @@
+import { ROOF } from "../landers.js";
 // s02: the first lander comes down hard on an empty Moon, then stands alone.
 export function create(kit) {
   const { THREE, PAL, clamp, lerp, smooth } = kit;
@@ -32,7 +33,7 @@ export function create(kit) {
   rocks.castShadow = rocks.receiveShadow = true; rocks.frustumCulled = false; scene.add(rocks);
 
   // Lander, with legs that can give. Feet stay put while the body sinks.
-  const ship = kit.lander(); scene.add(ship);
+  const ship = kit.lander(), pod = kit.cargoPod(); pod.position.y = ROOF; ship.add(pod); scene.add(ship);
   const body = [], legs = [], pads = [];
   for (const o of [...ship.children]) {
     const q = o.geometry?.parameters;

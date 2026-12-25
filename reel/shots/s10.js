@@ -163,7 +163,7 @@ const LIGHTS = `
 uniform float uT,uL,uA,uPool,uGrow,uFloor,uFar;uniform vec2 uSD;uniform vec3 uS;uniform vec3 uF[3];
 float dayAt(vec3 w){float s=dot(w.xz,uSD)+9.*sin(w.x*.006+w.z*.004);return smoothstep(uL-14.,uL+14.,s)*smoothstep(-.02,.07,dot(normalize(w+vec3(0.,${R.toFixed(1)},0.)),uS));}
 float lampOn(vec2 p){float s=dot(p,uSD);vec2 c=floor(p/${PITCH.toFixed(1)}+.5)*${PITCH.toFixed(1)};float d=1e9;for(int i=0;i<3;i++)d=min(d,length(c-uF[i].xy)-uF[i].z);float a=2.05+max(d,0.)/230.,x=clamp((uT-a)/.1,0.,1.);
-  return uA*(1.-smoothstep(40.,85.,uL-s))+x*(1.+.8*exp(-max(uT-a,0.)*7.));}
+  return .3+.7*uA*(1.-smoothstep(40.,85.,uL-s))+.7*x*(1.+.8*exp(-max(uT-a,0.)*7.));}
 float poolAt(vec2 p){float g=0.;for(int i=0;i<3;i++){float d=length(p-uF[i].xy)/(uF[i].z*uGrow);g+=exp(-d*d*1.5);}return g*uPool;}`;
 
 /** Makes a standard material obey the sweeping night, the beams and the street lights. */
