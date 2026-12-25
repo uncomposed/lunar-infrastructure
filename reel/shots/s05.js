@@ -12,19 +12,7 @@ export function create(kit) {
   const stars = kit.stars(30000, 2600); scene.add(stars);
   const eDir = heading(40, -22), mDir = heading(-50, -1);
   const earth = kit.earth(520, dir); scene.add(earth);
-  const moon = kit.moon(1050, dir); moon.rotation.set(0.5, 1.9, 0.2); scene.add(moon);
-  // Own surface: the kit's craters read as stamped rings at this size.
-  moon.material.fragmentShader = `uniform vec3 S;varying vec3 vN,vP,vW;
-    float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-    float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
-    float cr(vec3 p){vec3 i=floor(p-.5);float o=0.;for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){vec3 g=i+vec3(x,y,z);if(h3(g+19.)>.7)continue;vec3 c=g+.5+.3*(vec3(h3(g),h3(g+3.),h3(g+7.))-.5);
-      float k=h3(g+11.),R=.1+.24*k*k,d=length(p-c)/R;if(d<1.6){float rim=.3*exp(-9.*(d-1.)*(d-1.));o+=R*(min(d*d-1.,0.)+rim*(1.-smoothstep(1.3,1.6,d)));}}return o;}
-    float H(vec3 p){vec3 q=p+.02*(vec3(n3(p*31.),n3(p*31.+5.),n3(p*31.+9.))-.5);return .17*(cr(q*5.)/5.+cr(q*13.+4.)/13.+cr(q*31.+9.)/31.+cr(q*70.)/70.)+.004*n3(p*25.);}
-    void main(){vec3 N=normalize(vN);float e=.002,h=H(vP);vec3 a=normalize(cross(vP,vec3(.3,1.,.2))),b=cross(vP,a);vec3 n=normalize(N-(a*(H(vP+a*e)-h)+b*(H(vP+b*e)-h))/e);
-      float m=n3(vP*2.1+7.)*.65+n3(vP*5.+1.)*.35;float al=mix(.31,.13,smoothstep(.45,.62,m))*(.75+.3*n3(vP*11.)+.2*n3(vP*47.));gl_FragColor=vec4(vec3(1.,.98,.95)*al*(max(dot(n,S),0.)*smoothstep(-.05,.12,dot(N,S))*1.9+.015),1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }`;
+  const moon = kit.moon(1050, dir); moon.userData.face(mDir.clone().negate(), 8, 38); /* from L1 you see the near side */ scene.add(moon);
 
   const ship = new THREE.Group(); scene.add(ship);
   ship.add(kit.shuttle());
@@ -40,17 +28,6 @@ export function create(kit) {
   const S = 0.85, TUG = V(0.95, 2.47, 0.5);
   const tug = kit.tug(); tug.scale.setScalar(S); ship.add(tug);
   tug.userData.thrust(0);
-  // Cell pattern on the wings, so sunlight reads across them and the fold shows leaf by leaf.
-  const c = document.createElement("canvas"); c.width = 128; c.height = 256; const g2 = c.getContext("2d");
-  const grad = g2.createLinearGradient(0, 0, 128, 256); grad.addColorStop(0, "#5f8fe0"); grad.addColorStop(0.55, "#284b98"); grad.addColorStop(1, "#1b3470");
-  g2.fillStyle = grad; g2.fillRect(0, 0, 128, 256); g2.strokeStyle = "#0a1230"; g2.lineWidth = 3;
-  for (let x = 0; x <= 128; x += 32) { g2.beginPath(); g2.moveTo(x, 0); g2.lineTo(x, 256); g2.stroke(); }
-  for (let y = 0; y <= 256; y += 32) { g2.beginPath(); g2.moveTo(0, y); g2.lineTo(128, y); g2.stroke(); }
-  g2.strokeStyle = "#aab8d0"; g2.lineWidth = 7; g2.strokeRect(0, 0, 128, 256);
-  const cells = new THREE.CanvasTexture(c); cells.colorSpace = THREE.SRGBColorSpace;
-  const cellMat = new THREE.MeshStandardMaterial({ map: cells, emissiveMap: cells, emissive: 0xffffff, emissiveIntensity: 0.22, metalness: 0.3, roughness: 0.35, side: 2 });
-  tug.traverse((o) => { if (o.isMesh && o.geometry.parameters?.height === 3.4) o.material = cellMat; });
-
   // Wing joints, so the fold can ripple from the tips inward.
   const wings = tug.children.filter((c) => c.isGroup).map((root) => {
     const s = Math.sign(root.position.x), set = [];

@@ -103,7 +103,6 @@ function load(k, ship) {
   g.strokeStyle = "#aab8d0"; g.lineWidth = 7; g.strokeRect(0, 0, 128, 256);
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
   const cell = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.22, metalness: 0.3, roughness: 0.35, side: 2 });
-  tug.traverse((o) => { if (o.isMesh && o.geometry.parameters?.height === 3.4) o.material = cell; });
   const metal = k.std(PAL.metal, { metalness: 0.75, roughness: 0.4 }), dark = k.std(0x2a2d33);
   for (const [x, r, high] of [[-1.1, 0.98, 0.62], [0.95, 0.82, 0.3]]) {
     const q = new THREE.Group(); q.position.set(x, 0.9, 0); ship.add(q); q.add(k.mesh(new THREE.TorusGeometry(r, 0.07, 8, 40).rotateX(Math.PI / 2), dark, 0, 0.07));
@@ -112,13 +111,15 @@ function load(k, ship) {
 }
 
 /** Earth, its air and its horizon, found by ray per pixel. set(height, run) in Earth radii. */
-function sky({ THREE }, sun) {
-  const u = { S: { value: sun.clone() }, H: { value: 0.1 }, E: { value: 1 }, M: { value: new THREE.Matrix3() } }, m = new THREE.Matrix4(), roll = new THREE.Matrix4(), base = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.9, 2.1, 0.4));
+function sky({ THREE, MAPS, GEO, place }, sun) {
+  // The skim starts over Egypt and runs east across Arabia.
+  const c = place(25, 27);
+  const u = { S: { value: sun.clone() }, H: { value: 0.1 }, E: { value: 1 }, M: { value: new THREE.Matrix3() }, mE: MAPS.earth }, m = new THREE.Matrix4(), roll = new THREE.Matrix4(), base = new THREE.Matrix4().makeBasis(c.east, c.up, c.north.clone().negate());
   const o = new THREE.Mesh(new THREE.SphereGeometry(100, 24, 16), new THREE.ShaderMaterial({
     uniforms: u, side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     vertexShader: `varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);p.z=p.w*.99999;gl_Position=p;}`,
-    fragmentShader: NOISE + `
-    uniform vec3 S;uniform float H,E;uniform mat3 M;varying vec3 vD;
+    fragmentShader: NOISE + GEO + `
+    uniform sampler2D mE;uniform vec3 S;uniform float H,E;uniform mat3 M;varying vec3 vD;
     // Octaves stop when they become smaller than a pixel (px is the pixel's width on the ground).
     float f(vec3 p,float px){float r=0.,a=.5;for(int i=0;i<11;i++){float w=1.-smoothstep(.25,.7,px);r+=a*mix(.5,n3(p),w);if(w<=0.){r+=a*.5;break;}p=p.yzx*2.03+7.1;px*=2.03;a*=.5;}return r;}
     void main(){
@@ -126,9 +127,8 @@ function sky({ THREE }, sun) {
       if(b<0.&&q>0.){
         float l=-b-sqrt(q);vec3 N=normalize(vec3(0.,r0,0.)+d*l),P=M*N;float mu=max(dot(N,-d),.0),px=l*.0011/sqrt(max(mu,.02));
         float day=smoothstep(-.12,.35,dot(N,S));
-        float g=f(P*2.1+3.7,px*2.1),land=smoothstep(.5,.5+max(.0015,.006*H*10.),g);
-        vec3 sea=mix(vec3(.006,.03,.1),vec3(.02,.12,.21),smoothstep(.42,.5,g));
-        vec3 soil=mix(vec3(.05,.1,.035),vec3(.27,.2,.11),smoothstep(.4,.62,f(P*7.+1.,px*7.)));
+        vec3 m=geo(mE,P).rgb;float g=1.-smoothstep(.004,.03,m.b-m.r)+.5*(f(P*190.,px*190.)-.5),land=smoothstep(.44,.56,g);
+        vec3 sea=m*.7+vec3(.004,.022,.05),soil=m*1.05*(.7+.6*f(P*160.+4.,px*160.));
         vec3 c=mix(sea,soil,land);c+=(1.-land)*pow(max(dot(reflect(-S,N),-d),0.),40.)*vec3(.7,.6,.45);
         float warp=n3(P*9.)+.5*n3(P*21.);float cl=f(P*6.+warp*.9,px*6.),wide=n3(P*4.+9.);float cover=smoothstep(.5,.66,cl+.22*(wide-.45));
         float shade=clamp(.5+4.*(cl-f(P*6.+warp*.9+(M*S)*.03,px*6.)),0.,1.);

@@ -248,7 +248,7 @@ function tether({ THREE }) {
 }
 
 /** One curved surface: the kit's cratered ground in the middle, hills beyond, a sphere at large scale. Fine relief is in the shader. */
-function ground({ THREE, moonGround, noise, fbm, smooth }) {
+function ground({ THREE, moonGround, noise, fbm, smooth, realGround }) {
   const base = moonGround({ size: 900, seg: 1, seed: 3 }).heightAt, rings = 330, seg = 420, A = 1.25 * R, pos = [0, 0, 0], qs = [0, 0], ix = [];
   const h = (x, z) => {
     const d = Math.hypot(x, z); let y = d < 520 ? base(x, z) * (1 - smooth(380, 520, d)) : 0;
@@ -290,5 +290,5 @@ function ground({ THREE, moonGround, noise, fbm, smooth }) {
         diffuseColor.rgb=vec3(1.,.98,.95)*max(al,.05);`)
       .replace("#include <normal_fragment_maps>", `normal=normalize(normal-(viewMatrix*vec4(moonV.x,0.,moonV.y,0.)).xyz);`);
   };
-  const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.frustumCulled = false; o.userData.heightAt = h; o.userData.uniforms = U; return o;
+  realGround(m, R); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.frustumCulled = false; o.userData.heightAt = h; o.userData.uniforms = U; return o;
 }

@@ -43,7 +43,7 @@ export function create(k) {
   const dust = k.particles(420, 0xb5b0a8, 0.16, { seed: 12, opacity: 0.35 }); scene.add(dust);
 
   const E = k.earth(72000, dir); E.rotation.set(0.35, 3.6, 0.1); scene.add(E);
-  const earthLeft = V(-0.5, 0.02, -1).normalize(), earthRight = V(0.4, -0.12, -1).normalize(); // clear of the tether in both wide views
+  const earthLeft = V(-0.5, 0.02, -1).normalize(), earthRight = V(0.36, -0.2, -1).normalize(); // clear of the tether in both wide views
 
   // The rest of the tether: hub with wings, far end, and the looping path the lower end follows. Drawn far larger than life so they can be seen.
   const hub = new THREE.Group(), silver = k.lit(PAL.metal, 1.1), wing = k.lit(0x2f5fc4, 1); scene.add(hub);
@@ -179,7 +179,7 @@ function tether({ THREE }) {
 }
 
 /** One curved surface: the kit's cratered ground in the middle, hills beyond, a sphere at large scale. Fine relief is in the shader. */
-function ground({ THREE, moonGround, noise, fbm, smooth }) {
+function ground({ THREE, moonGround, noise, fbm, smooth, realGround }) {
   const base = moonGround({ size: 900, seg: 1, seed: 3 }).heightAt, rings = 330, seg = 420, A = 1.25 * R, pos = [0, 0, 0], qs = [0, 0], ix = [];
   const h = (x, z) => {
     const d = Math.hypot(x, z); let y = d < 520 ? base(x, z) * (1 - smooth(380, 520, d)) : 0;
@@ -214,5 +214,5 @@ function ground({ THREE, moonGround, noise, fbm, smooth }) {
         diffuseColor.rgb=vec3(1.,.98,.95)*max(al,.05);`)
       .replace("#include <normal_fragment_maps>", `normal=normalize(normal-(viewMatrix*vec4(moonV.x,0.,moonV.y,0.)).xyz);`);
   };
-  const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.frustumCulled = false; o.userData.heightAt = h; return o;
+  realGround(m, R); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.frustumCulled = false; o.userData.heightAt = h; return o;
 }

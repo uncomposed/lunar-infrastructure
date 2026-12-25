@@ -182,11 +182,12 @@ function puffs(THREE, n) {
 }
 
 /** Sky, air, sea, land and cloud from one full-screen ray trace. Units are km; y is up at the camera. */
-function backdrop({ THREE }) {
+function backdrop({ THREE, MAPS, GEO, place }) {
+  const c = place(28.6, -80.6), site = new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeBasis(c.east, c.up, c.north.clone().negate()));
   const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthWrite: false, depthTest: false,
-    uniforms: { S: { value: new THREE.Vector3(0, 1, 0) }, h: { value: 1 }, off: { value: new THREE.Vector2() }, fire: { value: 0 } },
+    uniforms: { S: { value: new THREE.Vector3(0, 1, 0) }, h: { value: 1 }, off: { value: new THREE.Vector2() }, fire: { value: 0 }, site: { value: site }, mE: MAPS.earth },
     vertexShader: `varying vec3 ray;void main(){vec4 p=inverse(projectionMatrix)*vec4(position.xy,1.,1.);ray=transpose(mat3(viewMatrix))*(p.xyz/p.w);gl_Position=vec4(position.xy,1.,1.);}`,
-    fragmentShader: `precision highp float;uniform vec3 S;uniform float h,fire;uniform vec2 off;varying vec3 ray;const float R=6371.;
+    fragmentShader: `precision highp float;uniform mat3 site;uniform sampler2D mE;${GEO}uniform vec3 S;uniform float h,fire;uniform vec2 off;varying vec3 ray;const float R=6371.;
     float H(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float N(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(H(i),H(i+vec2(1,0)),f.x),mix(H(i+vec2(0,1)),H(i+vec2(1,1)),f.x),f.y);}
     // fbm that stops at detail finer than a pixel. L is the largest feature, px the pixel size, both km.
@@ -211,9 +212,10 @@ function backdrop({ THREE }) {
       if(mu<0.&&disc>0.){
         float D=h*(2.*R+h)/(-b+sqrt(disc));vec2 p=d.xz*D;vec3 n=normalize(vec3(p.x,sqrt(R*R-dot(p,p)),p.y));float g=max(dot(-d,n),.004);
         float px=max(D*px0/sqrt(g),.0004);vec2 q=p+off+vec2(40.,-60.);
-        float l=F(q+vec2(180.,60.),1300.,px)+.03*(F(q,60.,px)-.5),land=smoothstep(.492,.500,l);
-        vec3 gr=mix(vec3(.035,.06,.03),vec3(.20,.15,.09),smoothstep(.42,.62,F(q+500.,300.,px)));gr*=.75+.5*F(q,22.,px);
-        vec3 sea=mix(vec3(.006,.026,.075),vec3(.012,.075,.13),smoothstep(.45,.492,l));
+        // The real coast. The map is about 10 km a pixel, so finer detail and a crisper shoreline are added on top.
+        vec3 m=geo(mE,site*n).rgb;float l=1.-smoothstep(.004,.03,m.b-m.r)+.5*(F(q,34.,px)-.5),land=smoothstep(.44,.56,l);
+        vec3 gr=max(m,vec3(.035,.04,.022))*1.7*(.7+.6*F(q,22.,px));
+        vec3 sea=m*.3+vec3(.003,.013,.036);
         float sun=max(dot(n,S),0.);vec3 L=lit*(sun*2.1+.10);vec3 s=mix(sea,gr,land)*L;
         vec3 rf=reflect(d,n);s+=(1.-land)*(mix(dawn,vec3(.10,.2,.36),day)*(.02+.75*pow(1.-g,5.))*.8+lit*pow(max(dot(rf,S),0.),60.)*.8);
         if(h>7.){float cd=(h-7.)*(2.*R+h+7.)/(-b+sqrt(max(b*b-(h-7.)*(2.*R+h+7.),0.)));vec2 cp=d.xz*cd+off;vec2 cq=warp(cp,px),st=S.xz*(2.+px*2.);float k=cloud(cp,cq,px),k2=cloud(cp+st,cq+st,px);

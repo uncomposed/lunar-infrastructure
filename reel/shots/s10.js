@@ -96,8 +96,8 @@ export function create(k) {
   // ---- Space ----
   const space = new THREE.Group(); scene.add(space);
   const E = k.earth(EARTH_R, S1); E.position.copy(place(earthF));
-  const em = E.children[0].material; em.fragmentShader = em.fragmentShader.replace("40.)*vec3(.7,.6,.45)", "120.)*vec3(.3,.26,.2)").replace("vec3(.75),smoothstep(.8,.92", "vec3(.5),smoothstep(.86,.95").replace("7.)*2.2", "7.)*1.1").replace("float rim=", "c+=vec3(.004,.009,.02)*(1.-day);float rim="); E.quaternion.copy(Q1).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.1, 0.9, 0.1))); space.add(E);
-  const sea = E.children[0].material; sea.fragmentShader = sea.fragmentShader.replace("c=c*day*1.35", "c=c*day*.95+vec3(.003,.007,.016)*(1.-day)").replace("vec3(.7,.6,.45)", "vec3(.035,.03,.025)").replace("rim*day*1.1", "rim*day*.6").replace("c=mix(c,vec3(.92)", "cl*=smoothstep(.28,.6,f3(vP*26.+2.*f3(vP*9.))+.14*cl);c=mix(c,vec3(.92)");
+  E.quaternion.copy(Q1).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.25, -1.0, 0.1))); space.add(E);
+  E.userData.expose = 0.8; E.userData.uniforms.FLOOR.value = 1;
   // Stations at L1: ring, hub and wide wings, seen as a small bright cluster
   const spots = [[0, 0, 0, 1.25], [-0.55, 0.95, -0.3, 0.8], [0.75, 0.72, 0.2, 0.72], [-0.75, -0.75, 0.3, 0.72], [0.45, -0.95, -0.2, 0.85]].map(([x, y, z, s]) => ({ p: place(V(x, y, z).multiplyScalar(1.5 * D7).add(l1F)), s }));
   const stationMat = k.std(PAL.metal, { metalness: 0.3, roughness: 0.4, emissive: 0x39404a }), wingMat = k.std(PAL.power, { metalness: 0.4, roughness: 0.35, emissive: PAL.power, emissiveIntensity: 0.22 });
@@ -193,7 +193,7 @@ function ribbon({ THREE }, pts, w, color, { px = 0.003, beam = 0, packets = 6, s
 }
 
 /** The s04 ground, closed into a whole Moon, flattened under the town, with a second crater map where the first would stretch. */
-function ground({ THREE, moonGround, noise, fbm, smooth }, U, c2) {
+function ground({ THREE, moonGround, noise, fbm, smooth, realGround }, U, c2) {
   const base = moonGround({ size: 900, seg: 1, seed: 3 }).heightAt, rings = 330, seg = 360, A = 3.1 * R, pos = [0, 0, 0], qs = [0, 0], ix = [];
   const h = (x, z) => {
     const d = Math.hypot(x, z), f = smooth(480, 1700, Math.hypot(x, z + 140)); let y = d < 520 ? 0.1 * base(x, z) * (1 - smooth(380, 520, d)) : 0;
@@ -238,7 +238,7 @@ function ground({ THREE, moonGround, noise, fbm, smooth }, U, c2) {
         float dy=dayAt(vWp);reflectedLight.directDiffuse*=dy;reflectedLight.directSpecular*=dy;reflectedLight.indirectDiffuse*=mix(.004,1.,dy);reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.055,.066,.088)*uFloor*mix(1.,.6,uFar)*(1.-dy)*(1.+2.5*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.));
         float near=length(vWp.xz)<2500.?1.:0.;if(near>0.){totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.66,.24)*(poolAt(vWp.xz)*1.1+lampPool(vWp.xz)*(1.-dy)*2.4);}`);
   };
-  const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.frustumCulled = false; o.userData.heightAt = h; return o;
+  realGround(m, R); const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.frustumCulled = false; o.userData.heightAt = h; return o;
 }
 /** Block edge number i, in metres. */
 function X(i) { return (i - 0.5) * PITCH; }

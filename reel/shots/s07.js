@@ -37,18 +37,16 @@ export function create(k) {
   const stars = k.stars(5e5); scene.add(stars);
   const { light, fill, dir } = k.sun(scene, undefined, { reach: 26, fill: 0.16 });
 
-  const earth = k.earth(LOOP.earth.r * U, dir); earth.position.copy(D(LOOP.earth.pos)); earth.rotation.set(-0.1, 0.9, 0.1); scene.add(earth);
-  // Close to the sunlit side the kit's Earth clips to white, so expose it lower here and calm the Sun's reflection.
-  const sea = earth.children[0].material; sea.fragmentShader = sea.fragmentShader.replace("c=c*day*1.35", "c=c*day*EXPO").replace("vec3(.7,.6,.45)", "vec3(.035,.03,.025)").replace("rim*day*1.1", "rim*day*.55").replace("c=mix(c,vec3(.92)", "cl*=smoothstep(.28,.6,f3(vP*26.+2.*f3(vP*9.))+.14*cl);c=mix(c,vec3(.92)").replace("uniform float D;", "uniform float D,EXPO;"); sea.uniforms.EXPO = { value: 0.8 };
-  const moon = k.moon(LOOP.moon.r * U, dir); moon.position.copy(D(LOOP.moon.pos)); moon.rotation.y = 0.6; scene.add(moon);
-  moon.material.fragmentShader = moon.material.fragmentShader.replace("N-1.6*", "N-.8*"); // seen this small, full relief turns to speckle
+  const earth = k.earth(LOOP.earth.r * U, dir); earth.position.copy(D(LOOP.earth.pos)); earth.rotation.set(0.25, -1.0, 0.1); scene.add(earth);
+  earth.userData.expose = 0.8;
+  const moon = k.moon(LOOP.moon.r * U, dir); moon.position.copy(D(LOOP.moon.pos)); moon.rotation.y = Math.PI; scene.add(moon);
 
   // Local frame at the start of the loop: X the way of flight, R away from Earth, W toward the viewer.
   const X = V(1, 0, 0), R = V(...LOOP.NEAR), W = V().crossVectors(X, R), start = D(LOOP.out[0]);
   const near = new THREE.Group(); near.position.copy(start); near.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, R, W)); scene.add(near);
   const depot = station(k); depot.position.set(-10, -4.5, -9); depot.rotation.set(0.1, 0.35, 0.06); near.add(depot);
 
-  const tug = k.tug(), pod = k.cargoPod(); pod.position.y = 3; tug.add(pod); scene.add(tug); cells(k, tug);
+  const tug = k.tug(), pod = k.cargoPod(); pod.position.y = 3; tug.add(pod); scene.add(tug);
   const qTug = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(R, X, W.clone().negate())).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -1));
   const jet = k.glow(0x9fd2ff, 9, 1); jet.position.y = -2.6; tug.add(jet);
 
@@ -139,14 +137,6 @@ function loopLine({ THREE, PAL }, pts, S, sMoon) {
       float base=mix(mix(.42,.95,smoothstep(.0,.8,v.x/M)),1.15,blue);
       gl_FragColor=vec4(mix(CO,CB,blue)*(core+soft)*(base+2.6*tail+1.1*shut)*show+vec3(1.)*core*tail*tail*.9*show,1.);}` }));
   o.frustumCulled = false; o.renderOrder = 2; return o;
-}
-
-/** The same blue cells the tug wears in s05. */
-function cells({ THREE }, tug) {
-  const c = document.createElement("canvas"), g = c.getContext("2d"); c.width = 128; c.height = 256; const f = g.createLinearGradient(0, 0, 128, 256); f.addColorStop(0, "#5f8fe0"); f.addColorStop(0.55, "#284b98"); f.addColorStop(1, "#1b3470");
-  g.fillStyle = f; g.fillRect(0, 0, 128, 256); g.strokeStyle = "#0a1230"; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= 128; x += 32) { g.moveTo(x, 0); g.lineTo(x, 256); } for (let y = 0; y <= 256; y += 32) { g.moveTo(0, y); g.lineTo(128, y); } g.stroke(); g.strokeStyle = "#aab8d0"; g.lineWidth = 7; g.strokeRect(0, 0, 128, 256);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffffff, emissiveIntensity: 0.22, metalness: 0.3, roughness: 0.35, side: 2 });
-  tug.traverse((o) => { if (o.isMesh && o.geometry.parameters?.height === 3.4) o.material = m; });
 }
 
 /** Small depot: a truss spine, the delivered oxygen tank in its cradle, and the empty shuttle that brought it. */

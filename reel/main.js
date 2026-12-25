@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import * as kit from "./kit.js";
 import { SHOTS, LENGTH, counterAt, shotAt } from "./timeline.js";
@@ -13,6 +14,11 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; stage.prepend(renderer.domElement);
 const target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 }), composer = new EffectComposer(renderer, target), pass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera()), bloom = new UnrealBloomPass(new THREE.Vector2(2, 2), 0.55, 0.5, 0.9);
 composer.addPass(pass); composer.addPass(bloom); composer.addPass(new OutputPass());
+// A light camera finish: fine grain and slightly darker corners. The grain changes 24 times a second, from the film's own clock.
+const finish = new ShaderPass({ uniforms: { tDiffuse: { value: null }, T: { value: 0 } }, vertexShader: "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}",
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float T;varying vec2 v;float h(vec2 p){vec3 a=fract(vec3(p.xyx)*.1031);a+=dot(a,a.yzx+33.33);return fract((a.x+a.y)*a.z);}
+    void main(){vec3 c=texture2D(tDiffuse,v).rgb;vec2 d=v-.5;c*=1.-.32*smoothstep(.12,.55,dot(d,d));float g=h(gl_FragCoord.xy+T*vec2(17.,59.))+h(gl_FragCoord.xy*1.3+T*31.)-1.;c+=g*.022*(.35+sqrt(max(dot(c,vec3(.33)),0.)));gl_FragColor=vec4(c+vec3(0.,.001,.004),1.);}` });
+composer.addPass(finish);
 // ?use=s04_x swaps in another version of a shot.
 const swap = q.get("use"), made = new Map();
 function shot(id) {
@@ -31,13 +37,13 @@ function size() {
 export function frame(t) {
   t = Math.min(Math.max(t, 0), LENGTH - 1e-4); const d = shotAt(t), s = shot(d.id), local = t - d.start, len = d.end - d.start;
   s.camera.aspect = 16 / 9; s.update(local * (d.plays ?? len) / len, local / len); s.camera.updateProjectionMatrix();
-  pass.scene = s.scene; pass.camera = s.camera; bloom.strength = s.bloom ?? 0.55; renderer.info.reset(); composer.render();
+  pass.scene = s.scene; pass.camera = s.camera; bloom.strength = 0.6 * (s.bloom ?? 0.55); finish.uniforms.T.value = Math.floor(t * 24) % 997; renderer.info.reset(); composer.render();
   const lines = Array.isArray(d.say) ? d.say : [[d.sayAt ?? 0.5, len, d.say]], [at, until, words] = lines.find((x) => local < x[1]) ?? lines.at(-1);
   $("say").textContent = words; $("say").style.opacity = words ? Math.min(kit.smooth(at, at + 0.4, local), 1 - kit.smooth(until - 0.35, until, local)) : 0;
   $("year").textContent = d.year ? "Year " + Math.floor(Math.min(d.year[1], kit.lerp(d.year[0], d.year[1] + (d.year[1] > d.year[0]), local / len)) + 1e-6) : "Later"; $("ratio").textContent = counterAt(t).toFixed(1); $("r").style.opacity = d.year ? 1 : Math.max(0, 1 - (t - SHOTS.find((x) => !x.year).start) / 0.4); $("bar").value = t;
   $("fade").style.opacity = Math.max(1 - kit.smooth(0, 0.6, t), kit.smooth(LENGTH - 0.7, LENGTH, t));
 }
-addEventListener("resize", () => { size(); frame(document.body.classList.contains("poster") ? 59.2 : now); if (document.body.classList.contains("poster")) $("fade").style.opacity = 0; }); size();
+addEventListener("resize", () => { size(); if (!kit.MAPS.night) return; frame(document.body.classList.contains("poster") ? 59.2 : now); if (document.body.classList.contains("poster")) $("fade").style.opacity = 0; }); size();
 let now = +(q.get("t") ?? 0), playing = false, last = 0;
 renderer.info.autoReset = false;
 window.reel = { seek(t) { now = t; frame(t); }, info: () => ({ ...renderer.info.render }) };
@@ -60,5 +66,6 @@ async function load() {
   for (const [i, t] of jobs.entries()) { go.textContent = `Loading ${Math.round(i / jobs.length * 100)}%`; await new Promise((r) => setTimeout(r)); frame(t); }
   frame(59.2); $("fade").style.opacity = 0; $("bar").value = 0; document.body.classList.add("loaded"); go.disabled = false; go.textContent = "Play, 60 seconds";
 }
+await kit.loadMaps().catch((e) => { $("go").textContent = "The maps did not load"; throw e; });
 if (q.has("still")) { document.body.classList.add("still"); document.body.classList.remove("poster"); frame(now); document.body.dataset.ready = "1"; }
 else load().then(() => { document.body.dataset.ready = "1"; }, (e) => { $("go").textContent = "This device can't draw the film"; console.error(e); });

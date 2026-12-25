@@ -11,6 +11,8 @@ Colours always mean the same thing: **blue** oxygen, **orange** cargo from Earth
 One file, `shots/<name>.js`, exporting `create(kit)` which returns `{ scene, camera, update(t, p), bloom? }`.
 - `t` is seconds since the shot began, `p` is 0 to 1. The film can be scrubbed, so `update` must set
   everything from `t` alone: no state carried between calls, no clocks, no Math.random (use `kit.rng`).
+- `kit.js` re-exports `hardware.js` (the props) and `maps.js` (the real Moon and Earth, built by `maps/make_maps.py`). `node order.mjs` checks that no shot depends on what was shown before it.
+- Look: match the Artemis II crew photographs. Dim, warm grey Moon; bright, pale, cloudy Earth with a thin edge; near-black shadows; almost no stars.
 - Read `kit.js` first. Use its props, lights, ground, planets and helpers so shots match. You may build extra
   things inside your own file. Get THREE from `kit.THREE`. Do not import anything.
 - Do not edit any other file. If the kit has a bug or lacks something, say so in your report.

@@ -1,0 +1,7 @@
+// node order.mjs   Same moments drawn in film order and in reverse must match: finds shots that depend on what was shown before.
+import {createRequire} from "node:module";import {mkdtempSync,rmSync} from "node:fs";const {chromium}=createRequire("/opt/pw-browsers/")("playwright");
+const {bundle}=await import("./build.mjs"),{SHOTS}=await import("./timeline.js");const d=mkdtempSync("/tmp/ord-");await bundle(d+"/i.html",SHOTS.map(s=>s.id));
+const b=await chromium.launch({args:["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]});
+const T=SHOTS.flatMap(s=>[.2,.7].map(k=>s.start+k*(s.end-s.start)));
+const run=async ts=>{const p=await b.newPage({viewport:{width:320,height:180}});await p.goto(`file://${d}/i.html?still=1`);await p.waitForSelector("body[data-ready]",{timeout:60000});const o={};for(const t of ts)o[t]=await p.evaluate(t=>{window.reel.seek(t);const c=document.createElement("canvas");c.width=320;c.height=180;const g=c.getContext("2d");g.drawImage(document.querySelector("canvas"),0,0,320,180);return [...g.getImageData(0,0,320,180).data]},t);return o};
+const [f,r]=await Promise.all([run(T),run([...T].reverse())]);let bad=0;for(const t of T){let e=0;for(let i=0;i<f[t].length;i++)e+=Math.abs(f[t][i]-r[t][i]);e/=f[t].length;if(e>.3){bad++;console.log("differs at",t.toFixed(2),e.toFixed(2))}}console.log(bad?bad+" differ":"all "+T.length+" moments identical in either order");await b.close();rmSync(d,{recursive:true});if(bad)process.exitCode=1;

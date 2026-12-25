@@ -8,7 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 export async function bundle(out, only) {
   const files = readdirSync(here + "/shots").filter((f) => f.endsWith(".js") && (!only || only.some((o) => f === o + ".js")));
   const code = files.map((f, i) => `import * as m${i} from ${JSON.stringify(here + "/shots/" + f)};`).join("\n") + `\nexport const MODULES={${files.map((f, i) => `${JSON.stringify(f.slice(0, -3))}:m${i}`)}};`;
-  const r = await build({ entryPoints: [here + "/main.js"], bundle: true, minify: true, format: "esm", write: false, plugins: [{ name: "shots", setup(b) { b.onResolve({ filter: /^virtual:shots$/ }, () => ({ path: "shots", namespace: "v" })); b.onLoad({ filter: /.*/, namespace: "v" }, () => ({ contents: code, resolveDir: here })); } }] });
+  const r = await build({ entryPoints: [here + "/main.js"], bundle: true, minify: true, format: "esm", write: false, loader: { ".webp": "dataurl" }, plugins: [{ name: "shots", setup(b) { b.onResolve({ filter: /^virtual:shots$/ }, () => ({ path: "shots", namespace: "v" })); b.onLoad({ filter: /.*/, namespace: "v" }, () => ({ contents: code, resolveDir: here })); } }] });
   const js = r.outputFiles[0].text.replaceAll("</script", "<\\/script"); mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, readFileSync(here + "/page.html", "utf8").replace("/*APP*/", () => js));
 }
